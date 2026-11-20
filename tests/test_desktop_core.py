@@ -1627,6 +1627,113 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             {"qwen3-asr": make(0), "whisper-large-v3": make(0), "anime-whisper": make(1)},
         )
 
+    def test_batches_fit_the_free_memory_and_keep_the_clip_order(self):
+        gb = 1024**3
+        self.assertEqual(asr.fitting_batch(4, 0, 8 * gb), 4)
+        self.assertEqual(asr.fitting_batch(4, 2 * gb, gb), 1)
+        self.assertEqual(asr.fitting_batch(4, gb, 3 * gb), 3)
+        self.assertEqual(asr.fitting_batch(4, gb, -gb), 1)
+        self.assertEqual(asr.fitting_batch(4, gb, 20 * gb), 4)
+
+        class Card:
+            """5 GB free besides the weights. A clip costs 1 GB, and a batch of several loses
+            another 0.5 GB between the allocator's blocks."""
+
+            reserved = peak = 0
+
+            def max_memory_allocated(self):
+                return self.peak
+
+            def max_memory_reserved(self):
+                return self.peak
+
+            def memory_reserved(self):
+                return self.reserved
+
+            def reset_peak_memory_stats(self):
+                self.peak = self.reserved
+
+            def empty_cache(self):
+                self.reserved = 0
+
+            def mem_get_info(self):
+                return 5 * gb - self.reserved, 8 * gb
+
+        card = Card()
+        sizes = []
+
+        def load(paths, batch):
+            def transcribe(clips):
+                sizes.append(len(clips))
+                card.reserved = len(clips) * gb + (gb // 2 if len(clips) > 1 else 0)
+                card.peak = max(card.peak, card.reserved)
+                return [str(len(clip)) for clip in clips]
+
+            return asr.Recognizer(transcribe, lambda: None)
+
+        clips = [np.zeros(n, dtype=np.float32) for n in (5, 9, 1, 7, 3, 8, 2)]
+        with (
+            patch.object(asr, "_cuda", return_value=SimpleNamespace(cuda=card)),
+            patch.dict(asr.LOADERS, {"whisper-large-v3": load}),
+        ):
+            texts = asr.run_backend(asr.backend_for("whisper-large-v3"), {}, clips)
+        self.assertEqual(texts, [str(len(clip)) for clip in clips])
+        # The longest clip measures alone and the 3 GB left beside the system's 2 GB seem to
+        # hold three; three cost 3.5 GB, so two at a time from then on.
+        self.assertEqual(sizes, [1, 3, 2, 1])
+
+    def test_a_batch_out_of_memory_runs_again_in_halves_and_never_that_large_again(self):
+        class Card:
+            """Plenty of memory by its own account, but a batch of more than two clips fails."""
+
+            def max_memory_allocated(self):
+                return 0
+
+            max_memory_reserved = memory_reserved = max_memory_allocated
+
+            def reset_peak_memory_stats(self):
+                pass
+
+            empty_cache = reset_peak_memory_stats
+
+            def mem_get_info(self):
+                return 64 * 1024**3, 64 * 1024**3
+
+        sizes = []
+
+        def load(paths, batch):
+            def transcribe(clips):
+                sizes.append(len(clips))
+                if len(clips) > 2:
+                    raise RuntimeError("CUDA error: out of memory")
+                return [str(len(clip)) for clip in clips]
+
+            return asr.Recognizer(transcribe, lambda: None)
+
+        clips = [np.zeros(n, dtype=np.float32) for n in (5, 9, 1, 7, 3, 8, 2)]
+        card = SimpleNamespace(cuda=Card())
+        with (
+            patch.object(asr, "_cuda", return_value=card),
+            patch.dict(asr.LOADERS, {"whisper-large-v3": load}),
+        ):
+            texts = asr.run_backend(asr.backend_for("whisper-large-v3"), {}, clips)
+        self.assertEqual(texts, [str(len(clip)) for clip in clips])
+        # One clip, a failed four, then two at a time: no batch grows past the half again.
+        self.assertEqual(sizes, [1, 4, 2, 2, 2])
+
+        def tight(paths, batch):
+            def transcribe(clips):
+                raise RuntimeError("CUDA out of memory. Tried to allocate 2.00 GiB")
+
+            return asr.Recognizer(transcribe, lambda: None)
+
+        with (
+            patch.object(asr, "_cuda", return_value=card),
+            patch.dict(asr.LOADERS, {"whisper-large-v3": tight}),
+            self.assertRaises(BusinessError),
+        ):
+            asr.run_backend(asr.backend_for("whisper-large-v3"), {}, clips)
+
     def run_import(self, check="whisper-large-v3", channel=None, **extra):
         channel = channel or RecordingChannel()
         payload = {

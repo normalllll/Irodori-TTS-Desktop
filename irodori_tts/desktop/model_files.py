@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -678,11 +679,17 @@ def card_memory_gb(total_mib: float) -> int:
     return next((size for size in CARD_SIZES if reading <= size * 1.02), round(reading))
 
 
+def card_need(item: Download) -> int:
+    """Whole GB of card memory a transcription model needs: its own peak and what it leaves
+    to the system."""
+    return math.ceil(asr.backend_for(item.backend).vram + asr.FIT_RESERVE_GB)
+
+
 def fits(item: Download, memory_gb: int | None) -> bool:
-    """Whether a transcription model's peak memory fits the card (unknown card: assume yes)."""
+    """Whether a transcription model fits the card next to the system (unknown card: yes)."""
     if memory_gb is None or not item.backend:
         return True
-    return asr.backend_for(item.backend).vram <= memory_gb
+    return card_need(item) <= memory_gb
 
 
 def disk_free(path: Path) -> int:

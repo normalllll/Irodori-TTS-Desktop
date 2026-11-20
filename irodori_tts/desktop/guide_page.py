@@ -505,7 +505,7 @@ class GuidePage(QWidget):
             else t(
                 "guide.too_large",
                 size=size,
-                need=fmt(f"{asr.backend_for(item.backend).vram:.0f}"),
+                need=fmt(model_files.card_need(item)),
             )
         )
         state = "failed" if problem else "pending" if fits else "warn"

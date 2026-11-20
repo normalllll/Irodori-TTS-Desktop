@@ -3770,5 +3770,9 @@ Codec：Semantic DACVAE Japanese 32dim
       <source>worker.adapter_for_another_base</source>
       <translation>这个声音是在另一个基础模型（{adapter}）上训练的，无法在 {base} 上运行。</translation>
     </message>
+    <message>
+      <source>asr.out_of_memory</source>
+      <translation>{name} 即使一次只转写一条，空闲显存也不够。请关闭其他占用显卡的程序，或改用较小的转写模型。</translation>
+    </message>
   </context>
 </TS>

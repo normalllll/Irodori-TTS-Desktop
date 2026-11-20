@@ -995,7 +995,7 @@ class ReviewFixTests(unittest.TestCase):
         with patch.object(model_files.Download, "installed", return_value=False):
             guide.device_known({"gpu": {"total_mib": 6144}})
             self.assertEqual(guide.recommended(), {"qwen3-asr", "anime-whisper"})
-            self.assertIn("8 GB", guide.rows["whisper-large-v3"].value.text())
+            self.assertIn("7 GB", guide.rows["whisper-large-v3"].value.text())
 
     def test_card_settings_start_empty_until_a_recommendation_fills_them(self):
         window = self.open_window(self.directory)

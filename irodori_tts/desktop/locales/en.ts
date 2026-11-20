@@ -3781,5 +3781,9 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
       <source>worker.adapter_for_another_base</source>
       <translation>This voice was trained on another base model ({adapter}) and cannot run on {base}.</translation>
     </message>
+    <message>
+      <source>asr.out_of_memory</source>
+      <translation>{name} does not fit the free graphics memory even one clip at a time. Close other programs that use the graphics card, or choose a smaller transcription model.</translation>
+    </message>
   </context>
 </TS>
