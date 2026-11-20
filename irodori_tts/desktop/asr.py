@@ -483,6 +483,12 @@ def _free_gpu() -> None:
         import torch
 
         if torch.cuda.is_available():
+            # torch keeps cuBLAS workspaces for the life of the process. One allocated while
+            # a model was loaded can sit inside the large segment that held its weights, and
+            # empty_cache cannot return a segment with a live block in it.
+            clear = getattr(torch._C, "_cuda_clearCublasWorkspaces", None)
+            if clear is not None:
+                clear()
             torch.cuda.empty_cache()
     except ImportError:
         pass
