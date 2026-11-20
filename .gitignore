@@ -22,3 +22,6 @@ migration-backups/
 
 # Working notes, kept out of the repository
 docs/
+
+# Agent working notes
+.agent-work/
