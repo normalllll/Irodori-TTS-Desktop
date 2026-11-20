@@ -3782,5 +3782,125 @@ Codec：Semantic DACVAE Japanese 32dim
       <source>asr.out_of_memory</source>
       <translation>{name} 即使一次只转写一条，空闲显存也不够。请关闭其他占用显卡的程序，或改用较小的转写模型。</translation>
     </message>
+    <message>
+      <source>batch.task</source>
+      <translation>批量生成</translation>
+    </message>
+    <message>
+      <source>batch.open_tooltip</source>
+      <translation>批量生成…</translation>
+    </message>
+    <message>
+      <source>batch.dialog_title</source>
+      <translation>批量生成</translation>
+    </message>
+    <message>
+      <source>batch.hint</source>
+      <translation>每行一段文本；或导入 CSV/TSV，需有 text 列，可选 caption、file_name 列。</translation>
+    </message>
+    <message>
+      <source>batch.import_file</source>
+      <translation>导入文件…</translation>
+    </message>
+    <message>
+      <source>batch.file_filter</source>
+      <translation>文本表格 (*.txt *.csv *.tsv)</translation>
+    </message>
+    <message>
+      <source>batch.imported_from</source>
+      <translation>已导入 {name}</translation>
+    </message>
+    <message>
+      <source>batch.paste_placeholder</source>
+      <translation>或在此粘贴文本，每行一段</translation>
+    </message>
+    <message>
+      <source>batch.column_text</source>
+      <translation>文本</translation>
+    </message>
+    <message>
+      <source>batch.column_caption</source>
+      <translation>风格描述</translation>
+    </message>
+    <message>
+      <source>batch.column_file_name</source>
+      <translation>文件名</translation>
+    </message>
+    <message>
+      <source>batch.column_problem</source>
+      <translation>问题</translation>
+    </message>
+    <message>
+      <source>batch.uses_page_settings</source>
+      <translation>所有文本沿用生成页的声音与参数；表中的描述会替换页面上的描述。</translation>
+    </message>
+    <message>
+      <source>batch.start</source>
+      <translation>开始</translation>
+    </message>
+    <message>
+      <source>batch.summary</source>
+      <translation>共 {count} 段</translation>
+    </message>
+    <message>
+      <source>batch.summary_problems</source>
+      <translation>共 {count} 段，{problems} 段有问题</translation>
+    </message>
+    <message>
+      <source>batch.too_many_items</source>
+      <translation>超过 {limit} 段上限</translation>
+    </message>
+    <message>
+      <source>batch.text_is_empty</source>
+      <translation>文本为空</translation>
+    </message>
+    <message>
+      <source>batch.text_too_long</source>
+      <translation>超过 {limit} 字</translation>
+    </message>
+    <message>
+      <source>batch.invalid_file_name</source>
+      <translation>文件名无效</translation>
+    </message>
+    <message>
+      <source>batch.duplicate_file_name</source>
+      <translation>文件名重复</translation>
+    </message>
+    <message>
+      <source>batch.unsupported_file</source>
+      <translation>不支持 {suffix} 文件，请使用 .txt、.csv 或 .tsv。</translation>
+    </message>
+    <message>
+      <source>batch.cannot_decode_file</source>
+      <translation>文件不是 UTF-8、Shift-JIS 或 GBK 文本。</translation>
+    </message>
+    <message>
+      <source>batch.cannot_read_file</source>
+      <translation>无法读取文件：{reason}</translation>
+    </message>
+    <message>
+      <source>batch.item_progress</source>
+      <translation>第 {index}/{count} 段</translation>
+    </message>
+    <message>
+      <source>batch.item_failed</source>
+      <translation>第 {index}/{count} 段生成失败：{reason}</translation>
+    </message>
+    <message>
+      <source>batch.export</source>
+      <translation>导出批量</translation>
+    </message>
+    <message>
+      <source>batch.exported</source>
+      <translation>已导出 {count} 个文件</translation>
+    </message>
+    <message>
+      <source>batch.work_export</source>
+      <translation>正在导出批量音频</translation>
+    </message>
+    <message>
+      <source>batch.select_a_batch_result_first</source>
+      <translation>请先选择一条批量生成的结果。</translation>
+    </message>
   </context>
 </TS>

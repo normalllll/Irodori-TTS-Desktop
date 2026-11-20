@@ -592,6 +592,8 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
         record["durations"] = [audio.shape[-1] / result.sample_rate for audio in audios]
     if payload.get("checkpoint_snapshot"):
         record["checkpoint_snapshot"] = payload["checkpoint_snapshot"]
+    if payload.get("batch_item"):
+        record["batch"] = payload["batch_item"]
     # A generation record names its audio relative to its own folder, so the data folder can
     # move; the task result keeps the absolute path. Training samples stay absolute until
     # their reader (the training page) resolves relative paths too.
@@ -606,6 +608,88 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
         run.pop("preview_error", None)
         write_json(run_root / "run.json", run)
     return runtime, record
+
+
+class BatchChannel:
+    """The channel one batch item generates through: its sampling progress becomes the batch's
+    (each item is 100 steps of the whole, never moving backwards) and every other event
+    passes unchanged."""
+
+    def __init__(self, channel, index: int, count: int, floor: int = 0):
+        self.channel = channel
+        self.index = index
+        self.count = count
+        self.step = floor
+
+    def stopped(self):
+        return self.channel.stopped()
+
+    def emit(self, kind, **values):
+        if kind == "progress" and values.get("total"):
+            share = 100 * min(values["step"], values["total"]) / values["total"]
+            self.step = max(self.step, self.index * 100 + round(share))
+            values = {
+                **values,
+                "step": min(self.step, (self.index + 1) * 100),
+                "total": self.count * 100,
+                "message": t("batch.item_progress", index=self.index + 1, count=self.count),
+            }
+        self.channel.emit(kind, **values)
+
+
+def batch_generate(payload: dict, channel: TaskChannel, resources: dict, runtime):
+    """Several texts in one task: the speech model loads once, and every item is an ordinary
+    generation record in its own folder, <output>-<NNN>, tagged with its place in the batch.
+    A stop takes effect between items and keeps those finished; an item that fails ends the
+    batch with an error naming it."""
+    items = payload["items"]
+    count = len(items)
+    request = payload["request"]
+    seed = request.get("seed")
+    batch_id = payload["batch"]
+    records = []
+    floor = 0
+    for index, entry in enumerate(items):
+        check_cancel(channel.stopped)
+        item_request = {
+            **request,
+            "text": entry["text"],
+            "num_candidates": 1,
+            "seed": None if seed is None else int(seed) + index,
+        }
+        if entry.get("caption"):
+            item_request["caption"] = entry["caption"]
+        item_payload = {
+            **{key: value for key, value in payload.items() if key not in {"items", "batch"}},
+            "kind": "generate",
+            "request": item_request,
+            "output": f"{payload['output']}-{index + 1:03d}",
+            "batch_item": {
+                "id": batch_id,
+                "index": index + 1,
+                "count": count,
+                "file_name": entry.get("file_name"),
+            },
+        }
+        channel.emit("stage", message=t("batch.item_progress", index=index + 1, count=count))
+        try:
+            runtime, record = synthesize(
+                item_payload, BatchChannel(channel, index, count, floor), resources, runtime
+            )
+        except TaskCancelled:
+            raise
+        except Exception as exc:
+            raise BusinessError(
+                t(
+                    "batch.item_failed",
+                    index=index + 1,
+                    count=count,
+                    reason=fmt(error_message(exc), "", -1),
+                )
+            ) from exc
+        floor = (index + 1) * 100
+        records.append(record)
+    return runtime, {"batch": batch_id, "records": records, "count": count}
 
 
 PROGRESS_INTERVAL = 0.25
@@ -753,7 +837,7 @@ def task_bases(payload: dict) -> list[str] | None:
             return []
         match = base_models.match_record(run.get("base"), bases)
         return [match.base.id] if match.base else []
-    if kind in {"generate", "preview"}:
+    if kind in {"generate", "preview", "batch"}:
         return [payload["base"]] if payload.get("base") else []
     return []
 
@@ -810,6 +894,8 @@ def execute(payload: dict, runtime=None):
             result = recommend_training(payload, channel)
         elif payload["kind"] == "resources":
             result = resources
+        elif payload["kind"] == "batch":
+            runtime, result = batch_generate(payload, channel, resources, runtime)
         else:
             runtime, result = synthesize(payload, channel, resources, runtime)
         channel.emit("result", result=result)

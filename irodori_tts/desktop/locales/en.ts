@@ -3793,5 +3793,125 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
       <source>asr.out_of_memory</source>
       <translation>{name} does not fit the free graphics memory even one clip at a time. Close other programs that use the graphics card, or choose a smaller transcription model.</translation>
     </message>
+    <message>
+      <source>batch.task</source>
+      <translation>Batch generation</translation>
+    </message>
+    <message>
+      <source>batch.open_tooltip</source>
+      <translation>Batch generation…</translation>
+    </message>
+    <message>
+      <source>batch.dialog_title</source>
+      <translation>Batch generation</translation>
+    </message>
+    <message>
+      <source>batch.hint</source>
+      <translation>One text per line, or a CSV/TSV file with a text column (optional caption and file_name columns).</translation>
+    </message>
+    <message>
+      <source>batch.import_file</source>
+      <translation>Import file…</translation>
+    </message>
+    <message>
+      <source>batch.file_filter</source>
+      <translation>Text tables (*.txt *.csv *.tsv)</translation>
+    </message>
+    <message>
+      <source>batch.imported_from</source>
+      <translation>Imported from {name}</translation>
+    </message>
+    <message>
+      <source>batch.paste_placeholder</source>
+      <translation>Or paste texts here, one per line</translation>
+    </message>
+    <message>
+      <source>batch.column_text</source>
+      <translation>Text</translation>
+    </message>
+    <message>
+      <source>batch.column_caption</source>
+      <translation>Caption</translation>
+    </message>
+    <message>
+      <source>batch.column_file_name</source>
+      <translation>File name</translation>
+    </message>
+    <message>
+      <source>batch.column_problem</source>
+      <translation>Problem</translation>
+    </message>
+    <message>
+      <source>batch.uses_page_settings</source>
+      <translation>Every text uses the voice and settings on the Generate page; a caption here replaces the page caption.</translation>
+    </message>
+    <message>
+      <source>batch.start</source>
+      <translation>Start</translation>
+    </message>
+    <message>
+      <source>batch.summary</source>
+      <translation>{count} texts</translation>
+    </message>
+    <message>
+      <source>batch.summary_problems</source>
+      <translation>{count} texts, {problems} with a problem</translation>
+    </message>
+    <message>
+      <source>batch.too_many_items</source>
+      <translation>More than {limit} texts</translation>
+    </message>
+    <message>
+      <source>batch.text_is_empty</source>
+      <translation>Text is empty</translation>
+    </message>
+    <message>
+      <source>batch.text_too_long</source>
+      <translation>Over {limit} characters</translation>
+    </message>
+    <message>
+      <source>batch.invalid_file_name</source>
+      <translation>Invalid file name</translation>
+    </message>
+    <message>
+      <source>batch.duplicate_file_name</source>
+      <translation>Duplicate file name</translation>
+    </message>
+    <message>
+      <source>batch.unsupported_file</source>
+      <translation>Unsupported file type {suffix}; use .txt, .csv or .tsv.</translation>
+    </message>
+    <message>
+      <source>batch.cannot_decode_file</source>
+      <translation>The file is not UTF-8, Shift-JIS or GBK text.</translation>
+    </message>
+    <message>
+      <source>batch.cannot_read_file</source>
+      <translation>Cannot read the file: {reason}</translation>
+    </message>
+    <message>
+      <source>batch.item_progress</source>
+      <translation>Text {index} of {count}</translation>
+    </message>
+    <message>
+      <source>batch.item_failed</source>
+      <translation>Text {index} of {count} failed: {reason}</translation>
+    </message>
+    <message>
+      <source>batch.export</source>
+      <translation>Export batch</translation>
+    </message>
+    <message>
+      <source>batch.exported</source>
+      <translation>Exported {count} files</translation>
+    </message>
+    <message>
+      <source>batch.work_export</source>
+      <translation>Exporting batch</translation>
+    </message>
+    <message>
+      <source>batch.select_a_batch_result_first</source>
+      <translation>Select a batch result first.</translation>
+    </message>
   </context>
 </TS>

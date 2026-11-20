@@ -337,7 +337,7 @@ class MainWindow(FluentWindow):
             subject = read_json(Path(task["run"]) / "run.json", {}).get("name")
         elif task.get("project"):
             subject = self.project_names.get(task["project"])
-        elif task["kind"] in {"generate", "preview"}:
+        elif task["kind"] in {"generate", "preview", "batch"}:
             subject = read_json(self.tasks.task_dir(task) / "request.json", {}).get("voice")
         if not subject:
             return kind
@@ -640,9 +640,9 @@ class MainWindow(FluentWindow):
                 {"initialize": 1, "transcribe": 0, "addon": 0, "models": 0}.get(task["kind"], 2)
             )
             self.navigate(2)
-        elif task["kind"] == "generate" and not task.get("voice_id"):
+        elif task["kind"] in {"generate", "batch"} and not task.get("voice_id"):
             self.navigate(1)
-        elif task["kind"] in {"generate", "preview"}:
+        elif task["kind"] in {"generate", "preview", "batch"}:
             self.navigate(2)
         else:
             # Downloads and model files: where models are obtained.
@@ -817,6 +817,9 @@ class MainWindow(FluentWindow):
                 payload["resume"] = bool(run.get("checkpoint"))
             elif payload["kind"] == "generate":
                 payload["output"] = str(self.store.root / "generations" / stamp())
+            elif payload["kind"] == "batch":
+                payload["batch"] = stamp()
+                payload["output"] = str(self.store.root / "generations" / payload["batch"])
             elif payload["kind"] == "preview" and payload.get("run"):
                 payload["output"] = str(Path(payload["run"]) / "samples" / stamp())
             self.tasks.start(payload)
@@ -979,6 +982,8 @@ class MainWindow(FluentWindow):
                 self.refresh()
             else:
                 self.generation.show_new(task["result"])
+        elif task["kind"] == "batch" and task["status"] == "completed":
+            self.generation.show_new(task["result"]["records"][-1])
         if self.closing_after_stop:
             if task["status"] in {"failed", "interrupted"}:
                 self.closing_after_stop = False

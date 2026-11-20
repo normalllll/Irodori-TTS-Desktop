@@ -40,6 +40,27 @@ def export_audio_file(source: Path, destination: Path):
         temporary.unlink(missing_ok=True)
 
 
+def export_batch(records: list[dict], folder: Path) -> list[Path]:
+    """Copy the audio of a batch's records into folder, in batch order: <file_name>.wav, or
+    <NNN>.wav (the item's number) for an item without a file name. A file that exists is never
+    overwritten: the name gets " (2)", " (3)"... Records without audio on disk are skipped."""
+    folder.mkdir(parents=True, exist_ok=True)
+    ordered = sorted(records, key=lambda record: record["batch"]["index"])
+    written = []
+    for record in ordered:
+        source = Path(record["audio"])
+        if not source.is_file():
+            continue
+        batch = record["batch"]
+        stem = batch.get("file_name") or f"{batch['index']:03d}"
+        destination, number = folder / f"{stem}.wav", 2
+        while destination.exists():
+            destination, number = folder / f"{stem} ({number}).wav", number + 1
+        export_audio_file(source, destination)
+        written.append(destination)
+    return written
+
+
 def run_bases(root: Path) -> list[dict]:
     """The base records of a project's runs, each once."""
     bases = []

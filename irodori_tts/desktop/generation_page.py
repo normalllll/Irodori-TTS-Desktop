@@ -34,8 +34,10 @@ from irodori_tts.desktop.messages import BusinessError, fmt, t
 
 from . import base_models, model_files
 from .asr_dialog import human_size
+from .batch_dialog import ask_batch
+from .batch_input import TEXT_LIMIT
 from .emoji_groups import emoji_name, grouped_emoji
-from .exports import adapter_architecture, export_audio_file
+from .exports import adapter_architecture, export_audio_file, export_batch
 from .i18n import add_item, bind, clear_items, clear_text, set_text
 from .long_text import split_text
 from .storage import digest, identity, read_json, stamp, write_json
@@ -51,6 +53,7 @@ from .widgets import (
     button,
     card,
     card_header,
+    choose_folder,
     combo_box,
     elided_label,
     error_label,
@@ -69,7 +72,6 @@ from .widgets import (
 
 REFERENCE_MIME = "application/x-irodori-reference"
 AUDIO_SUFFIXES = {".wav", ".flac", ".mp3", ".ogg", ".aiff", ".aif"}
-TEXT_LIMIT = 5000
 
 
 def dropped_audio(mime):
@@ -321,9 +323,17 @@ class GenerationPage(Page):
         self.emoji_button = icon_button(
             AppIcon.EMOJI, t("generation_page.insert_emoji"), self.show_emoji
         )
+        self.batch_button = icon_button(
+            FluentIcon.LIBRARY,
+            t("batch.open_tooltip"),
+            lambda: self.host.perform(self.batch, self.error),
+        )
         body.addWidget(
             card_header(
-                t("generation_page.spoken_text_japanese"), self.emoji_button, self.example_button
+                t("generation_page.spoken_text_japanese"),
+                self.batch_button,
+                self.emoji_button,
+                self.example_button,
             )
         )
         body.addWidget(self.text)
@@ -351,9 +361,17 @@ class GenerationPage(Page):
 
     def build_output(self, parent):
         _, body = card(parent)
+        # Only there while the shown generation belongs to a batch.
+        self.export_batch_button = button(
+            t("batch.export"),
+            lambda: self.host.perform(self.export_batch, self.error),
+            icon=FluentIcon.FOLDER_ADD,
+        )
+        self.export_batch_button.hide()
         header = card_header(
             t("generation_page.output"),
             icon_button(FluentIcon.FOLDER, t("library_page.open_location"), self.open_output),
+            self.export_batch_button,
             button(
                 t("generation_page.export_audio"),
                 lambda: self.host.perform(self.export_audio, self.error),
@@ -718,13 +736,17 @@ class GenerationPage(Page):
             if item["id"] == key:
                 self.player.load(item["path"], autoplay=True)
 
-    def request(self):
-        text = self.text.toPlainText().strip()
-        if not text:
-            self.text.setFocus()
-            raise BusinessError(t("generation_page.enter_japanese_text_to_read"))
-        if len(text) > TEXT_LIMIT:
-            raise BusinessError(t("generation_page.maximum_5000_characters_per_generation"))
+    def request(self, *, batch=False):
+        """The generation settings as a request. A batch brings a text of its own for each
+        item, so the text box is neither read nor checked."""
+        text = ""
+        if not batch:
+            text = self.text.toPlainText().strip()
+            if not text:
+                self.text.setFocus()
+                raise BusinessError(t("generation_page.enter_japanese_text_to_read"))
+            if len(text) > TEXT_LIMIT:
+                raise BusinessError(t("generation_page.maximum_5000_characters_per_generation"))
         if any(not Path(item["path"]).is_file() for item in self.references):
             raise BusinessError(t("generation_page.remove_missing_references"))
         voice_id = self.voice.currentData()
@@ -751,9 +773,8 @@ class GenerationPage(Page):
             "lora_adapter": voice["adapter"] if voice else None,
         }
 
-    def generate(self):
-        if self.host.tasks.busy:
-            return
+    def check_ready(self):
+        """Refuse a generation the installed models cannot make."""
         if not self.speech_ready:
             raise BusinessError(
                 t(
@@ -764,6 +785,36 @@ class GenerationPage(Page):
         voice = self.voices.get(self.voice.currentData())
         if voice and voice.get("base_id") is None:
             raise BusinessError(voice["base_problem"])
+
+    def batch(self):
+        """Generate many texts with the page's settings: the dialog collects them."""
+        if self.host.tasks.busy:
+            return
+        self.check_ready()
+        clear_text(self.error)
+        request = self.request(batch=True)
+        items = ask_batch(self, self.host.store.settings)
+        if not items:
+            return
+        batch_id = stamp()
+        self.host.tasks.start(
+            {
+                "kind": "batch",
+                "batch": batch_id,
+                "items": items,
+                "request": request,
+                "voice": self.voice.currentText(),
+                "voice_id": self.voice.currentData(),
+                "base": self.generation_base(),
+                "model": self.generation_model(),
+                "output": str(self.host.store.root / "generations" / batch_id),
+            }
+        )
+
+    def generate(self):
+        if self.host.tasks.busy:
+            return
+        self.check_ready()
         clear_text(self.error)
         request = self.request()
         self.host.tasks.start(
@@ -783,6 +834,7 @@ class GenerationPage(Page):
         self.model_notice.setVisible(not self.speech_ready)
         self.refresh_bases()
         self.generate_button.setEnabled(self.speech_ready and not self.host.tasks.busy)
+        self.batch_button.setEnabled(self.speech_ready and not self.host.tasks.busy)
         old = self.voice.currentData()
         self.voices = self.host.voice_entries()
         self.voice.blockSignals(True)
@@ -879,6 +931,7 @@ class GenerationPage(Page):
 
     def describe_output(self):
         record = self.output_record
+        self.export_batch_button.setVisible(bool(record and record.get("batch")))
         if record is None:
             set_text(self.result_label, t("generation_page.generated_audio_will_appear_here"))
             return
@@ -1041,10 +1094,32 @@ class GenerationPage(Page):
                 busy=t("app.work_export_audio"),
             )
 
+    def export_batch(self):
+        record = self.output_record
+        if not record or not record.get("batch"):
+            raise BusinessError(t("batch.select_a_batch_result_first"))
+        batch_id = record["batch"]["id"]
+        records = [
+            item
+            for item in self.host.store.history()
+            if (item.get("batch") or {}).get("id") == batch_id
+        ]
+        folder = choose_folder(self, self.host.store.settings, t("batch.export"))
+        if folder:
+            self.host.run_io(
+                lambda: export_batch(records, Path(folder)),
+                lambda written: toast(
+                    self, t("batch.exported", count=len(written)), kind="success", duration=3000
+                ),
+                self.error,
+                busy=t("batch.work_export"),
+            )
+
     def task_changed(self, task):
-        ours = task["kind"] == "generate"
+        ours = task["kind"] in {"generate", "batch"}
         active = self.host.tasks.busy
         self.generate_button.setEnabled(not active and self.speech_ready)
+        self.batch_button.setEnabled(not active and self.speech_ready)
         self.cancel_button.setEnabled(active and ours)
         self.show_progress(task if ours and active else None)
         if ours and task["status"] == "failed":
@@ -1074,7 +1149,9 @@ class GenerationPage(Page):
             self.progress_bar.setValue(task["step"])
             set_text(
                 self.progress_text,
-                t("generation_page.generating_steps", step=task["step"], total=total),
+                task["message"]
+                if task["kind"] == "batch"
+                else t("generation_page.generating_steps", step=task["step"], total=total),
             )
         else:
             set_text(self.progress_text, task["message"])

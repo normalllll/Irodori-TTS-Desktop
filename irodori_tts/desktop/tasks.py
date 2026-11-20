@@ -68,6 +68,7 @@ KIND_TEXT = {
     "train": t("tasks.lora_training"),
     "recommend": t("tasks.training_recommendation"),
     "generate": t("app.generate"),
+    "batch": t("batch.task"),
     "preview": t("tasks.voice_preview"),
     "resources": t("settings_page.prepare_resources"),
     "transcribe": t("tasks.transcription"),
@@ -255,7 +256,7 @@ class TaskManager(QObject):
         directory = self.task_dir(task)
         directory.mkdir(parents=True)
         payload = {**payload, "resource_root": str(self.store.root / "resources")}
-        if payload["kind"] in {"generate", "preview"}:
+        if payload["kind"] in {"generate", "preview", "batch"}:
             payload["watermark"] = bool(self.store.settings.get("watermark"))
         write_json(directory / "request.json", payload)
         write_json(directory / "task.json", task)
@@ -267,7 +268,7 @@ class TaskManager(QObject):
             else self._owned_process(previous)
         )
         if self.process and self.resident:
-            if payload["kind"] in {"generate", "preview"}:
+            if payload["kind"] in {"generate", "preview", "batch"}:
                 self.process.write((json.dumps({"task": str(directory)}) + "\n").encode())
                 # Output that follows belongs to the task the resident worker now runs.
                 self.process.setProperty("task_directory", str(directory))
@@ -325,7 +326,7 @@ class TaskManager(QObject):
         inherited = {"PYTHONPATH": env.value("PYTHONPATH")} if env.contains("PYTHONPATH") else {}
         for key, value in launch_environment(payload, inherited).items():
             env.insert(key, value)
-        self.resident = payload["kind"] in {"generate", "preview"}
+        self.resident = payload["kind"] in {"generate", "preview", "batch"}
         # Generating only reads what the resource task verified. Online, silentcipher would
         # fetch the newest revision of its whole repository instead of the pinned files.
         if self.resident:
