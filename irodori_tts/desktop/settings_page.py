@@ -124,6 +124,9 @@ class SettingsPage(Page):
             max(0, self.generation_model.findData(settings.get("generation_model", "standard")))
         )
         bind(self.generation_model, t("settings_page.generation_model_hint"), "setToolTip")
+        self.watermark = switch()
+        self.watermark.setChecked(settings.get("watermark", False))
+        bind(self.watermark, t("settings_page.watermark_hint"), "setToolTip")
         self.project_root = PathField(host.store.project_root(), change=self.choose_root)
         body.addSpacing(6)
         body.addLayout(
@@ -134,6 +137,7 @@ class SettingsPage(Page):
                     (t("settings_page.accent"), self.accent, False),
                     (t("settings_page.reduce_motion"), self.reduce, True),
                     (t("settings_page.generation_model"), self.generation_model, False),
+                    (t("settings_page.watermark"), self.watermark, True),
                     (t("settings_page.new_project_root"), self.project_root, False),
                 ]
             )
@@ -344,6 +348,7 @@ class SettingsPage(Page):
         self.accent.currentIndexChanged.connect(self.save)
         self.reduce.checkedChanged.connect(self.save)
         self.generation_model.currentIndexChanged.connect(self.save)
+        self.watermark.checkedChanged.connect(self.save)
         self.asr_main.currentIndexChanged.connect(self.save_asr)
         self.asr_check.currentIndexChanged.connect(self.save_asr)
 
@@ -593,6 +598,7 @@ class SettingsPage(Page):
             accent=self.accent.currentData(),
             reduce_motion=self.reduce.isChecked(),
             generation_model=self.generation_model.currentData(),
+            watermark=self.watermark.isChecked(),
             project_root=self.host.store.portable(self.project_root.text()),
         )
         self.host.store.save()

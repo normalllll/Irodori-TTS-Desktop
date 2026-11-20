@@ -1946,6 +1946,7 @@ class FakeRuntime:
         self.batches = []
         self.key = SimpleNamespace(checkpoint=checkpoint)
         self.watermarker = SimpleNamespace(ready=True)
+        self.watermark = False
         self.unloaded = False
 
     def unload(self):
@@ -2263,6 +2264,7 @@ class LowVramTests(unittest.TestCase):
             "kind": "generate",
             "output": "unused",
             "base": "v4.1-small",
+            "watermark": True,
             "request": {"text": "a"},
         }
         with (
@@ -2272,6 +2274,61 @@ class LowVramTests(unittest.TestCase):
         ):
             worker.synthesize(payload, MagicMock(), base_resources(), None)
         self.assertTrue(broken.unloaded)
+
+    def test_generating_without_the_watermark_never_loads_silentcipher(self):
+        from irodori_tts import inference_runtime
+        from irodori_tts.desktop import worker
+
+        original = inference_runtime.SilentCipherWatermarker
+        built = []
+
+        def load(_key):
+            built.append(inference_runtime.SilentCipherWatermarker)
+            runtime = FakeRuntime()
+            runtime.watermarker = inference_runtime.SilentCipherWatermarker(device="cuda")
+            return runtime
+
+        with tempfile.TemporaryDirectory() as directory:
+            payload = {
+                "kind": "generate",
+                "output": str(Path(directory) / "out"),
+                "base": "v4.1-small",
+                "request": {"text": "a", "num_steps": 1},
+            }
+            with (
+                patch.object(inference_runtime.InferenceRuntime, "from_key", side_effect=load),
+                patch("torch.cuda.is_bf16_supported", return_value=True),
+            ):
+                runtime, record = worker.synthesize(payload, FakeChannel(), base_resources(), None)
+        self.assertIs(built[0], worker.NoWatermark)
+        self.assertFalse(runtime.watermarker.ready)
+        self.assertFalse(record["watermark"])
+        self.assertIs(inference_runtime.SilentCipherWatermarker, original)
+
+    def test_switching_the_watermark_reloads_the_model(self):
+        from irodori_tts.desktop import worker
+
+        old = FakeRuntime()
+        loaded = FakeRuntime()
+        payload = {
+            "kind": "generate",
+            "output": "unused",
+            "base": "v4.1-small",
+            "watermark": True,
+            "request": {"text": "a"},
+        }
+        with (
+            patch(
+                "irodori_tts.inference_runtime.InferenceRuntime.from_key", return_value=loaded
+            ) as load,
+            patch("torch.cuda.is_bf16_supported", return_value=True),
+            patch.object(worker, "split_text", side_effect=RuntimeError("loaded")),
+            self.assertRaisesRegex(RuntimeError, "loaded"),
+        ):
+            worker.synthesize(payload, MagicMock(), base_resources(), old)
+        self.assertTrue(old.unloaded)
+        self.assertEqual(load.call_count, 1)
+        self.assertTrue(loaded.watermark)
 
 
 class WatermarkCacheTests(unittest.TestCase):

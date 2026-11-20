@@ -255,6 +255,8 @@ class TaskManager(QObject):
         directory = self.task_dir(task)
         directory.mkdir(parents=True)
         payload = {**payload, "resource_root": str(self.store.root / "resources")}
+        if payload["kind"] in {"generate", "preview"}:
+            payload["watermark"] = bool(self.store.settings.get("watermark"))
         write_json(directory / "request.json", payload)
         write_json(directory / "task.json", task)
         self.tasks.insert(0, task)

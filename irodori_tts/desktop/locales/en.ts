@@ -3405,6 +3405,14 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
       <translation>Less video memory and Fast apply to the base models whose model for it is downloaded in Getting started; the others use their standard model.</translation>
     </message>
     <message>
+      <source>settings_page.watermark</source>
+      <translation>Watermark generated speech</translation>
+    </message>
+    <message>
+      <source>settings_page.watermark_hint</source>
+      <translation>Embeds an inaudible SilentCipher mark that identifies the audio as synthesized. Turn it on when you publish or serve generated speech to others. Marking a long clip needs extra video memory for a moment.</translation>
+    </message>
+    <message>
       <source>settings_page.model_standard</source>
       <translation>Standard</translation>
     </message>

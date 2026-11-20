@@ -276,6 +276,8 @@ def default_settings() -> dict:
         # The theme colour: "aqua" or "pink" (widgets.ACCENTS).
         "accent": "aqua",
         "reduce_motion": False,
+        # Generated speech carries an inaudible SilentCipher mark only when this is on.
+        "watermark": False,
         "project_root": "projects",
         "ui": {},
         "presets": {},

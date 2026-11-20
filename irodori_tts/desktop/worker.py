@@ -10,6 +10,7 @@ import shutil
 import sys
 import time
 import traceback
+from contextlib import contextmanager
 from pathlib import Path
 
 from irodori_tts.desktop.messages import BusinessError, error_message, fmt, t
@@ -447,6 +448,36 @@ def check_adapter_fits(adapter: Path, checkpoint: Path, base: dict) -> None:
         )
 
 
+class NoWatermark:
+    """Stands in for the SilentCipher marker: nothing is loaded and every clip passes unchanged.
+    It is not ready, so the runtime logs that the audio carries no mark."""
+
+    ready = False
+
+    def __init__(self, **_options):
+        pass
+
+    def encode_batch(self, audios, *, sample_rate):
+        return audios
+
+
+@contextmanager
+def without_watermark(active: bool):
+    """While active, a runtime built inside gets NoWatermark instead of loading SilentCipher,
+    whose encoder needs up to several GB of GPU memory on long clips."""
+    from irodori_tts import inference_runtime
+
+    if not active:
+        yield
+        return
+    original = inference_runtime.SilentCipherWatermarker
+    inference_runtime.SilentCipherWatermarker = NoWatermark
+    try:
+        yield
+    finally:
+        inference_runtime.SilentCipherWatermarker = original
+
+
 def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
     from irodori_tts.inference_runtime import (
         InferenceRuntime,
@@ -475,7 +506,10 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
     adapter = payload.get("checkpoint_snapshot") or payload["request"].get("lora_adapter")
     if adapter:
         check_adapter_fits(Path(adapter), Path(checkpoint), base)
-    if runtime is not None and runtime.key.checkpoint != checkpoint:
+    watermark = bool(payload.get("watermark"))
+    if runtime is not None and (
+        runtime.key.checkpoint != checkpoint or getattr(runtime, "watermark", None) != watermark
+    ):
         runtime.unload()
         runtime = None
     if runtime is None:
@@ -483,18 +517,20 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
         import torch
 
         precision = "bf16" if torch.cuda.is_bf16_supported() else "fp32"
-        runtime = InferenceRuntime.from_key(
-            RuntimeKey(
-                checkpoint=checkpoint,
-                model_device="cuda",
-                model_precision=precision,
-                codec_repo=resources["codec"],
-                codec_device="cuda",
-                codec_precision="fp32",
-            )
+        key = RuntimeKey(
+            checkpoint=checkpoint,
+            model_device="cuda",
+            model_precision=precision,
+            codec_repo=resources["codec"],
+            codec_device="cuda",
+            codec_precision="fp32",
         )
-        # Upstream warns and carries on without the mark; a package must not.
-        if not runtime.watermarker.ready:
+        with without_watermark(not watermark):
+            runtime = InferenceRuntime.from_key(key)
+        runtime.watermark = watermark
+        # Upstream warns and carries on without the mark; when the mark was asked for, a
+        # package must not.
+        if watermark and not runtime.watermarker.ready:
             runtime.unload()
             raise BusinessError(t("resources.resources_are_not_ready_choose_prepare_resources"))
         channel.emit("loaded", process_id=os.getpid())
@@ -547,6 +583,7 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
         "timings": result.stage_timings,
         "base": {key: base[key] for key in ("id", "name", "repo", "revision", "architecture")},
         "model": model,
+        "watermark": watermark,
     }
     if len(segments) > 1:
         record["segments"] = len(segments)

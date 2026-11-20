@@ -3394,6 +3394,14 @@ Codec：Semantic DACVAE Japanese 32dim
       <translation>“低显存”和“快速”只对已在“开始使用”中下载了对应模型的基础模型生效，其他基础模型使用标准模型。</translation>
     </message>
     <message>
+      <source>settings_page.watermark</source>
+      <translation>为生成的语音加水印</translation>
+    </message>
+    <message>
+      <source>settings_page.watermark_hint</source>
+      <translation>嵌入人耳听不到的 SilentCipher 水印，用于标明这段音频是合成的。对外发布或向他人提供生成服务时请打开。为较长的音频加水印时会短暂多占用显存。</translation>
+    </message>
+    <message>
       <source>settings_page.model_standard</source>
       <translation>标准</translation>
     </message>
