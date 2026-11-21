@@ -33,11 +33,20 @@ from qfluentwidgets import (
 from irodori_tts.desktop.messages import BusinessError, fmt, t
 
 from . import base_models, model_files
-from .asr_dialog import human_size
 from .batch_dialog import ask_batch
 from .batch_input import TEXT_LIMIT
 from .emoji_groups import emoji_name, grouped_emoji
 from .exports import adapter_architecture, export_audio_file, export_batch
+from .generation_request import (
+    NUMBER_DEFAULTS,
+    build_request,
+    check_ready,
+    check_text,
+    fast_steps,
+    resolve_base,
+    resolve_model,
+    task_payload,
+)
 from .i18n import add_item, bind, clear_items, clear_text, set_text
 from .long_text import split_text
 from .storage import digest, identity, read_json, stamp, write_json
@@ -232,20 +241,6 @@ class Parameters(QWidget):
 # Each model keeps the inference settings last used with it in its own folder (the base
 # model in the data folder), so choosing it again brings them back.
 SETTINGS_FILE = "inference_settings.json"
-NUMBER_DEFAULTS = {
-    "steps": 40,
-    "seed": -1,
-    "num_candidates": 1,
-    "seconds": 0.0,
-    "duration_scale": 1.0,
-    "cfg_text": 3.0,
-    "cfg_caption": 3.0,
-    "cfg_speaker": 5.0,
-    # 1 leaves the reference voice as the model hears it; above 1 pulls the speech toward it.
-    "speaker_strength": 1.0,
-}
-
-
 # Painted on each history row: copy the text, generate again, fill the inputs back, delete.
 HISTORY_ACTIONS = (
     ("copy", FluentIcon.COPY, t("generation_page.copy_text")),
@@ -741,50 +736,42 @@ class GenerationPage(Page):
         item, so the text box is neither read nor checked."""
         text = ""
         if not batch:
-            text = self.text.toPlainText().strip()
-            if not text:
+            try:
+                text = check_text(self.text.toPlainText())
+            except BusinessError:
                 self.text.setFocus()
-                raise BusinessError(t("generation_page.enter_japanese_text_to_read"))
-            if len(text) > TEXT_LIMIT:
-                raise BusinessError(t("generation_page.maximum_5000_characters_per_generation"))
-        if any(not Path(item["path"]).is_file() for item in self.references):
-            raise BusinessError(t("generation_page.remove_missing_references"))
-        voice_id = self.voice.currentData()
-        voice = self.voices.get(voice_id)
-        fast = self.generation_model() == model_files.FAST
-        steps = self.fast_steps() if fast else self.steps.value()
-        # 1 means off; it is then left out so the runtime skips the scaling entirely.
-        strength = self.speaker_strength.value()
-        return {
-            "text": text,
-            "caption": self.caption.text().strip() or None,
-            "ref_wavs": [item["path"] for item in self.references] or None,
-            "no_ref": not self.references,
-            "num_steps": steps,
-            "num_candidates": self.num_candidates.value(),
-            "seed": self.seed.value() if self.seed.value() >= 0 else None,
-            "seconds": self.seconds.value() or None,
-            "duration_scale": self.duration_scale.value(),
-            "cfg_scale_text": self.cfg_text.value(),
-            "cfg_scale_caption": self.cfg_caption.value(),
-            "cfg_scale_speaker": self.cfg_speaker.value(),
-            "speaker_kv_scale": strength if strength > 1 and not fast else None,
+                raise
+        settings = {
+            "caption": self.caption.text(),
+            "references": self.references,
             "trim_tail": self.trim.isChecked(),
-            "lora_adapter": voice["adapter"] if voice else None,
+            **{name: getattr(self, name).value() for name in NUMBER_DEFAULTS},
         }
+        return build_request(
+            settings,
+            text=text,
+            voice=self.voices.get(self.voice.currentData()),
+            model=self.generation_model(),
+            steps_when_fast=self.fast_steps(),
+        )
 
     def check_ready(self):
         """Refuse a generation the installed models cannot make."""
-        if not self.speech_ready:
-            raise BusinessError(
-                t(
-                    "models.speech_needed",
-                    size=human_size(model_files.download_for(model_files.SPEECH).size),
-                )
+        check_ready(self.speech_ready, self.voices.get(self.voice.currentData()))
+
+    def start_task(self, kind, request, **extra):
+        self.host.tasks.start(
+            task_payload(
+                kind,
+                request,
+                voice_id=self.voice.currentData(),
+                voice_name=self.voice.currentText(),
+                base=self.generation_base(),
+                model=self.generation_model(),
+                output=self.host.store.root / "generations" / (extra.get("batch") or stamp()),
+                **extra,
             )
-        voice = self.voices.get(self.voice.currentData())
-        if voice and voice.get("base_id") is None:
-            raise BusinessError(voice["base_problem"])
+        )
 
     def batch(self):
         """Generate many texts with the page's settings: the dialog collects them."""
@@ -796,38 +783,17 @@ class GenerationPage(Page):
         items = ask_batch(self, self.host.store.settings)
         if not items:
             return
-        batch_id = stamp()
-        self.host.tasks.start(
-            {
-                "kind": "batch",
-                "batch": batch_id,
-                "items": items,
-                "request": request,
-                "voice": self.voice.currentText(),
-                "voice_id": self.voice.currentData(),
-                "base": self.generation_base(),
-                "model": self.generation_model(),
-                "output": str(self.host.store.root / "generations" / batch_id),
-            }
-        )
+        # The dialog runs its own event loop, in which a local API client can start a task.
+        if self.host.tasks.busy:
+            raise BusinessError(t("asr.wait_for_the_running_task"))
+        self.start_task("batch", request, batch=stamp(), items=items)
 
     def generate(self):
         if self.host.tasks.busy:
             return
         self.check_ready()
         clear_text(self.error)
-        request = self.request()
-        self.host.tasks.start(
-            {
-                "kind": "generate",
-                "request": request,
-                "voice": self.voice.currentText(),
-                "voice_id": self.voice.currentData(),
-                "base": self.generation_base(),
-                "model": self.generation_model(),
-                "output": str(self.host.store.root / "generations" / stamp()),
-            }
-        )
+        self.start_task("generate", self.request())
 
     def refresh(self):
         self.speech_ready = model_files.speech_ready(self.host.resource_root)
@@ -1242,14 +1208,10 @@ class GenerationPage(Page):
         return next((base for base in self.bases if base.id == base_id), None)
 
     def generation_base(self):
-        """The id of the base the chosen voice speaks with, None when it is not installed. A
-        trained voice runs on the base it matches; the default voice on the chosen base."""
-        voice = self.voices.get(self.voice.currentData())
-        if voice:
-            return voice.get("base_id")
-        chosen = self.installed_base(self.base.currentData())
-        chosen = chosen or (self.bases[0] if self.bases else None)
-        return chosen.id if chosen else None
+        """The id of the base the chosen voice speaks with, None when it is not installed."""
+        return resolve_base(
+            self.voices.get(self.voice.currentData()), self.bases, self.base.currentData()
+        )
 
     def wanted_model(self):
         key = self.host.store.settings.get("generation_model")
@@ -1259,15 +1221,10 @@ class GenerationPage(Page):
         """The variant the settings choose, when the voice's base has it installed; None is
         the base's standard checkpoint. Trained voices use it too: a LoRA trained on a base
         loads on that base's variants."""
-        key = self.wanted_model()
-        base = self.installed_base(self.generation_base())
-        return key if key and base and key in base.variants else None
+        return resolve_model(self.wanted_model(), self.bases, self.generation_base())
 
     def fast_steps(self):
-        base = self.installed_base(self.generation_base())
-        entry = base.catalog if base else None
-        variant = entry.variant(model_files.FAST) if entry else None
-        return variant.steps if variant and variant.steps else self.steps.value()
+        return fast_steps(self.bases, self.generation_base(), self.steps.value())
 
     def show_base(self):
         """The default voice's base choice, or the trained voice's base and remarks on it."""

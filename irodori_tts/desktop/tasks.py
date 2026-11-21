@@ -251,6 +251,9 @@ class TaskManager(QObject):
             "project": payload.get("project"),
             "run": payload.get("run"),
         }
+        if payload["kind"] == "batch":
+            # Finds the items a stopped or failed batch did finish.
+            task["batch"] = payload.get("batch")
         if payload["kind"] == "resources":
             task["action"] = resource_action(payload)
         directory = self.task_dir(task)

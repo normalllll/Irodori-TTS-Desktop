@@ -3902,5 +3902,81 @@ Codec：Semantic DACVAE Japanese 32dim
       <source>batch.select_a_batch_result_first</source>
       <translation>请先选择一条批量生成的结果。</translation>
     </message>
+    <message>
+      <source>api.no_answer</source>
+      <translation>应用没有及时响应。</translation>
+    </message>
+    <message>
+      <source>api.not_found</source>
+      <translation>没有这个接口。</translation>
+    </message>
+    <message>
+      <source>api.method_not_allowed</source>
+      <translation>该接口不支持此请求方法。</translation>
+    </message>
+    <message>
+      <source>api.invalid_json</source>
+      <translation>请发送 JSON 对象，并设置 Content-Type: application/json。</translation>
+    </message>
+    <message>
+      <source>api.too_large</source>
+      <translation>请求超过 2 MB。</translation>
+    </message>
+    <message>
+      <source>api.forbidden</source>
+      <translation>请求必须发往本机地址。</translation>
+    </message>
+    <message>
+      <source>api.busy</source>
+      <translation>正在运行其他任务。</translation>
+    </message>
+    <message>
+      <source>api.not_running</source>
+      <translation>该任务没有在运行。</translation>
+    </message>
+    <message>
+      <source>api.unknown_task</source>
+      <translation>没有这个任务。</translation>
+    </message>
+    <message>
+      <source>api.unknown_audio</source>
+      <translation>没有这段音频。</translation>
+    </message>
+    <message>
+      <source>api.unknown_voice</source>
+      <translation>没有这个声音：{voice}</translation>
+    </message>
+    <message>
+      <source>api.invalid_field</source>
+      <translation>{field} 的值无效。</translation>
+    </message>
+    <message>
+      <source>api.items_required</source>
+      <translation>items 必须是非空列表，元素为文本，或带 text、caption、file_name 字符串的对象。</translation>
+    </message>
+    <message>
+      <source>api.item_problem</source>
+      <translation>第 {index} 项：{problem}</translation>
+    </message>
+    <message>
+      <source>settings_page.local_api</source>
+      <translation>本地 API</translation>
+    </message>
+    <message>
+      <source>settings_page.local_api_hint</source>
+      <translation>允许本机的脚本和 AI 客户端通过 http://127.0.0.1 生成语音。仅限本机连接且没有密码，请只在可信的电脑上打开。应用运行时才可用。</translation>
+    </message>
+    <message>
+      <source>settings_page.api_port</source>
+      <translation>API 端口</translation>
+    </message>
+    <message>
+      <source>settings_page.api_unavailable</source>
+      <translation>本地 API 无法监听端口 {port}：{reason}</translation>
+    </message>
+    <message>
+      <source>api.out_of_range</source>
+      <translation>{field} 须在 {low} 到 {high} 之间。</translation>
+    </message>
   </context>
 </TS>

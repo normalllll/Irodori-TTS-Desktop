@@ -35,6 +35,7 @@ from shiboken6 import isValid
 from irodori_tts.desktop.messages import LANGUAGES, BusinessError, error_message, fmt, t
 
 from . import base_models, model_files
+from .api import ApiServer
 from .exports import cuda_of, device_report, import_project
 from .generation_page import GenerationPage
 from .guide_page import GuidePage
@@ -272,6 +273,8 @@ class MainWindow(FluentWindow):
         outer.addWidget(self.build_status_bar())
         self.tasks.changed.connect(self.task_changed)
         self.tasks.finished.connect(self.task_finished)
+        self.api = ApiServer(self)
+        self.settings_page.show_api(self.apply_api())
         self.timer = QTimer(self)
         self.timer.setInterval(2000)
         self.timer.timeout.connect(self.save_ui)
@@ -403,6 +406,22 @@ class MainWindow(FluentWindow):
 
     def date(self, text):
         return t("common.date", value=text)
+
+    def apply_api(self):
+        """Start or stop the local API as the settings say. Returns what keeps it from
+        listening, or None."""
+        settings = self.store.settings
+        try:
+            if settings.get("api_enabled"):
+                self.api.start(int(settings.get("api_port") or 0))
+            else:
+                self.api.stop()
+        except (OSError, OverflowError) as exc:
+            self.api.stop()
+            return t(
+                "settings_page.api_unavailable", port=settings.get("api_port"), reason=fmt(exc)
+            )
+        return None
 
     def perform(self, operation, error=None):
         try:
@@ -1240,6 +1259,7 @@ class MainWindow(FluentWindow):
             event.ignore()
             self.tasks.release(self.compute_released)
         else:
+            self.api.stop()
             event.accept()
 
     def compute_released(self, released):

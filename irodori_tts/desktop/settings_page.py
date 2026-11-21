@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QApplication,
@@ -12,11 +12,12 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from qfluentwidgets import FluentIcon, InfoBar, InfoBarPosition, ToolTipFilter
+from qfluentwidgets import FluentIcon, InfoBar, InfoBarPosition, SpinBox, ToolTipFilter
 
 from irodori_tts.desktop.messages import BusinessError, fmt, t
 
 from . import asr, base_models, model_files
+from .api import DEFAULT_PORT
 from .asr_dialog import human_size
 from .exports import cuda_of, export_diagnostics, storage_entries
 from .i18n import add_item, bind, clear_text, set_text
@@ -127,6 +128,19 @@ class SettingsPage(Page):
         self.watermark = switch()
         self.watermark.setChecked(settings.get("watermark", False))
         bind(self.watermark, t("settings_page.watermark_hint"), "setToolTip")
+        self.api_enabled = switch()
+        self.api_enabled.setChecked(bool(settings.get("api_enabled", False)))
+        bind(self.api_enabled, t("settings_page.local_api_hint"), "setToolTip")
+        self.api_port = SpinBox()
+        self.api_port.setRange(1024, 65535)
+        self.api_port.setValue(settings.get("api_port", DEFAULT_PORT))
+        self.api_port.setFixedWidth(120)
+        # A port typed digit by digit restarts the server once, when the typing stops.
+        self.api_timer = QTimer(self)
+        self.api_timer.setSingleShot(True)
+        self.api_timer.setInterval(600)
+        self.api_timer.timeout.connect(self.save)
+        self.api_error = error_label(wrap=True)
         self.project_root = PathField(host.store.project_root(), change=self.choose_root)
         body.addSpacing(6)
         body.addLayout(
@@ -138,10 +152,13 @@ class SettingsPage(Page):
                     (t("settings_page.reduce_motion"), self.reduce, True),
                     (t("settings_page.generation_model"), self.generation_model, False),
                     (t("settings_page.watermark"), self.watermark, True),
+                    (t("settings_page.local_api"), self.api_enabled, True),
+                    (t("settings_page.api_port"), self.api_port, True),
                     (t("settings_page.new_project_root"), self.project_root, False),
                 ]
             )
         )
+        body.addWidget(self.api_error)
         body.addSpacing(6)
         body.addWidget(
             row(
@@ -349,6 +366,8 @@ class SettingsPage(Page):
         self.reduce.checkedChanged.connect(self.save)
         self.generation_model.currentIndexChanged.connect(self.save)
         self.watermark.checkedChanged.connect(self.save)
+        self.api_enabled.checkedChanged.connect(self.save)
+        self.api_port.valueChanged.connect(lambda *_: self.api_timer.start())
         self.asr_main.currentIndexChanged.connect(self.save_asr)
         self.asr_check.currentIndexChanged.connect(self.save_asr)
 
@@ -599,9 +618,12 @@ class SettingsPage(Page):
             reduce_motion=self.reduce.isChecked(),
             generation_model=self.generation_model.currentData(),
             watermark=self.watermark.isChecked(),
+            api_enabled=self.api_enabled.isChecked(),
+            api_port=self.api_port.value(),
             project_root=self.host.store.portable(self.project_root.text()),
         )
         self.host.store.save()
+        self.show_api(self.host.apply_api())
         # The fast model's fields on Generate rest the moment it is chosen.
         self.host.generation.show_generation_model()
         # Only what changed: re-applying the theme restyles every widget, which a change of
@@ -610,6 +632,11 @@ class SettingsPage(Page):
             self.host.apply_theme()
         elif before[2] != settings["accent"]:
             self.host.apply_accent()
+
+    def show_api(self, problem):
+        clear_text(self.api_error)
+        if problem:
+            set_text(self.api_error, problem)
 
     def prepare(self):
         clear_text(self.resource_error)

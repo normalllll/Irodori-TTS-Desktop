@@ -106,6 +106,49 @@ User data lives in the `data` folder next to `Irodori-TTS-Desktop.exe` (in a sou
 next to `desktop_app.py`). Use another location with `--data-dir path/to/data`. Keep a project's folder whole when moving or
 backing it up.
 
+## Local API and MCP
+
+Scripts and AI clients on the same computer can generate speech through a local HTTP API. Switch
+on **Local API** in Settings (off by default; port 7863 unless changed). The API listens on
+`127.0.0.1` only and has no password, so turn it on only on a computer you trust. It works only
+while the app is open, and runs one task at a time (`409` while another task is running). Omitted
+settings use the chosen voice's saved settings from the Generate page.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /v1/status` | App version, whether it is busy, whether the speech models are ready |
+| `GET /v1/voices` | The default voice and the trained voices (`id`, `name`, `base`) |
+| `POST /v1/generate` | `{"text": "…", "voice_id": null, "caption": "…", "seed": 1, "steps": 40}` → `{"task_id": "…"}` |
+| `POST /v1/batch` | `{"items": [{"text": "…", "caption": "…", "file_name": "a"}], "voice_id": null}` → `{"task_id": "…"}` |
+| `GET /v1/tasks/{id}` | Status, progress, and the finished records with `audio_url`, also those a stopped batch finished |
+| `POST /v1/tasks/{id}/cancel` | Stop the task at the next safe point |
+| `GET /v1/audio/{record_id}` | The WAV of a generated record |
+
+Other optional settings: `seconds`, `duration_scale`, `cfg_text`, `cfg_caption`, `cfg_speaker`,
+`speaker_strength`, `trim_tail`, `num_candidates` (single generation only). Errors are
+`{"error": "…"}` with status 400, 404, 409, 500 or 503. POST bodies must be JSON
+(`Content-Type: application/json`).
+
+```bash
+curl -X POST http://127.0.0.1:7863/v1/generate -H "Content-Type: application/json" -d "{\"text\": \"こんにちは\"}"
+```
+
+`irodori_tts/mcp_server.py` is a stdio [MCP](https://modelcontextprotocol.io) server that calls
+this API with the standard library only. Its tools are `list_voices`, `synthesize` (waits and
+saves a WAV file), `synthesize_batch` and `get_task`. Add it to an MCP client, for example:
+
+```json
+{
+  "mcpServers": {
+    "irodori-tts": {
+      "command": "python",
+      "args": ["-m", "irodori_tts.mcp_server", "--port", "7863"],
+      "cwd": "path/to/Irodori-TTS-Desktop"
+    }
+  }
+}
+```
+
 ## Project layout
 
 `upstream/Irodori-TTS` is a submodule holding our

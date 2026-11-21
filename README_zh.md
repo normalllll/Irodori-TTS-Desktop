@@ -91,6 +91,48 @@ uv sync --python 3.10 --extra cu128
 用户数据默认在 `Irodori-TTS-Desktop.exe` 旁边的 `data` 文件夹（源码运行时在 `desktop_app.py`
 旁边），可以用 `--data-dir path/to/data` 指定其他位置。移动或备份项目时请保留整个项目文件夹。
 
+## 本地 API 与 MCP
+
+同一台电脑上的脚本和 AI 客户端可以通过本地 HTTP API 生成语音。在设置中打开“本地 API”
+（默认关闭，端口默认 7863）。API 只监听 `127.0.0.1` 且没有密码，请只在可信的电脑上打开。
+应用运行时才可用，一次只运行一个任务（已有任务时返回 `409`）。未指定的参数使用所选声音在
+“生成”页保存的设置。
+
+| 接口 | 作用 |
+| --- | --- |
+| `GET /v1/status` | 应用版本、是否忙碌、语音模型是否就绪 |
+| `GET /v1/voices` | 默认声音和训练出的声音（`id`、`name`、`base`） |
+| `POST /v1/generate` | `{"text": "…", "voice_id": null, "caption": "…", "seed": 1, "steps": 40}` → `{"task_id": "…"}` |
+| `POST /v1/batch` | `{"items": [{"text": "…", "caption": "…", "file_name": "a"}], "voice_id": null}` → `{"task_id": "…"}` |
+| `GET /v1/tasks/{id}` | 状态、进度，完成后带 `audio_url` 的记录；批量任务中途停止时也返回已完成的记录 |
+| `POST /v1/tasks/{id}/cancel` | 在下一个安全点停止任务 |
+| `GET /v1/audio/{record_id}` | 生成记录的 WAV |
+
+其他可选参数：`seconds`、`duration_scale`、`cfg_text`、`cfg_caption`、`cfg_speaker`、
+`speaker_strength`、`trim_tail`、`num_candidates`（仅单条生成）。出错时返回
+`{"error": "…"}`，状态码为 400、404、409、500 或 503。POST 的请求体必须是 JSON
+（`Content-Type: application/json`）。
+
+```bash
+curl -X POST http://127.0.0.1:7863/v1/generate -H "Content-Type: application/json" -d "{\"text\": \"こんにちは\"}"
+```
+
+`irodori_tts/mcp_server.py` 是 stdio 方式的 [MCP](https://modelcontextprotocol.io) 服务器，只用标准库调用
+上述 API。工具有 `list_voices`、`synthesize`（等待完成并保存 WAV 文件）、`synthesize_batch`
+和 `get_task`。在 MCP 客户端中添加，例如：
+
+```json
+{
+  "mcpServers": {
+    "irodori-tts": {
+      "command": "python",
+      "args": ["-m", "irodori_tts.mcp_server", "--port", "7863"],
+      "cwd": "path/to/Irodori-TTS-Desktop"
+    }
+  }
+}
+```
+
 ## 工程结构
 
 `upstream/Irodori-TTS` 是子模块，指向我们对原项目的 [fork](https://github.com/normalllll/Irodori-TTS)；

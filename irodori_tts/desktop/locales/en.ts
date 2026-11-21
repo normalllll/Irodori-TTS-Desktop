@@ -3913,5 +3913,81 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
       <source>batch.select_a_batch_result_first</source>
       <translation>Select a batch result first.</translation>
     </message>
+    <message>
+      <source>api.no_answer</source>
+      <translation>The application did not answer in time.</translation>
+    </message>
+    <message>
+      <source>api.not_found</source>
+      <translation>No such endpoint.</translation>
+    </message>
+    <message>
+      <source>api.method_not_allowed</source>
+      <translation>This endpoint does not accept that method.</translation>
+    </message>
+    <message>
+      <source>api.invalid_json</source>
+      <translation>Send a JSON object with Content-Type: application/json.</translation>
+    </message>
+    <message>
+      <source>api.too_large</source>
+      <translation>The request is larger than 2 MB.</translation>
+    </message>
+    <message>
+      <source>api.forbidden</source>
+      <translation>Requests must be addressed to localhost.</translation>
+    </message>
+    <message>
+      <source>api.busy</source>
+      <translation>Another task is running.</translation>
+    </message>
+    <message>
+      <source>api.not_running</source>
+      <translation>That task is not running.</translation>
+    </message>
+    <message>
+      <source>api.unknown_task</source>
+      <translation>No such task.</translation>
+    </message>
+    <message>
+      <source>api.unknown_audio</source>
+      <translation>No such audio.</translation>
+    </message>
+    <message>
+      <source>api.unknown_voice</source>
+      <translation>No such voice: {voice}</translation>
+    </message>
+    <message>
+      <source>api.invalid_field</source>
+      <translation>Invalid value for {field}.</translation>
+    </message>
+    <message>
+      <source>api.items_required</source>
+      <translation>items must be a non-empty list of texts or objects with text, caption and file_name strings.</translation>
+    </message>
+    <message>
+      <source>api.item_problem</source>
+      <translation>Item {index}: {problem}</translation>
+    </message>
+    <message>
+      <source>settings_page.local_api</source>
+      <translation>Local API</translation>
+    </message>
+    <message>
+      <source>settings_page.local_api_hint</source>
+      <translation>Lets scripts and AI clients on this computer generate speech through http://127.0.0.1. Only this computer can connect, and there is no password, so turn it on only on a computer you trust. It works only while the app is open.</translation>
+    </message>
+    <message>
+      <source>settings_page.api_port</source>
+      <translation>API port</translation>
+    </message>
+    <message>
+      <source>settings_page.api_unavailable</source>
+      <translation>The local API cannot listen on port {port}: {reason}</translation>
+    </message>
+    <message>
+      <source>api.out_of_range</source>
+      <translation>{field} must be between {low} and {high}.</translation>
+    </message>
   </context>
 </TS>
