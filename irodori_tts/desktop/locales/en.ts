@@ -4005,5 +4005,13 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
       <source>api.out_of_range</source>
       <translation>{field} must be between {low} and {high}.</translation>
     </message>
+    <message>
+      <source>materials.csv_matches_no_recording</source>
+      <translation>No row of the CSV names a recording in this folder. Write file_name as the path inside the chosen folder, for example 001.wav or wavs/001.wav.</translation>
+    </message>
+    <message>
+      <source>asr.unreadable_skipped</source>
+      <translation>{count} files could not be read and were left out: {names}</translation>
+    </message>
   </context>
 </TS>

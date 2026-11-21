@@ -773,6 +773,9 @@ def prepare_units(
         raise BusinessError(t("materials.no_supported_recordings_in_the_selected_folder"))
     units: list[dict] = []
     stats = {"files": len(candidates), "split_files": 0, "segments": 0, "skipped": 0}
+    # A file that cannot be read is left out instead of stopping the whole import.
+    unreadable: list[str] = []
+    problem = None
     staging.mkdir(parents=True, exist_ok=True)
     for position, original in enumerate(candidates, 1):
         check_cancel(cancel)
@@ -783,10 +786,12 @@ def prepare_units(
         try:
             data, rate = sf.read(original, dtype="float32", always_2d=True)
         except Exception as exc:
-            raise BusinessError(
+            unreadable.append(relative)
+            problem = problem or BusinessError(
                 t("materials.cannot_read_the_recording_replace_it", p1=fmt(exc, "", -1))
                 + fmt(f" ({relative})")
-            ) from exc
+            )
+            continue
         samples = len(data)
         mono = data.mean(axis=1)
         cuts = split_points(mono, rate) if split else [(0.0, samples / rate)]
@@ -840,6 +845,9 @@ def prepare_units(
                     "existing": existing["id"] if existing else None,
                 }
             )
+    if problem is not None and not units and not stats["skipped"]:
+        raise problem
+    stats["unreadable"] = unreadable
     return units, stats
 
 

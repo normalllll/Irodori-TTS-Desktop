@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import codecs
 import csv
 import hashlib
 import io
@@ -44,12 +45,41 @@ def clean_field(value) -> str:
 
 def read_text(path: Path) -> str:
     data = path.read_bytes()
+    # Notepad's "Unicode" is UTF-16 with a byte order mark.
+    if data[:2] in (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE):
+        try:
+            return data.decode("utf-16")
+        except UnicodeDecodeError:
+            pass
     for encoding in TEXT_ENCODINGS:
         try:
             return data.decode(encoding)
         except UnicodeDecodeError:
             continue
     raise BusinessError(t("materials.text_encoding_unreadable", file=fmt(path.name, "", -1)))
+
+
+def csv_lookup(mapping: dict):
+    """The CSV row for a recording's path in the folder: the exact path, else the same path in
+    any letter case, else a file name or a name without extension only one row has."""
+    exact = {key.lower(): row for key, row in mapping.items()}
+    names, stems = {}, {}
+    for key, row in mapping.items():
+        path = Path(key)
+        for index, name in ((names, path.name.lower()), (stems, path.stem.lower())):
+            index[name] = None if name in index else row
+
+    def find(relative: str) -> dict:
+        path = Path(relative)
+        return (
+            mapping.get(relative)
+            or exact.get(relative.lower())
+            or names.get(path.name.lower())
+            or stems.get(path.stem.lower())
+            or {}
+        )
+
+    return find
 
 
 def material_problem(item: dict):
@@ -118,17 +148,20 @@ def import_materials(root: Path, folder: Path, csv_path: Path | None = None) -> 
                         )
                     )
                 mapping[filename] = row
+        rows = csv_lookup(mapping)
         imported = []
         changed = False
         taken = {item["file_name"] for item in project["materials"]}
         candidates = sorted(
             p for p in folder.rglob("*") if p.suffix.lower() in AUDIO_SUFFIXES and p.is_file()
         )
+        if mapping and not any(rows(p.relative_to(folder).as_posix()) for p in candidates):
+            raise BusinessError(t("materials.csv_matches_no_recording"))
         for original in candidates:
             relative = original.relative_to(folder).as_posix()
             source = str(original.resolve())
             if csv_path:
-                row = mapping.get(relative, {})
+                row = rows(relative)
                 text, caption = clean_field(row.get("text")), clean_field(row.get("caption"))
             else:
                 text_path = original.with_suffix(".txt")

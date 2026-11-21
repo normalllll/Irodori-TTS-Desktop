@@ -329,6 +329,22 @@ class ProjectTests(unittest.TestCase):
         self.assertTrue(reconcile_sources(self.project, edited))
         self.assertEqual(load_project(self.project)["revision"], project["revision"] + 2)
 
+    def test_csv_rows_match_by_name_when_the_path_differs(self):
+        rows = self.source / "rows.csv"
+        rows.write_text("file_name,text\nwavs/EXAMPLE,テキスト\n", encoding="utf-8")
+        self.assertEqual(import_materials(self.project, self.source, rows)[0]["text"], "テキスト")
+
+    def test_csv_matching_no_recording_is_refused_before_copying(self):
+        rows = self.source / "rows.csv"
+        rows.write_text("file_name,text\nother.wav,テキスト\n", encoding="utf-8")
+        with self.assertRaises(BusinessError):
+            import_materials(self.project, self.source, rows)
+        self.assertFalse(any((self.project / "source").glob("*")))
+
+    def test_sidecar_transcripts_in_utf16_are_read(self):
+        (self.source / "example.txt").write_text("こんにちは", encoding="utf-16")
+        self.assertEqual(import_materials(self.project, self.source)[0]["text"], "こんにちは")
+
     def test_metadata_failed_replace_preserves_old_record(self):
         path = self.project / "project.json"
         original = path.read_bytes()
@@ -1546,8 +1562,19 @@ class AutomaticTranscriptionTests(unittest.TestCase):
 
     def test_segments_keep_their_source_and_time_range(self):
         staging = self.root / "temp" / "asr-test"
+        # A file that cannot be read is left out and named, not the end of the import.
+        (self.folder / "broken.wav").write_bytes(b"not audio")
         units, stats = asr.prepare_units(self.root, self.folder, staging, split=True)
-        self.assertEqual(stats, {"files": 3, "split_files": 1, "segments": 3, "skipped": 0})
+        self.assertEqual(
+            stats,
+            {
+                "files": 4,
+                "split_files": 1,
+                "segments": 3,
+                "skipped": 0,
+                "unreadable": ["broken.wav"],
+            },
+        )
         expected = split_points(self.long, 16000)
         pieces = [u for u in units if u["segment"]]
         self.assertEqual(len(pieces), 3)

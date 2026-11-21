@@ -1292,6 +1292,12 @@ class TrainingPage(QWidget):
                 files=result["split_files"],
                 review=result["needs_review"],
             )
+        if unreadable := result.get("unreadable"):
+            note += "\n" + t(
+                "asr.unreadable_skipped",
+                count=len(unreadable),
+                names=fmt(", ".join(unreadable[:3]), "", -1),
+            )
         self.show_import_note(note)
 
     def show_import_note(self, note):

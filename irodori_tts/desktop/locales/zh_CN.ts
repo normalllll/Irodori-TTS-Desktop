@@ -3994,5 +3994,13 @@ Codec：Semantic DACVAE Japanese 32dim
       <source>api.out_of_range</source>
       <translation>{field} 须在 {low} 到 {high} 之间。</translation>
     </message>
+    <message>
+      <source>materials.csv_matches_no_recording</source>
+      <translation>CSV 中没有一行对应这个文件夹里的录音。file_name 请写成所选文件夹内的路径，例如 001.wav 或 wavs/001.wav。</translation>
+    </message>
+    <message>
+      <source>asr.unreadable_skipped</source>
+      <translation>有 {count} 个文件无法读取，已跳过：{names}</translation>
+    </message>
   </context>
 </TS>
