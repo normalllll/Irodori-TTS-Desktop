@@ -1275,6 +1275,8 @@ class MainWindow(FluentWindow):
             # Not from inside the exiting process's signal.
             QTimer.singleShot(0, self.close)
         else:
+            # The window stays open, and players may play again before the next close.
+            self.players_stopped = self.players_stopping = False
             self.notify(t("app.compute_process_did_not_exit"), error=True, duration=-1)
 
     def _player_stopped(self, player):

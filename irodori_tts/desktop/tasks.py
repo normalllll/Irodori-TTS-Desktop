@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import collections
+import contextlib
 import json
 import os
 import sys
@@ -93,6 +94,20 @@ def resource_action(payload: dict) -> str:
 RELEASE_TIMEOUT = 10000
 
 
+def kill_children(pid: int) -> None:
+    """End the processes a compute process started (an installer, say): killing a process on
+    Windows leaves its children running."""
+    import psutil
+
+    try:
+        children = psutil.Process(pid).children(recursive=True)
+    except (ValueError, OSError, psutil.Error):
+        return
+    for child in children:
+        with contextlib.suppress(psutil.Error):
+            child.kill()
+
+
 class TaskManager(QObject):
     changed = Signal(dict)
     finished = Signal(dict)
@@ -129,7 +144,7 @@ class TaskManager(QObject):
         self.release_timer = QTimer(self)
         self.release_timer.setSingleShot(True)
         self.release_timer.setInterval(RELEASE_TIMEOUT)
-        self.release_timer.timeout.connect(lambda: self._released(False))
+        self.release_timer.timeout.connect(self._release_timed_out)
         self._load()
         self.timer = QTimer(self)
         self.timer.setInterval(150)
@@ -281,6 +296,7 @@ class TaskManager(QObject):
             self.pending = (task, payload)
             self.process.write(b'{"command":"shutdown"}\n')
             self.resident = False
+            self.release_timer.start()
             task["message"] = t("tasks.releasing_inference_resources")
         elif self.process or adopted:
             self.pending = (task, payload)
@@ -684,10 +700,12 @@ class TaskManager(QObject):
             self.handoff = None
             self._finish(TaskState.INTERRUPTED, t("tasks.stopped"))
         if self.process:
+            kill_children(self.process.processId())
             self.process.kill()
         elif self.current:
             owned = self._owned_process(self.current)
             if owned:
+                kill_children(owned.pid)
                 owned.terminate()
 
     def release(self, done):
@@ -706,6 +724,15 @@ class TaskManager(QObject):
             self.release_timer.start()
             self.process.write(b'{"command":"shutdown"}\n')
             self.process.closeWriteChannel()
+
+    def _release_timed_out(self):
+        """An idle compute process that did not exit when asked is ended; its exit then
+        releases whoever waits, a task to start or the closing window."""
+        if self.process:
+            kill_children(self.process.processId())
+            self.process.kill()
+        else:
+            self._released(False)
 
     def _released(self, released):
         self.release_timer.stop()
