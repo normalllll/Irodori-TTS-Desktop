@@ -1573,6 +1573,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
                 "segments": 3,
                 "skipped": 0,
                 "unreadable": ["broken.wav"],
+                "replaced": [],
             },
         )
         expected = split_points(self.long, 16000)
@@ -1881,6 +1882,21 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         for key in ("file_name", "caption", "path", "sha256", "source", "segment"):
             self.assertEqual(redone.get(key), before[first["id"]].get(key), key)
         self.assertEqual(after[second["id"]], before[second["id"]])
+
+    def test_importing_again_without_splitting_replaces_the_earlier_cuts(self):
+        _calls, patched = self.fake_backends()
+        with patched:
+            self.run_import()
+        cuts = [i for i in load_project(self.root)["materials"] if i.get("segment")]
+        self.assertEqual(len(cuts), 3)
+        with patched:
+            result, _ = self.run_import(split=False)
+        self.assertEqual(sorted(result["replaced"]), sorted(i["id"] for i in cuts))
+        items = load_project(self.root)["materials"]
+        self.assertEqual(
+            sorted(i["file_name"] for i in items), ["long.wav", "short.wav", "sub/clip.wav"]
+        )
+        self.assertFalse(any((self.root / i["path"]).exists() for i in cuts))
 
     def test_import_transcribes_segments_flags_and_keeps_edits_on_reimport(self):
         calls, patched = self.fake_backends()

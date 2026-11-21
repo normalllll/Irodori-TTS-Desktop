@@ -240,13 +240,16 @@ def import_materials(root: Path, folder: Path, csv_path: Path | None = None) -> 
         return imported
 
 
-def import_transcribed(root: Path, entries: list[dict]) -> list[dict]:
+def import_transcribed(root: Path, entries: list[dict], replaced=()) -> list[dict]:
     """Add recordings whose transcripts came from speech recognition. Each entry names the
     audio to place (`audio`, moved when `move` else copied), its `source` file and optional
     `segment` (time range in that file), the text and the `asr` record. A recording the project
-    already has (`existing`) is updated in place. Recordings without text are excluded."""
+    already has (`existing`) is updated in place. Recordings without text are excluded.
+    The recordings named by `replaced` (earlier cuts of the same files) are removed."""
     with project_lock(root):
         project = load_project(root)
+        dropped = [item for item in project["materials"] if item["id"] in set(replaced)]
+        project["materials"] = [item for item in project["materials"] if item not in dropped]
         taken = {item["file_name"] for item in project["materials"]}
         imported = []
         for entry in entries:
@@ -298,10 +301,12 @@ def import_transcribed(root: Path, entries: list[dict]) -> list[dict]:
             else:
                 project["materials"].append(item)
             imported.append(item)
-        if imported:
+        if imported or dropped:
             project["revision"] += 1
             save_project(root, project)
-        return imported
+    for item in dropped:
+        within(root, item["path"]).unlink(missing_ok=True)
+    return imported
 
 
 def remove_materials(root: Path, item_ids) -> int:

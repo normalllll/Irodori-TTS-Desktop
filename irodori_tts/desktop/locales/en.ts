@@ -4013,5 +4013,9 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
       <source>asr.unreadable_skipped</source>
       <translation>{count} files could not be read and were left out: {names}</translation>
     </message>
+    <message>
+      <source>asr.cuts_replaced</source>
+      <translation>{count} recordings cut differently before were replaced</translation>
+    </message>
   </context>
 </TS>

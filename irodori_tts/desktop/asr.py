@@ -775,6 +775,7 @@ def prepare_units(
     stats = {"files": len(candidates), "split_files": 0, "segments": 0, "skipped": 0}
     # A file that cannot be read is left out instead of stopping the whole import.
     unreadable: list[str] = []
+    replaced: list[str] = []
     problem = None
     staging.mkdir(parents=True, exist_ok=True)
     for position, original in enumerate(candidates, 1):
@@ -822,6 +823,15 @@ def prepare_units(
                         segment_name(relative, number),
                     )
                 )
+        # Recordings an earlier import cut from this file differently (another split, or the
+        # file has changed since) are replaced by this import's cuts.
+        cuts_now = {json.dumps(piece[0], sort_keys=True) for piece in pieces}
+        replaced += [
+            item["id"]
+            for item in project["materials"]
+            if item.get("source") == source
+            and json.dumps(item.get("segment"), sort_keys=True) not in cuts_now
+        ]
         for segment, audio, moved, clip, name in pieces:
             existing = known.get((source, json.dumps(segment, sort_keys=True)))
             if existing and (
@@ -848,6 +858,7 @@ def prepare_units(
     if problem is not None and not units and not stats["skipped"]:
         raise problem
     stats["unreadable"] = unreadable
+    stats["replaced"] = replaced
     return units, stats
 
 
@@ -1033,7 +1044,9 @@ def run_import(
             )
             check_cancel(channel.stopped)
             channel.emit("stage", message=t("asr.saving_recordings"))
-            items = import_transcribed(root, entries_for(units, backends, outputs))
+            items = import_transcribed(
+                root, entries_for(units, backends, outputs), replaced=stats.get("replaced", ())
+            )
         else:
             items = []
     finally:

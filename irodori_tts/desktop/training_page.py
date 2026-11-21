@@ -1292,6 +1292,8 @@ class TrainingPage(QWidget):
                 files=result["split_files"],
                 review=result["needs_review"],
             )
+        if replaced := result.get("replaced"):
+            note += "\n" + t("asr.cuts_replaced", count=len(replaced))
         if unreadable := result.get("unreadable"):
             note += "\n" + t(
                 "asr.unreadable_skipped",

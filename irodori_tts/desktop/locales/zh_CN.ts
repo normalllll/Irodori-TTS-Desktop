@@ -4002,5 +4002,9 @@ Codec：Semantic DACVAE Japanese 32dim
       <source>asr.unreadable_skipped</source>
       <translation>有 {count} 个文件无法读取，已跳过：{names}</translation>
     </message>
+    <message>
+      <source>asr.cuts_replaced</source>
+      <translation>替换了之前按其他方式切分的 {count} 条录音</translation>
+    </message>
   </context>
 </TS>
