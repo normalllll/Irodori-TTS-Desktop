@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -563,11 +564,20 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
     names = ["audio.wav" if i == 0 else f"audio_{i + 1}.wav" for i in range(len(audios))]
     # Every candidate is written before any takes its final name, so a stop leaves no result.
     temporaries = []
-    for name, audio in zip(names, audios, strict=True):
-        temporary = output_root / f"{Path(name).stem}.partial.wav"
-        save_wav(temporary, audio, result.sample_rate)
-        temporaries.append(temporary)
-        check_cancel(channel.stopped)
+    try:
+        for name, audio in zip(names, audios, strict=True):
+            temporary = output_root / f"{Path(name).stem}.partial.wav"
+            temporaries.append(temporary)
+            save_wav(temporary, audio, result.sample_rate)
+            check_cancel(channel.stopped)
+    except BaseException:
+        # History lists only folders with a record, so a folder left here could never be
+        # deleted from the app.
+        for temporary in temporaries:
+            temporary.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):
+            output_root.rmdir()
+        raise
     for temporary, name in zip(temporaries, names, strict=True):
         temporary.replace(output_root / name)
     record = {

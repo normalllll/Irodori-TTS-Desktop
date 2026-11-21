@@ -656,8 +656,14 @@ class GenerationPage(Page):
                 return items, exc
             return items, None
 
+        voice = self.voice.currentData()
+
         def added(result):
             items, problem = result
+            # The references belong to the voice they were added for; another voice chosen
+            # meanwhile keeps its own.
+            if self.voice.currentData() != voice:
+                return
             self.references.extend(items)
             self.refresh_references()
             if problem:
@@ -1019,6 +1025,10 @@ class GenerationPage(Page):
                 # The default voice again on the base the record used, when it is installed.
                 match = base_models.match_record(item.get("base"), self.bases)
                 base = match.base.id if match.base else self.generation_base()
+            # The model the record used, unless it is gone or this card cannot hold it.
+            model = resolve_model(item.get("model"), self.bases, base, self.host.card_memory())
+            if item.get("model") == model_files.FAST and model != model_files.FAST:
+                request["num_steps"] = self.steps.value()
             self.host.tasks.start(
                 {
                     "kind": "generate",
@@ -1026,6 +1036,7 @@ class GenerationPage(Page):
                     "voice": item["voice"],
                     "voice_id": voice_id,
                     "base": base,
+                    "model": model,
                     "output": str(self.host.store.root / "generations" / stamp()),
                 }
             )
