@@ -1127,8 +1127,15 @@ class MainWindow(FluentWindow):
         self.device = report
         self.settings_page.show_environment(report)
         self.guide.device_known(report)
+        # Which generation model fits depends on the card.
+        self.generation.show_generation_model()
         self.update_guide_badge()
         self.update_status()
+
+    def card_memory(self) -> int | None:
+        """The graphics card's nominal GB, None until it is known or without a card."""
+        gpu = (self.device or {}).get("gpu")
+        return model_files.card_memory_gb(gpu["total_mib"]) if gpu else None
 
     def device_lines(self):
         """(headline, detail) for the device tile, or the GPU name and CUDA for the strip."""

@@ -684,14 +684,20 @@ class GenerationPage(Page):
 
     def refresh_references(self):
         self.parameter_changed()
+        # Without clips the hint below says it all; the whole column still takes dropped audio.
+        self.reference_table.setVisible(bool(self.references))
         self.reference_table.resize_rows(self.reference_rows())
         duration = sum(item.get("duration") or 0 for item in self.references)
         set_text(
             self.reference_summary,
             t(
-                "generation_page.clips_s_first_120_seconds_used_in",
-                n=len(self.references),
-                p3=fmt(duration, ".2f", -1),
+                "common.lines",
+                p0=t(
+                    "generation_page.clips_s_first_120_seconds_used_in",
+                    n=len(self.references),
+                    p3=fmt(duration, ".2f", -1),
+                ),
+                p1=t("generation_page.reference_memory"),
             )
             if self.references
             else t("generation_page.drop_audio_hint"),
@@ -1221,7 +1227,9 @@ class GenerationPage(Page):
         """The variant the settings choose, when the voice's base has it installed; None is
         the base's standard checkpoint. Trained voices use it too: a LoRA trained on a base
         loads on that base's variants."""
-        return resolve_model(self.wanted_model(), self.bases, self.generation_base())
+        return resolve_model(
+            self.wanted_model(), self.bases, self.generation_base(), self.host.card_memory()
+        )
 
     def fast_steps(self):
         return fast_steps(self.bases, self.generation_base(), self.steps.value())
@@ -1239,17 +1247,30 @@ class GenerationPage(Page):
                 if voice.get("base_note"):
                     lines.append(voice["base_note"])
         base = self.installed_base(self.generation_base())
-        key = self.wanted_model()
-        if base and key and key not in base.variants:
-            lines.append(
-                t(
-                    "generation_page.variant_not_installed",
-                    name=fmt(base.name, "", -1),
-                    model=t("settings_page.model_low_vram")
-                    if key == model_files.LOW_VRAM
-                    else t("settings_page.model_fast"),
+        wanted, used = self.wanted_model(), self.generation_model()
+        if base and wanted != used:
+            installed = wanted in base.variants if wanted else base.has_standard
+            if installed:
+                # Installed, so it was set aside for the card.
+                lines.append(
+                    t(
+                        "generation_page.model_too_large",
+                        name=fmt(base.name, "", -1),
+                        model=model_files.model_name(wanted),
+                        need=model_files.checkpoint_need(base.id, wanted),
+                        memory=self.host.card_memory(),
+                        used=model_files.model_name(used),
+                    )
                 )
-            )
+            else:
+                lines.append(
+                    t(
+                        "generation_page.model_not_installed",
+                        name=fmt(base.name, "", -1),
+                        model=model_files.model_name(wanted),
+                        used=model_files.model_name(used),
+                    )
+                )
         text = lines[0] if lines else ""
         for line in lines[1:]:
             text = t("common.lines", p0=text, p1=line)

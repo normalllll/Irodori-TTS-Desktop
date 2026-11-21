@@ -104,6 +104,7 @@ def resource_specs(root: Path) -> dict:
         entry = base.catalog
         if (
             entry is not None
+            and base.has_standard
             and base.revision
             and Path(base.checkpoint).resolve().is_relative_to(hf_home().resolve())
         ):
@@ -225,7 +226,7 @@ def resolve_resources(
         base.id: {
             **base_record(base),
             "source": base.source,
-            "checkpoint": str(base.checkpoint),
+            "checkpoint": str(base.checkpoint) if base.has_standard else None,
             "variants": {key: str(path) for key, path in base.variants.items()},
         }
         for base in load_registry(root)

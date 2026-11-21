@@ -277,7 +277,7 @@ class Service:
         bases = host.bases()
         base = resolve_base(voice, bases, host.store.settings.get("generation_base"))
         wanted = host.store.settings.get("generation_model")
-        model = resolve_model(wanted, bases, base)
+        model = resolve_model(wanted, bases, base, host.card_memory())
         request = build_request(
             settings,
             text=text,

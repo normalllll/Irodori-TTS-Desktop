@@ -5,6 +5,7 @@ import struct
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import torch
 from safetensors.torch import save_file
@@ -13,10 +14,15 @@ from irodori_tts.desktop.base_models import (
     ARCHITECTURE_KEYS,
     CATALOG,
     InstalledBase,
+    add_variant,
     architecture_of_config,
     base_record,
     catalog_base,
+    download_catalog_base,
+    download_variant,
+    generation_model,
     import_base,
+    installed_base,
     load_registry,
     match_architecture,
     match_record,
@@ -24,6 +30,7 @@ from irodori_tts.desktop.base_models import (
     read_architecture,
     remove_base,
     save_base,
+    voice_base,
 )
 from irodori_tts.desktop.messages import BusinessError
 
@@ -298,6 +305,89 @@ class RegistryTests(TempRootCase):
     def test_remove_from_empty_root_is_harmless(self):
         remove_base(self.root, "anything")
         self.assertEqual(load_registry(self.root), [])
+
+
+class VariantOnlyTests(TempRootCase):
+    """A catalog base installed with a generation variant and no standard checkpoint."""
+
+    def quantized(self, name="q"):
+        return write_checkpoint(
+            self.root / "hub" / name / "int8-weight-only/model.safetensors", LARGE
+        )
+
+    def test_a_variant_installs_its_base_without_the_standard_checkpoint(self):
+        path = self.quantized()
+        base = add_variant(self.root, catalog_base("v4-large"), "low_vram", path)
+        self.assertFalse(base.has_standard)
+        got = installed_base(self.root, "v4-large")
+        self.assertEqual(got.source, "catalog")
+        self.assertIsNone(got.checkpoint)
+        self.assertIsNone(got.revision)
+        self.assertEqual(got.architecture, LARGE)
+        self.assertEqual(got.variants, {"low_vram": path})
+        data = json.loads((self.root / "base-models.json").read_text(encoding="utf-8"))
+        self.assertIsNone(data["bases"]["v4-large"]["checkpoint"])
+
+    def test_a_missing_standard_file_leaves_the_variants(self):
+        path = self.quantized()
+        save_base(self.root, installed(self.root, "v4-large", LARGE, variants={"low_vram": path}))
+        Path(installed_base(self.root, "v4-large").checkpoint).unlink()
+        got = installed_base(self.root, "v4-large")
+        self.assertFalse(got.has_standard)
+        self.assertIsNone(got.revision)
+        path.unlink()
+        self.assertIsNone(installed_base(self.root, "v4-large"))
+
+    def test_generation_uses_the_wanted_variant_else_standard_else_another_variant(self):
+        self.assertEqual(generation_model("fast", {"fast"}, True), "fast")
+        self.assertIsNone(generation_model("low_vram", {"fast"}, True))
+        self.assertIsNone(generation_model(None, {"low_vram"}, True))
+        self.assertEqual(generation_model(None, {"fast", "low_vram"}, False), "low_vram")
+        self.assertEqual(generation_model("low_vram", {"fast"}, False), "fast")
+
+    def test_downloading_a_variant_needs_no_base(self):
+        path = self.quantized()
+        with (
+            patch("irodori_tts.desktop.base_models.latest_revision", return_value="q1"),
+            patch(
+                "irodori_tts.desktop.resources.fetch_snapshot",
+                return_value=path.parents[1],
+            ),
+        ):
+            base = download_variant(self.root, "v4-large", "low_vram")
+        self.assertFalse(base.has_standard)
+        self.assertEqual(installed_base(self.root, "v4-large").variants, {"low_vram": path})
+
+    def test_the_standard_checkpoint_completes_a_variant_only_base(self):
+        path = self.quantized()
+        add_variant(self.root, catalog_base("v4-large"), "low_vram", path)
+        snapshot = self.root / "hub" / "standard"
+        write_checkpoint(snapshot / "model.safetensors", LARGE)
+        with (
+            patch("irodori_tts.desktop.base_models.latest_revision", return_value="c1"),
+            patch("irodori_tts.desktop.resources.fetch_snapshot", return_value=snapshot),
+        ):
+            base = download_catalog_base(self.root, "v4-large")
+        self.assertTrue(base.has_standard)
+        self.assertEqual(base.revision, "c1")
+        self.assertEqual(base.variants, {"low_vram": path})
+
+    def test_a_voice_on_a_variant_only_base_has_no_version_note(self):
+        add_variant(self.root, catalog_base("v4-large"), "low_vram", self.quantized())
+        record = {"id": "v4-large", "revision": "c1", "architecture": dict(LARGE)}
+        found = voice_base(record, load_registry(self.root))
+        self.assertEqual(found["base_id"], "v4-large")
+        self.assertIsNone(found["base_note"])
+        self.assertIsNone(found["base_problem"])
+
+    def test_training_asks_for_the_standard_checkpoint(self):
+        from irodori_tts.desktop.training import run_base
+
+        add_variant(self.root, catalog_base("v4-large"), "low_vram", self.quantized())
+        run = {"base": {"id": "v4-large", "revision": "c1", "architecture": dict(LARGE)}}
+        with self.assertRaises(BusinessError) as raised:
+            run_base(run, load_registry(self.root))
+        self.assertIn("Irodori-TTS v4 Large", str(raised.exception))
 
 
 class RecordTests(TempRootCase):

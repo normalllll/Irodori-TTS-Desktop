@@ -15,11 +15,11 @@ from qfluentwidgets import FluentIcon, ProgressBar
 
 from irodori_tts.desktop.messages import BusinessError, fmt, t
 
-from . import asr, base_models, model_files
+from . import asr, model_files
 from .asr_dialog import human_size
 from .connection import check_hugging_face
 from .i18n import bind, set_text
-from .resources import cache_root, hf_home, paths_too_long
+from .resources import cache_root, cached_snapshot, hf_home, paths_too_long
 from .training_page import rough_duration
 from .widgets import (
     Page,
@@ -42,7 +42,7 @@ from .widgets import (
 # Tasks whose progress the page shows while they run.
 GUIDE_TASKS = {"resources", "models", "addon", "import_models", "export_models"}
 TIERS = (
-    ("required", t("guide.tier_required")),
+    (model_files.SPEECH, t("guide.tier_speech")),
     ("recommended", t("guide.tier_recommended")),
     ("optional", t("guide.tier_optional")),
 )
@@ -218,6 +218,16 @@ class GuidePage(QWidget):
         task = self.host.tasks.current
         return task if task and self.host.tasks.busy and task["kind"] in GUIDE_TASKS else None
 
+    def needed_size(self, chosen):
+        """Bytes the chosen downloads still fetch. Every base needs the shared resources,
+        which only the default base's line counts."""
+        needed = sum(item.missing_size() for item in chosen)
+        keys = {item.key for item in chosen}
+        if model_files.SPEECH not in keys and any(item.base for item in chosen):
+            speech = self.download_for(model_files.SPEECH)
+            needed += sum(m.size for m in speech.models if cached_snapshot(m) is None)
+        return needed
+
     def todo(self):
         """What still needs doing, as (models to download, blocking computer checks)."""
         missing = self.chosen()
@@ -225,7 +235,7 @@ class GuidePage(QWidget):
         report = self.host.device
         if report is not None and not report.get("gpu"):
             blocking.append("gpu")
-        needed = sum(item.missing_size() for item in missing)
+        needed = self.needed_size(missing)
         if needed > model_files.disk_free(hf_home()):
             blocking.append("disk")
         return missing, blocking
@@ -238,7 +248,7 @@ class GuidePage(QWidget):
         task = self.guide_task()
         busy = self.host.tasks.busy
         missing, blocking = self.todo()
-        needed = sum(item.missing_size() for item in missing)
+        needed = self.needed_size(missing)
         free = model_files.disk_free(hf_home())
         if task:
             state, title = "active", t("guide.summary_downloading")
@@ -352,7 +362,7 @@ class GuidePage(QWidget):
                 action=(t("guide.check_again"), self.host.detect_device),
             )
         free = model_files.disk_free(hf_home())
-        needed = sum(item.missing_size() for item in self.chosen())
+        needed = self.needed_size(self.chosen())
         where = fmt(hf_home().parent, "", -1)
         if needed > free:
             self.disk.show_state(
@@ -444,17 +454,32 @@ class GuidePage(QWidget):
         self.memory = model_files.card_memory_gb(gpu["total_mib"]) if gpu else None
         self.refresh()
 
+    def required(self):
+        """The default base's download, or its low video memory model when only that one fits
+        the card. The shared resources come with either."""
+        speech = self.download_for(model_files.SPEECH)
+        if model_files.fits(speech, self.memory):
+            return speech
+        low = self.download_for(model_files.variant_key(speech.base, model_files.LOW_VRAM))
+        return low if model_files.fits(low, self.memory) else speech
+
     def chosen(self):
         """What the main button downloads: the required models and the recommended ones that
         fit the card, if they are not downloaded yet. Another base installed already stands in
         for the default base."""
         wanted = self.recommended()
-        speech = model_files.speech_ready(self.host.resource_root)
+        repair = None
+        if not model_files.speech_ready(self.host.resource_root):
+            required = self.required()
+            wanted.add(required.key)
+            # A variant counts as installed without the shared resources, which only its
+            # download chain brings back once they are gone.
+            if required.variant and not model_files.shared_ready():
+                repair = required.key
         return [
             item
             for item in self.downloads()
-            if not item.installed()
-            and ((item.tier == "required" and not speech) or item.key in wanted)
+            if item.key in wanted and (item.key == repair or not item.installed())
         ]
 
     def refresh_models(self):
@@ -465,19 +490,28 @@ class GuidePage(QWidget):
         transcription = [i for i in self.downloads() if i.backend and i.installed()]
         self.no_transcription.setVisible(not transcription)
 
+    def reason(self, item):
+        """A variant that fits the card where its base's standard model does not says so."""
+        if item.variant == model_files.LOW_VRAM and model_files.fits(item, self.memory):
+            standard = self.download_for(model_files.base_key(item.base))
+            if not model_files.fits(standard, self.memory):
+                return t("guide.low_vram_fits", memory=self.memory)
+        return item.reason
+
     def refresh_model(self, item, task, busy, installed=None):
         check = self.rows[item.key]
         installed = item.installed() if installed is None else installed
         size = human_size(item.size)
-        current = bool(task and task.get("item") == item.key)
+        reason = self.reason(item)
+        current = bool(task and self.task_row(task) == item.key)
         if installed:
-            check.show_state("done", item.reason, value=t("guide.downloaded", size=size))
+            check.show_state("done", reason, value=t("guide.downloaded", size=size))
             check.show_progress()
             return
         if current:
             check.show_state(
                 "active",
-                item.reason,
+                reason,
                 value=t("guide.downloading"),
                 action=(t("guide.pause"), self.host.tasks.stop),
             )
@@ -486,7 +520,7 @@ class GuidePage(QWidget):
             return
         check.show_progress()
         if item.key in self.downloading and task:
-            check.show_state("pending", item.reason, value=t("guide.queued"))
+            check.show_state("pending", reason, value=t("guide.queued"))
             return
         fits = model_files.fits(item, self.memory)
         problem = self.failures.get(item.key, "")
@@ -509,7 +543,7 @@ class GuidePage(QWidget):
             )
         )
         state = "failed" if problem else "pending" if fits else "warn"
-        check.show_state(state, item.reason, value=value, problem=problem, action=action)
+        check.show_state(state, reason, value=value, problem=problem, action=action)
         check.action.setEnabled(not busy)
 
     # ----- actions -----
@@ -549,19 +583,17 @@ class GuidePage(QWidget):
         backends = [asr.backend_for(item.backend) for item in items if item.backend]
         payload = None
         keys = [b.key for b in backends]
-        keys += [item.key for item in items if item.variant]
+        # An installed variant chosen to bring back the shared files is not fetched again.
+        keys += [item.key for item in items if item.variant and not item.base_installed()]
         if keys:
             payload = {"kind": "models", "backends": keys}
-        # A variant comes after its base; the shared resources come with any base.
-        root, bases = self.host.resource_root, []
+        # A variant installs with or without its base; the resources task brings the shared
+        # files every base needs, before any base or variant.
+        bases = []
         for item in items:
-            if (
-                item.base
-                and item.base not in bases
-                and (not item.variant or base_models.installed_base(root, item.base) is None)
-            ):
+            if item.base and not item.variant and item.base not in bases:
                 bases.append(item.base)
-        if bases:
+        if bases or (any(item.variant for item in items) and not model_files.shared_ready()):
             payload = {
                 "kind": "resources",
                 "bases": bases,
@@ -652,21 +684,32 @@ class GuidePage(QWidget):
         if step and task["kind"] not in GUIDE_TASKS:
             return
         guide = task["kind"] in GUIDE_TASKS and self.host.tasks.busy
-        if guide and task.get("item") in self.rows:
+        if guide and self.task_row(task) in self.rows:
             # A progress step: only the line being downloaded and the summary change.
-            item = self.download_for(task["item"])
+            item = self.download_for(self.task_row(task))
             self.refresh_model(item, task, True, installed=False)
         elif not (step and task["kind"] in {"import_models", "export_models"}):
             # Copying packages names no line; the lines change when it ends.
             self.refresh_models()
         self.refresh_summary()
 
+    def task_row(self, task):
+        """The line a task step belongs to. The shared files every base needs report on the
+        default base's line; while that line is not being downloaded, they belong to the
+        base or variant that is."""
+        key = task.get("item")
+        if key == model_files.SPEECH and key not in self.downloading:
+            chosen = [k for k in self.downloading if self.download_for(k).base]
+            if chosen:
+                return sorted(chosen)[0]
+        return key
+
     def task_finished(self, task):
         if task["kind"] not in GUIDE_TASKS:
             return
         unfinished = [key for key in self.downloading if not self.download_for(key).installed()]
         if task["status"] in {"failed", "interrupted"}:
-            failed = task.get("item") if task.get("item") in self.rows else None
+            failed = self.task_row(task) if self.task_row(task) in self.rows else None
             for key in [failed] if failed else unfinished:
                 self.failures[key] = task["message"]
             if not unfinished and not failed:

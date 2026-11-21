@@ -423,17 +423,18 @@ class SettingsPage(Page):
     def base_rows(self):
         rows = []
         for base in self.host.bases():
-            version = (
-                base.revision[:12]
-                if base.source == "catalog" and base.revision
-                else t("settings_page.base_imported")
-            )
+            if base.source != "catalog":
+                version = t("settings_page.base_imported")
+            elif not base.has_standard:
+                version = t("settings_page.base_generation_only")
+            else:
+                version = base.revision[:12] if base.revision else ""
             rows.append(
                 {
                     "id": base.id,
                     "name": base.name,
                     "version": version,
-                    "tooltip": str(base.checkpoint),
+                    "tooltip": str(base.checkpoint or next(iter(base.variants.values()))),
                     "tones": {"version": "muted"},
                 }
             )
@@ -442,7 +443,8 @@ class SettingsPage(Page):
     def check_updates(self):
         """Ask each installed catalog base's repository for its latest commit, once a session
         and only when Hugging Face answers: an update is offered when it differs."""
-        bases = [base for base in self.host.bases() if base.source == "catalog"]
+        # An update moves the standard checkpoint; a base without one has nothing to move.
+        bases = [b for b in self.host.bases() if b.source == "catalog" and b.has_standard]
         if self.latest_checked or not bases:
             return
         self.latest_checked = True
@@ -469,7 +471,13 @@ class SettingsPage(Page):
         layout.addStretch(1)
         base = next((b for b in self.host.bases() if b.id == item["id"]), None)
         latest = self.latest.get(item["id"])
-        if base is not None and base.source == "catalog" and latest and latest != base.revision:
+        if (
+            base is not None
+            and base.source == "catalog"
+            and base.has_standard
+            and latest
+            and latest != base.revision
+        ):
             layout.addWidget(
                 icon_button(
                     FluentIcon.UPDATE,

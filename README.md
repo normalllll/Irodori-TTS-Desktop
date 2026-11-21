@@ -80,14 +80,26 @@ lets the default voice choose its base; a new training run chooses the base it t
 keeps it.
 
 **Settings → Generation model** chooses a variant for generating, for the bases whose variant
-is downloaded in **Getting started**; the others use their standard model:
+is downloaded in **Getting started**; the others use the model they have:
 
-- **Less video memory** (Small about 0.9 GB, Large about 3.9 GB): about a quarter less video
-  memory.
+- **Less video memory** (Small about 0.9 GB, Large about 3.9 GB): generating short clips takes
+  about 2.5 GB instead of 3.3 for Small, and 5.3 GB instead of 13.1 for Large.
 - **Fast (4 steps)** (Small only, about 3.1 GB): 4 sampling steps instead of 40; the model sets
   its own steps and guidance.
 
-Trained voices work with their base's variants; training uses the base's standard model.
+**Getting started** lists each base's standard model and variants together as speech models:
+any one of them is enough to generate. It checks each model against the graphics card's
+memory for short clips. A
+model too large for the card is marked with the memory it needs, and a less-video-memory model
+that fits where its standard model does not is marked as recommended: Small's on a 4 GB card,
+where the main button downloads it instead of the standard model, and Large's on 8 to 12 GB
+cards. On a card that cannot hold the chosen model, Generate uses the base's less-video-memory
+model when it is installed and fits, and says so. Reference recordings are rarely needed with a
+trained voice and need up to about 2.5 GB more for a 30-second clip. A variant downloads with
+or without the standard model. A base installed with variants only
+generates, also with voices others trained on it, but cannot train; **Settings** lists it as
+generation only. Trained voices work with their base's variants; training uses the base's
+standard model, which **Getting started** downloads later when needed.
 
 ### Transcription models
 

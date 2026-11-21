@@ -1592,7 +1592,7 @@ Recordings, models and training history are kept, but unfinished runs can no lon
     </message>
     <message>
       <source>generation_page.drop_audio_hint</source>
-      <translation>Optional. A few seconds of clean speech is enough, with no transcript; a trained model usually needs none. You can drop audio files here.</translation>
+      <translation>Rarely needed: a trained model already speaks with its voice. When you want one, drop a few seconds of clean speech here, no transcript needed. References use more graphics memory, up to about 2.5 GB more for a 30-second clip.</translation>
     </message>
     <message>
       <source>generation_page.fill_example</source>
@@ -2600,7 +2600,7 @@ The model listed in the library from this record is removed too.</translation>
     </message>
     <message>
       <source>models.speech_reason</source>
-      <translation>Required: without it nothing can be generated or trained.</translation>
+      <translation>Generates and trains; generating needs a card with about {need} GB.</translation>
     </message>
     <message>
       <source>models.main_reason</source>
@@ -2654,7 +2654,7 @@ Another computer imports it with "Import model files".</translation>
     </message>
     <message>
       <source>models.speech_needed</source>
-      <translation>The base model is needed first ({size}).</translation>
+      <translation>Download a speech model in Getting started first.</translation>
     </message>
     <message>
       <source>models.get_speech_model</source>
@@ -2749,8 +2749,8 @@ Another computer imports it with "Import model files".</translation>
       <translation>Models</translation>
     </message>
     <message>
-      <source>guide.tier_required</source>
-      <translation>Required</translation>
+      <source>guide.tier_speech</source>
+      <translation>Speech models · download at least one</translation>
     </message>
     <message>
       <source>guide.tier_recommended</source>
@@ -2774,7 +2774,7 @@ Another computer imports it with "Import model files".</translation>
     </message>
     <message>
       <source>guide.summary</source>
-      <translation>The required and recommended models: {needed} to download, {free} free.</translation>
+      <translation>A speech model and the recommended models: {needed} to download, {free} free.</translation>
     </message>
     <message>
       <source>guide.download</source>
@@ -2782,7 +2782,7 @@ Another computer imports it with "Import model files".</translation>
     </message>
     <message>
       <source>guide.nothing_to_download</source>
-      <translation>Recommended models are downloaded</translation>
+      <translation>A speech model and the recommended models are downloaded</translation>
     </message>
     <message>
       <source>guide.get_models</source>
@@ -2859,6 +2859,10 @@ Another computer imports it with "Import model files".</translation>
     <message>
       <source>guide.too_large</source>
       <translation>{size} · needs about {need} GB of graphics memory</translation>
+    </message>
+    <message>
+      <source>guide.low_vram_fits</source>
+      <translation>Recommended for this {memory} GB card, where the standard model does not fit: it generates with much less graphics memory. Training needs the standard model.</translation>
     </message>
     <message>
       <source>tour.step</source>
@@ -3386,7 +3390,7 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
     </message>
     <message>
       <source>models.low_vram_reason</source>
-      <translation>Generates with about a quarter less video memory; training still uses the base model.</translation>
+      <translation>Generates only, on a card with about {need} GB (the standard model needs about {standard} GB). Installs without the standard model; training needs it.</translation>
     </message>
     <message>
       <source>models.fast_title</source>
@@ -3394,7 +3398,7 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
     </message>
     <message>
       <source>models.fast_reason</source>
-      <translation>Generates in 4 sampling steps instead of 40; training still uses the base model.</translation>
+      <translation>4 sampling steps instead of 40 for faster speech. Generates only, on a card with about {need} GB; training needs the standard model.</translation>
     </message>
     <message>
       <source>settings_page.generation_model</source>
@@ -3402,7 +3406,7 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
     </message>
     <message>
       <source>settings_page.generation_model_hint</source>
-      <translation>Less video memory and Fast apply to the base models whose model for it is downloaded in Getting started; the others use their standard model.</translation>
+      <translation>Less video memory and Fast apply to the base models that have that model downloaded in Getting started; the others use the model they have.</translation>
     </message>
     <message>
       <source>settings_page.watermark</source>
@@ -3705,10 +3709,6 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
       <translation>{name} is not a base model this application can download.</translation>
     </message>
     <message>
-      <source>base_models.variant_needs_base</source>
-      <translation>Download the base model {name} first.</translation>
-    </message>
-    <message>
       <source>common.lines</source>
       <translation>{p0}
 {p1}</translation>
@@ -3718,8 +3718,16 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
       <translation>Base model</translation>
     </message>
     <message>
-      <source>generation_page.variant_not_installed</source>
-      <translation>{name} has no {model} model installed; its standard model is used.</translation>
+      <source>generation_page.model_not_installed</source>
+      <translation>{name} has no {model} model installed; its {used} model is used.</translation>
+    </message>
+    <message>
+      <source>generation_page.reference_memory</source>
+      <translation>References use more graphics memory, up to about 2.5 GB more for a 30-second clip.</translation>
+    </message>
+    <message>
+      <source>generation_page.model_too_large</source>
+      <translation>{name}'s {model} model needs about {need} GB of graphics memory, more than this {memory} GB card; its {used} model is used.</translation>
     </message>
     <message>
       <source>generation_page.voice_base</source>
@@ -3731,11 +3739,15 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
     </message>
     <message>
       <source>models.large_reason</source>
-      <translation>Optional. Larger and slower than Small, with more video memory: training needs a card with 16 GB or more. Used under the &lt;a href="{url}"&gt;Gemma terms of use&lt;/a&gt;.</translation>
+      <translation>Larger and slower than Small. Generates and trains: generating needs a card with about {need} GB, training 16 GB or more. Used under the &lt;a href="{url}"&gt;Gemma terms of use&lt;/a&gt;.</translation>
     </message>
     <message>
       <source>settings_page.base_imported</source>
       <translation>Imported</translation>
+    </message>
+    <message>
+      <source>settings_page.base_generation_only</source>
+      <translation>Generation only</translation>
     </message>
     <message>
       <source>settings_page.base_imported_as</source>
@@ -3780,6 +3792,10 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
     <message>
       <source>training.base_not_installed</source>
       <translation>This run trains on {name}, which is not installed. {hint}</translation>
+    </message>
+    <message>
+      <source>training.base_needs_standard</source>
+      <translation>Training needs the standard model of {name}. Download it in Getting started.</translation>
     </message>
     <message>
       <source>library_page.base_not_installed</source>

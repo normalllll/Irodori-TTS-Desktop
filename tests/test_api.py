@@ -23,9 +23,13 @@ from irodori_tts.desktop.messages import BusinessError, render
 from irodori_tts.desktop.storage import write_json
 
 
-def base(identifier="base", variants=()):
+def base(identifier="base", variants=(), has_standard=True):
     return SimpleNamespace(
-        id=identifier, name=identifier.title(), variants=set(variants), catalog=None
+        id=identifier,
+        name=identifier.title(),
+        variants=set(variants),
+        catalog=None,
+        has_standard=has_standard,
     )
 
 
@@ -111,6 +115,33 @@ class RequestBuildingTests(unittest.TestCase):
         )
         self.assertIsNone(generation_request.resolve_model(model_files.FAST, bases, "a"))
         self.assertIsNone(generation_request.resolve_model("unknown", bases, "b"))
+
+    def test_a_base_with_variants_only_uses_one_of_them(self):
+        both = base("c", [model_files.FAST, model_files.LOW_VRAM], has_standard=False)
+        fast = base("d", [model_files.FAST], has_standard=False)
+        bases = [both, fast]
+        resolve = generation_request.resolve_model
+        self.assertEqual(resolve(None, bases, "c"), model_files.LOW_VRAM)
+        self.assertEqual(resolve(model_files.FAST, bases, "c"), model_files.FAST)
+        self.assertEqual(resolve(model_files.LOW_VRAM, bases, "d"), model_files.FAST)
+        self.assertIsNone(resolve(model_files.FAST, bases, "gone"))
+
+    def test_a_model_the_card_cannot_hold_gives_way_to_the_low_vram_one(self):
+        large = base("v4-large", [model_files.LOW_VRAM])
+        small = base("v4.1-small", [model_files.FAST, model_files.LOW_VRAM])
+        alone = base("v4.1-small", [model_files.FAST])
+        resolve = generation_request.resolve_model
+        # Large's standard model needs about 15 GB, its low video memory one about 7.
+        self.assertEqual(resolve(None, [large], "v4-large", 8), model_files.LOW_VRAM)
+        self.assertIsNone(resolve(None, [large], "v4-large", 16))
+        self.assertIsNone(resolve(None, [large], "v4-large", None))
+        # Small's fast model needs about 5 GB, its low video memory one about 4.
+        self.assertEqual(resolve(model_files.FAST, [small], "v4.1-small", 4), model_files.LOW_VRAM)
+        self.assertEqual(resolve(model_files.FAST, [small], "v4.1-small", 6), model_files.FAST)
+        # Without the low video memory model nothing takes the chosen one's place.
+        self.assertEqual(resolve(model_files.FAST, [alone], "v4.1-small", 4), model_files.FAST)
+        # Neither fits: the chosen one stays.
+        self.assertIsNone(resolve(None, [large], "v4-large", 6))
 
     def test_a_voice_without_a_base_is_not_ready(self):
         voice = {"base_id": None, "base_problem": "no base"}
@@ -209,6 +240,9 @@ class FakeHost(QObject):
 
     def bases(self):
         return [base("base", [model_files.FAST])]
+
+    def card_memory(self):
+        return None
 
     def voice_entries(self):
         return self.voices

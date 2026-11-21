@@ -1,7 +1,8 @@
 """Which models the application needs, and model files that arrive without a download.
 
-The models are grouped for the onboarding page: required (no speech and no training without
-them), recommended (automatic transcription, which users without transcripts depend on) and
+The models are grouped for the onboarding page: speech models (a base's standard model or one
+of its generation variants; at least one is needed, and the standard model also trains),
+recommended (automatic transcription, which users without transcripts depend on) and
 optional. A user who cannot download can import files copied from someone else's computer.
 Pinned files (codec, watermark, transcription models) are accepted only when name, size and
 SHA-256 match the pinned revision; base model files follow their repository's latest commit
@@ -68,7 +69,7 @@ class Download:
 
     key: str
     title: str | Message
-    tier: str  # "required", "recommended" or "optional"
+    tier: str  # "speech" (at least one is needed), "recommended" or "optional"
     reason: Message
     models: tuple[ModelSpec, ...]
     backend: str | None = None  # the transcription backend it provides
@@ -87,7 +88,9 @@ class Download:
         installed = base_models.installed_base(self.root, self.base) if self.root else None
         if installed is None:
             return False
-        return self.variant is None or self.variant in installed.variants
+        if self.variant is None:
+            return installed.has_standard
+        return self.variant in installed.variants
 
     def installed(self) -> bool:
         return self.base_installed() and all(
@@ -112,23 +115,40 @@ def base_key(base_id: str) -> str:
     return SPEECH if entry is not None and entry.default else f"base:{base_id}"
 
 
+def model_name(key: str | None):
+    """The settings' name of a generation model; None is the standard one."""
+    if key == LOW_VRAM:
+        return t("settings_page.model_low_vram")
+    if key == FAST:
+        return t("settings_page.model_fast")
+    return t("settings_page.model_standard")
+
+
 def variant_key(base_id: str, variant: str) -> str:
     return f"variant:{base_id}:{variant}"
 
 
+def _need(peak: float) -> int:
+    """Whole GB of card memory for a generation peak (see card_need)."""
+    return math.ceil(peak + asr.FIT_RESERVE_GB)
+
+
 def _base_downloads(root: Path | None) -> list[Download]:
+    """The speech models: each catalog base's standard model and its variants. Any one of
+    them is enough to generate, so they form one group in which at least one is needed."""
     items = []
     for entry in base_models.CATALOG:
+        need = _need(entry.generation_memory)
         reason = (
-            t("models.speech_reason")
+            t("models.speech_reason", need=need)
             if entry.default
-            else t("models.large_reason", url=fmt(entry.license_url or "", "", -1))
+            else t("models.large_reason", need=need, url=fmt(entry.license_url or "", "", -1))
         )
         items.append(
             Download(
                 base_key(entry.id),
                 t("models.base_title", name=fmt(entry.name, "", -1)),
-                "required" if entry.default else "optional",
+                SPEECH,
                 reason,
                 tuple(pinned_models()) if entry.default else (),
                 base=entry.id,
@@ -138,15 +158,18 @@ def _base_downloads(root: Path | None) -> list[Download]:
         )
         name = fmt(entry.name, "", -1)
         for variant in entry.variants:
+            variant_need = _need(variant.generation_memory)
             if variant.key == LOW_VRAM:
-                title, why = t("models.low_vram_title", name=name), t("models.low_vram_reason")
+                title = t("models.low_vram_title", name=name)
+                why = t("models.low_vram_reason", need=variant_need, standard=need)
             else:
-                title, why = t("models.fast_title", name=name), t("models.fast_reason")
+                title = t("models.fast_title", name=name)
+                why = t("models.fast_reason", need=variant_need)
             items.append(
                 Download(
                     variant_key(entry.id, variant.key),
                     title,
-                    "optional",
+                    SPEECH,
                     why,
                     (),
                     base=entry.id,
@@ -184,7 +207,8 @@ def shared_ready() -> bool:
 
 
 def speech_ready(root: Path) -> bool:
-    """At least one base model is installed, with the resources every base needs."""
+    """At least one base model is installed (a generation variant alone counts), with the
+    resources every base needs."""
     return bool(base_models.load_registry(root)) and shared_ready()
 
 
@@ -428,11 +452,16 @@ def import_model_files(
             )
     bases = _package_manifest(source).get("bases")
     bases = bases if isinstance(bases, dict) else {}
-    # An installed base stays as it is: a package must not move it to another commit (and
-    # leave the newer one's files orphaned), nor replace an imported one.
-    installed = {base.id for base in base_models.load_registry(root)}
-    kept = sorted(base_id for base_id in bases if base_id in installed)
-    bases = {base_id: record for base_id, record in bases.items() if base_id not in installed}
+    # What an installed base has stays as it is: a package must not move a checkpoint to
+    # another commit (and leave the newer one's files orphaned), nor replace an imported base.
+    # A package only adds the checkpoints an installed catalog base lacks.
+    installed = {base.id: base for base in base_models.load_registry(root)}
+    additions = {
+        base_id: _package_additions(record, installed.get(base_id))
+        for base_id, record in bases.items()
+    }
+    kept = sorted(base_id for base_id in bases if base_id in installed and not additions[base_id])
+    bases = {base_id: record for base_id, record in additions.items() if record}
     for record in bases.values():
         files = record.get("files") if isinstance(record, dict) else None
         for arcname, info in (files if isinstance(files, dict) else {}).items():
@@ -444,7 +473,7 @@ def import_model_files(
     with _source_files(source, cancel) as files:
         candidates = [c for c in files if (Path(c[0]).name, c[1]) in by_name]
         imported, present, rejected = _import(candidates, by_name, cancel, progress)
-    registered = _register_package_bases(root, bases)
+    registered = _register_package_bases(root, bases, installed)
     complete = [item.key for item in downloads(root) if item.installed()]
     complete += [f"imported:{base.id}" for base in registered if base.source == "imported"]
     return {
@@ -456,35 +485,76 @@ def import_model_files(
     }
 
 
-def _register_package_bases(root: Path, bases: dict) -> list:
-    """Register each base of a package whose files are now all in place."""
+def _package_additions(record, installed) -> dict | None:
+    """The part of a package's base record to import: all of it for a base not installed;
+    for an installed catalog base, only the checkpoints it lacks and their files; None when
+    nothing is left."""
+    if not isinstance(record, dict):
+        return None
+    if installed is None:
+        return record
+    entry = installed.catalog
+    if entry is None or record.get("source") != "catalog":
+        return None
+    try:
+        files = dict(record.get("files") or {})
+        record = {**record, "files": files, "variants": dict(record.get("variants") or {})}
+        if installed.has_standard and record.get("checkpoint"):
+            prefix = f"models--{entry.repo.replace('/', '--')}/"
+            files = {name: info for name, info in files.items() if not name.startswith(prefix)}
+            record.update(checkpoint=None, revision=None)
+        for key in list(record["variants"]):
+            variant = entry.variant(key)
+            if key in installed.variants and variant is not None:
+                prefix = f"models--{variant.repo.replace('/', '--')}/"
+                files = {name: info for name, info in files.items() if not name.startswith(prefix)}
+                del record["variants"][key]
+    except (AttributeError, TypeError):
+        return None
+    record["files"] = files
+    return record if record.get("checkpoint") or record["variants"] else None
+
+
+def _register_package_bases(root: Path, bases: dict, installed: dict) -> list:
+    """Register each base of a package whose files are now all in place, beside what an
+    installed catalog base already has."""
     registered = []
     for base_id, record in bases.items():
         try:
             targets = {arcname: _package_target(root, arcname) for arcname in record["files"]}
             if any(path is None or not path.is_file() for path in targets.values()):
                 continue
-            checkpoint = targets[record["checkpoint"]]
-            architecture = base_models.read_architecture(checkpoint)
-            if architecture is None:
-                continue
+            checkpoint = targets[record["checkpoint"]] if record.get("checkpoint") else None
             variants = {
                 key: targets[arcname]
                 for key, arcname in (record.get("variants") or {}).items()
                 if arcname in targets
             }
             catalog = record.get("source") == "catalog" and base_models.catalog_base(base_id)
+            if checkpoint is None and not (catalog and variants):
+                continue
+            architecture = base_models.read_architecture(
+                checkpoint or next(iter(variants.values()))
+            ) or (catalog.architecture if catalog and checkpoint is None else None)
+            if architecture is None:
+                continue
+            revision = record.get("revision") if checkpoint is not None else None
+            previous = installed.get(base_id)
+            if previous is not None:
+                if previous.has_standard:
+                    checkpoint, revision = previous.checkpoint, previous.revision
+                variants = {**variants, **previous.variants}
             base = base_models.InstalledBase(
                 id=str(base_id),
                 name=str(record.get("name") or base_id),
                 source="catalog" if catalog else "imported",
                 repo=record.get("repo"),
-                revision=record.get("revision"),
+                revision=revision,
                 checkpoint=checkpoint,
-                architecture=architecture,
+                architecture=previous.architecture if previous is not None else architecture,
                 variants=variants,
             )
-        except (KeyError, TypeError, AttributeError):
+        except (KeyError, TypeError, AttributeError, StopIteration):
             continue
         base_models.save_base(root, base)
         registered.append(base)
@@ -546,13 +616,14 @@ def _arcname(repo: str, revision: str, filename: str) -> str:
     return f"models--{repo.replace('/', '--')}/snapshots/{revision}/{filename}"
 
 
-def _base_entries(base: base_models.InstalledBase, variants) -> tuple[list, dict]:
-    """[(arcname, path)] of a base and the chosen variants, and its package record without
-    the file hashes, which are computed while the files are written."""
+def _base_entries(base: base_models.InstalledBase, standard: bool, variants) -> tuple[list, dict]:
+    """[(arcname, path)] of a base's standard checkpoint when chosen and of the chosen
+    variants, and its package record without the file hashes, which are computed while the
+    files are written. An imported base is its checkpoint alone."""
     record = {**base_models.base_record(base), "source": base.source, "files": {}, "variants": {}}
-    folder = Path(base.checkpoint).parent
     entry = base.catalog
     if entry is None:
+        folder = Path(base.checkpoint).parent
         names = ["model.safetensors"] + [
             path.relative_to(folder).as_posix()
             for path in sorted((folder / "tokenizer").rglob("*"))
@@ -561,8 +632,15 @@ def _base_entries(base: base_models.InstalledBase, variants) -> tuple[list, dict
         prefix = f"{base_models.IMPORTED_FOLDER}/{base.id}"
         record["checkpoint"] = f"{prefix}/model.safetensors"
         return [(f"{prefix}/{name}", folder / name) for name in names], record
-    entries = [(_arcname(entry.repo, base.revision, name), folder / name) for name in entry.files]
-    record["checkpoint"] = _arcname(entry.repo, base.revision, "model.safetensors")
+    entries, record["checkpoint"] = [], None
+    if standard:
+        folder = Path(base.checkpoint).parent
+        entries = [
+            (_arcname(entry.repo, base.revision, name), folder / name) for name in entry.files
+        ]
+        record["checkpoint"] = _arcname(entry.repo, base.revision, "model.safetensors")
+    else:
+        record["revision"] = None
     for key in variants:
         variant = entry.variant(key)
         path = base.variants.get(key)
@@ -595,7 +673,7 @@ def export_model_files(
         if key.startswith("imported:"):
             base = base_models.installed_base(root, key.split(":", 1)[1])
             if base is not None:
-                bases.setdefault(base.id, (base, set()))
+                bases.setdefault(base.id, (base, set()))[1].add(None)
             continue
         item = download_for(key, root)
         for model in item.models:
@@ -608,11 +686,10 @@ def export_model_files(
             ]
         if item.base is not None:
             base = base_models.installed_base(root, item.base)
-            if base is None or (item.variant and item.variant not in base.variants):
+            if not item.base_installed():
                 raise BusinessError(t("models.export_not_downloaded", name=fmt(item.title, "", -1)))
-            chosen = bases.setdefault(base.id, (base, set()))[1]
-            if item.variant:
-                chosen.add(item.variant)
+            # None stands for the standard checkpoint.
+            bases.setdefault(base.id, (base, set()))[1].add(item.variant)
     if bases:
         # No base speaks without the codec and the watermark: a pack carrying one carries them.
         for model in pinned_models():
@@ -624,8 +701,10 @@ def export_model_files(
                 for name in model.files
             ]
     records = {}
-    for base, variants in bases.values():
-        files, records[base.id] = _base_entries(base, sorted(variants))
+    for base, chosen in bases.values():
+        files, records[base.id] = _base_entries(
+            base, None in chosen, sorted(key for key in chosen if key)
+        )
         entries += [(arcname, path, None, base.id) for arcname, path in files]
     unique = {}
     for entry in entries:
@@ -679,17 +758,46 @@ def card_memory_gb(total_mib: float) -> int:
     return next((size for size in CARD_SIZES if reading <= size * 1.02), round(reading))
 
 
+def peak_memory(item: Download) -> float | None:
+    """Peak GB of a transcription model, or of generating with a catalog base's standard
+    checkpoint or variant; None for anything without a known figure."""
+    if item.backend:
+        return asr.backend_for(item.backend).vram
+    entry = base_models.catalog_base(item.base) if item.base else None
+    if entry is None:
+        return None
+    holder = entry.variant(item.variant) if item.variant else entry
+    return (holder.generation_memory or None) if holder else None
+
+
 def card_need(item: Download) -> int:
-    """Whole GB of card memory a transcription model needs: its own peak and what it leaves
-    to the system."""
-    return math.ceil(asr.backend_for(item.backend).vram + asr.FIT_RESERVE_GB)
+    """Whole GB of card memory a model needs: its own peak and what it leaves to the system.
+    Generation, like transcription, runs one clip at a time at its smallest."""
+    return math.ceil((peak_memory(item) or 0) + asr.FIT_RESERVE_GB)
 
 
 def fits(item: Download, memory_gb: int | None) -> bool:
-    """Whether a transcription model fits the card next to the system (unknown card: yes)."""
-    if memory_gb is None or not item.backend:
+    """Whether a model fits the card next to the system (unknown card or figure: yes)."""
+    if memory_gb is None or peak_memory(item) is None:
         return True
     return card_need(item) <= memory_gb
+
+
+def _checkpoint_item(base_id: str, variant: str | None) -> Download | None:
+    key = variant_key(base_id, variant) if variant else base_key(base_id)
+    return next((item for item in _base_downloads(None) if item.key == key), None)
+
+
+def checkpoint_fits(base_id: str, variant: str | None, memory_gb: int | None) -> bool:
+    """Whether generating with a base's standard checkpoint (variant None) or a variant fits
+    the card; a checkpoint without a figure (an imported base) always does."""
+    item = _checkpoint_item(base_id, variant)
+    return item is None or fits(item, memory_gb)
+
+
+def checkpoint_need(base_id: str, variant: str | None) -> int | None:
+    item = _checkpoint_item(base_id, variant)
+    return card_need(item) if item is not None and peak_memory(item) is not None else None
 
 
 def disk_free(path: Path) -> int:

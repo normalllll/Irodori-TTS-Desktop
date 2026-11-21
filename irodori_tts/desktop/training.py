@@ -222,9 +222,15 @@ def validate_run_binding(root: Path, run: dict) -> dict:
 
 def run_base(run: dict, bases: list[InstalledBase]) -> InstalledBase:
     """The installed base a run trains on: the one it was created with, else one of the same
-    architecture. Fails naming the base when none is installed."""
-    match = match_record(run.get("base"), bases)
+    architecture. Fails naming the base when none is installed with its standard checkpoint,
+    which training runs on."""
+    match = match_record(run.get("base"), [base for base in bases if base.has_standard])
     if match.base is None:
+        generation_only = match_record(run.get("base"), bases).base
+        if generation_only is not None:
+            raise BusinessError(
+                t("training.base_needs_standard", name=fmt(generation_only.name, "", -1))
+            )
         raise BusinessError(
             t(
                 "training.base_not_installed",
@@ -287,6 +293,8 @@ def create_run(
         raise BusinessError(t("training.enter_a_voice_name"))
     if resource_root is not None and not any(b.id == base.id for b in load_registry(resource_root)):
         raise BusinessError(t("training.base_not_installed", name=fmt(base.name, "", -1), hint=""))
+    if not base.has_standard:
+        raise BusinessError(t("training.base_needs_standard", name=fmt(base.name, "", -1)))
     config = training_config(base.checkpoint)
     config["train"].update(normalize_preset(values, record["count"]))
     run_id = identity()

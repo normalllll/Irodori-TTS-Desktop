@@ -878,22 +878,28 @@ class ReviewFixTests(unittest.TestCase):
                 start.call_args.args[0], {"kind": "models", "backends": ["anime-whisper"]}
             )
             self.assertEqual(guide.downloading, {"anime-whisper"})
-            # The low video memory model is a download of its own, after its base.
+            # The low video memory model is a download of its own, without its base: the
+            # shared files come first while they are missing, and no base comes with it.
             low_vram = model_files.variant_key("v4.1-small", model_files.LOW_VRAM)
-            with (
-                patch.object(window.tasks, "start") as start,
-                patch.object(model_files.Download, "installed", return_value=False),
-                patch("irodori_tts.desktop.asr.missing_addons", return_value=[]),
+            for shared, expected in (
+                (
+                    False,
+                    {
+                        "kind": "resources",
+                        "bases": [],
+                        "then": {"kind": "models", "backends": [low_vram]},
+                    },
+                ),
+                (True, {"kind": "models", "backends": [low_vram]}),
             ):
-                guide.download([low_vram])
-            self.assertEqual(
-                start.call_args.args[0],
-                {
-                    "kind": "resources",
-                    "bases": ["v4.1-small"],
-                    "then": {"kind": "models", "backends": [low_vram]},
-                },
-            )
+                with (
+                    patch.object(window.tasks, "start") as start,
+                    patch.object(model_files.Download, "installed", return_value=False),
+                    patch.object(model_files, "shared_ready", return_value=shared),
+                    patch("irodori_tts.desktop.asr.missing_addons", return_value=[]),
+                ):
+                    guide.download([low_vram])
+                self.assertEqual(start.call_args.args[0], expected)
             # Each catalog base has a line of its own, and Large names its terms of use.
             large = guide.rows[model_files.base_key("v4-large")]
             self.assertIn("GEMMA_TERMS_OF_USE", large.detail.text())
@@ -2033,6 +2039,116 @@ class ModelsAndSetupTests(unittest.TestCase):
         page.base.setCurrentIndex(page.base.findData("v4.1-small"))
         self.assertEqual(page.generation_model(), model_files.FAST)
         self.assertTrue(page.base_note.isHidden())
+
+    def test_a_base_with_only_its_low_vram_model_generates_with_it_but_does_not_train(self):
+        from irodori_tts.desktop import model_files
+
+        page = self.window.generation
+        settings = self.window.store.settings
+        self.addCleanup(settings.pop, "generation_model", None)
+        self.addCleanup(settings.pop, "generation_base", None)
+        settings.pop("generation_model", None)
+        self.use_bases(("v4-large", {"variants": ("low_vram",), "standard": False}))
+        page.voice.setCurrentIndex(0)
+        page.base.setCurrentIndex(page.base.findData("v4-large"))
+        self.assertEqual(page.generation_model(), model_files.LOW_VRAM)
+        self.assertFalse(page.base_note.isHidden())
+        self.assertIn("Irodori-TTS v4 Large", page.base_note.text())
+        rows = {row["id"]: row for row in self.window.settings_page.base_rows()}
+        self.assertEqual(
+            str(rows["v4-large"]["version"]), str(t("settings_page.base_generation_only"))
+        )
+        # Training offers only bases with their standard model.
+        training = self.window.training
+        training.refresh_bases()
+        offered = {training.run_base.itemData(i) for i in range(training.run_base.count())}
+        self.assertNotIn("v4-large", offered)
+        large = [base for base in self.window.bases() if base.id == "v4-large"]
+        with patch.object(self.window, "bases", return_value=large):
+            with self.assertRaises(BusinessError) as raised:
+                training.chosen_base("v4-large")
+        self.assertEqual(raised.exception.message.key, "training.base_needs_standard")
+
+    def test_generate_takes_the_low_vram_model_when_the_card_cannot_hold_the_standard(self):
+        from irodori_tts.desktop import model_files
+
+        page = self.window.generation
+        settings = self.window.store.settings
+        self.addCleanup(settings.pop, "generation_model", None)
+        self.addCleanup(settings.pop, "generation_base", None)
+        settings.pop("generation_model", None)
+        self.use_bases(("v4-large", {"variants": ("low_vram",)}))
+        page.voice.setCurrentIndex(0)
+        page.base.setCurrentIndex(page.base.findData("v4-large"))
+        with patch.object(self.window, "card_memory", return_value=8):
+            page.show_generation_model()
+            self.assertEqual(page.generation_model(), model_files.LOW_VRAM)
+            self.assertFalse(page.base_note.isHidden())
+            self.assertIn("15", page.base_note.text())
+        with patch.object(self.window, "card_memory", return_value=16):
+            page.show_generation_model()
+            self.assertIsNone(page.generation_model())
+            self.assertTrue(page.base_note.isHidden())
+
+    def test_references_say_they_cost_graphics_memory(self):
+        page = self.window.generation
+        old = list(page.references)
+        try:
+            page.references = []
+            page.refresh_references()
+            self.assertIn("2.5", page.reference_summary.text())
+            page.references = [{"id": "r", "name": "r.wav", "path": "r.wav", "duration": 3.0}]
+            page.refresh_references()
+            self.assertIn("2.5", page.reference_summary.text())
+        finally:
+            page.references = old
+            page.refresh_references()
+
+    def test_getting_started_recommends_the_low_vram_model_the_card_fits(self):
+        from irodori_tts.desktop import model_files
+
+        guide = self.window.guide
+        small_low = model_files.variant_key("v4.1-small", model_files.LOW_VRAM)
+        large_low = model_files.variant_key("v4-large", model_files.LOW_VRAM)
+        # Every base's standard model and variants share one group: any one of them will do.
+        speech = [item for item in guide.downloads() if item.base]
+        self.assertEqual(len(speech), 5)
+        self.assertEqual({item.tier for item in speech}, {model_files.SPEECH})
+        # Each row names the card it needs: Large's low video memory model about 7 GB, its
+        # standard one about 15.
+        self.assertIn("7", guide.download_for(large_low).reason)
+        self.assertIn("15", guide.download_for(large_low).reason)
+        self.addCleanup(setattr, guide, "memory", guide.memory)
+        with (
+            patch.object(model_files, "speech_ready", return_value=False),
+            patch.object(model_files.Download, "installed", return_value=False),
+        ):
+            for memory, required in ((4, small_low), (8, model_files.SPEECH), (None, "speech")):
+                guide.memory = memory
+                keys = {item.key for item in guide.chosen()}
+                self.assertIn(required, keys)
+                self.assertEqual(model_files.SPEECH in keys, required == model_files.SPEECH)
+        # The low video memory model is there but the shared resources are gone: the main
+        # button fetches it again, which brings them back.
+        guide.memory = 4
+        with (
+            patch.object(model_files, "speech_ready", return_value=False),
+            patch.object(model_files, "shared_ready", return_value=False),
+            patch.object(model_files.Download, "installed", lambda item: item.key == small_low),
+        ):
+            self.assertIn(small_low, {item.key for item in guide.chosen()})
+            # Large's standard model does not fit an 8 GB card; its low video memory one does.
+            guide.memory = 8
+            large = guide.download_for(model_files.base_key("v4-large"))
+            self.assertFalse(model_files.fits(large, 8))
+            hint = guide.reason(guide.download_for(large_low))
+            self.assertEqual(hint.key, "guide.low_vram_fits")
+            self.assertEqual(guide.reason(large), large.reason)
+            guide.memory = 16
+            self.assertNotEqual(
+                getattr(guide.reason(guide.download_for(large_low)), "key", None),
+                "guide.low_vram_fits",
+            )
 
     def test_generate_uses_the_chosen_base_or_the_voices_own(self):
         page = self.window.generation

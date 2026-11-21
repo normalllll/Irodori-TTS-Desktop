@@ -301,7 +301,7 @@ def install_addons(payload: dict, channel: TaskChannel) -> dict:
 
 
 def download_asr_models(payload: dict, channel: TaskChannel) -> dict:
-    """Transcription models, and the generation variants of installed catalog bases."""
+    """Transcription models, and the generation variants of catalog bases."""
     from types import SimpleNamespace
 
     root = Path(payload["resource_root"])
@@ -499,10 +499,10 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
     if base is None:
         raise BusinessError(t("base_models.generation_base_missing"))
     # A variant of the chosen base when it is installed; a voice never runs on another base's.
-    model = payload.get("model")
-    checkpoint = base["variants"].get(model) if model in model_files.GENERATION_MODELS else None
-    if checkpoint is None:
-        model, checkpoint = None, base["checkpoint"]
+    model = base_models.generation_model(
+        payload.get("model"), base["variants"], bool(base["checkpoint"])
+    )
+    checkpoint = base["variants"][model] if model else base["checkpoint"]
     adapter = payload.get("checkpoint_snapshot") or payload["request"].get("lora_adapter")
     if adapter:
         check_adapter_fits(Path(adapter), Path(checkpoint), base)
@@ -766,7 +766,8 @@ def download_bases(payload: dict, channel: TaskChannel) -> bool:
     if wanted is None:
         wanted = [] if base_models.load_registry(root) else [base_models.default_catalog_base().id]
     for base_id in wanted:
-        if not payload.get("update") and base_models.installed_base(root, base_id) is not None:
+        installed = base_models.installed_base(root, base_id)
+        if not payload.get("update") and installed is not None and installed.has_standard:
             continue
         item = model_files.download_for(model_files.base_key(base_id), root)
         channel.emit(
@@ -835,6 +836,7 @@ def task_bases(payload: dict) -> list[str] | None:
             bases = base_models.load_registry(Path(payload["resource_root"]))
         except (OSError, ValueError):
             return []
+        bases = [base for base in bases if base.has_standard]
         match = base_models.match_record(run.get("base"), bases)
         return [match.base.id] if match.base else []
     if kind in {"generate", "preview", "batch"}:

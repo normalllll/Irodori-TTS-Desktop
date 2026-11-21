@@ -11,6 +11,10 @@ catalog base follows the latest commit of its Hugging Face repository and is dow
 the Hugging Face cache; an imported base is copied into bases/<id>/ of the resource folder.
 Every base keeps its tokenizer/ folder beside its model file: with it, generation and training
 need no network access (without it, upstream fetches the text tokenizer, and some are gated).
+
+A catalog base is installed with its standard checkpoint, its generation variants, or both. One
+installed with variants only generates but cannot train, since training runs on the standard
+checkpoint; downloading the standard checkpoint later completes the same registry entry.
 """
 
 from __future__ import annotations
@@ -49,7 +53,8 @@ MAX_HEADER = 100 * 1024**2
 @dataclass(frozen=True)
 class Variant:
     """A generation-only alternative checkpoint of a catalog base, in a repository of its own
-    with its own tokenizer folder. A LoRA voice never runs on a variant of another base."""
+    with its own tokenizer folder. It installs with or without the standard checkpoint. A LoRA
+    voice never runs on a variant of another base."""
 
     key: str  # "low_vram" | "fast"
     repo: str
@@ -57,6 +62,7 @@ class Variant:
     files: tuple[str, ...]
     steps: int | None  # sampling steps the variant is distilled for, None for the usual steps
     size: int = 0  # bytes to download, shown before the revision is resolved
+    generation_memory: float = 0.0  # see CatalogBase.generation_memory
 
 
 @dataclass(frozen=True)
@@ -71,6 +77,11 @@ class CatalogBase:
     default: bool
     size: int = 0  # bytes to download, shown before the revision is resolved
     license_url: str | None = None  # terms the base is used under, when they are not open
+    # Peak GB a generation process holds with the standard checkpoint, the CUDA context
+    # included: the higher of loading it and one short clip (about 6 s, no reference
+    # recording), with the bf16 model and the codec on the card. A 30 s clip with a reference
+    # needs up to about 2.5 GB more. Getting started offers a checkpoint for a card it fits.
+    generation_memory: float = 0.0
 
     def variant(self, key: str) -> Variant | None:
         return next((variant for variant in self.variants if variant.key == key), None)
@@ -118,6 +129,7 @@ CATALOG = (
                 (QUANTIZED_MODEL, *TOKENIZER_FILES),
                 None,
                 914_316_834 + SMALL_TOKENIZER,
+                generation_memory=2.5,
             ),
             # The MeanFlow distillation: four steps instead of forty, guidance trained in.
             Variant(
@@ -127,11 +139,14 @@ CATALOG = (
                 ("model.safetensors", *TOKENIZER_FILES),
                 4,
                 3_093_131_788 + SMALL_TOKENIZER,
+                generation_memory=3.3,
             ),
         ),
         training_memory=(4.0, 1.0),
         default=True,
         size=3_064_295_596 + SMALL_TOKENIZER,
+        # Loading peaks above a short clip: the fp32 checkpoint passes through the card.
+        generation_memory=3.3,
     ),
     CatalogBase(
         id="v4-large",
@@ -147,6 +162,7 @@ CATALOG = (
                 (QUANTIZED_MODEL, *TOKENIZER_FILES),
                 None,
                 3_839_580_074 + LARGE_TOKENIZER,
+                generation_memory=5.3,
             ),
         ),
         # LoRA training peaks at about 13.1 GiB with batch one and checkpointing; without
@@ -154,6 +170,8 @@ CATALOG = (
         training_memory=(13.5, 3.0),
         default=False,
         size=13_152_893_348 + LARGE_TOKENIZER + 96,
+        # Loading peaks far above generating: the fp32 checkpoint passes through the card.
+        generation_memory=13.1,
         license_url=(
             "https://huggingface.co/Aratako/Irodori-TTS-v4-Large/blob/main/GEMMA_TERMS_OF_USE.md"
         ),
@@ -184,14 +202,30 @@ class InstalledBase:
     name: str
     source: str  # "catalog" | "imported"
     repo: str | None
-    revision: str | None
-    checkpoint: Path
+    revision: str | None  # the standard checkpoint's commit
+    checkpoint: Path | None  # the standard checkpoint; None when only variants are installed
     architecture: dict
     variants: dict = field(default_factory=dict)  # key -> Path
 
     @property
     def catalog(self) -> CatalogBase | None:
         return catalog_base(self.id) if self.source == "catalog" else None
+
+    @property
+    def has_standard(self) -> bool:
+        """Whether the standard checkpoint is installed: training needs it."""
+        return self.checkpoint is not None
+
+
+def generation_model(wanted: str | None, variants, has_standard: bool) -> str | None:
+    """The checkpoint a generation on a base with these variant keys uses: the wanted variant
+    when it is installed, else the standard checkpoint (None), else the first installed
+    variant in VARIANT_KEYS order."""
+    if wanted in VARIANT_KEYS and wanted in variants:
+        return wanted
+    if has_standard:
+        return None
+    return next((key for key in VARIANT_KEYS if key in variants), None)
 
 
 # ----- architecture -----
@@ -277,22 +311,24 @@ def _load(root: Path, value: str) -> Path:
 
 
 def _from_entry(root: Path, entry: dict) -> InstalledBase | None:
+    """A registry entry with the checkpoints whose files are there; None when none is."""
     try:
-        checkpoint = _load(root, entry["checkpoint"])
+        checkpoint = _load(root, entry["checkpoint"]) if entry.get("checkpoint") else None
+        checkpoint = checkpoint if checkpoint is not None and checkpoint.is_file() else None
         variants = {key: _load(root, value) for key, value in (entry.get("variants") or {}).items()}
         base = InstalledBase(
             id=str(entry["id"]),
             name=str(entry.get("name") or entry["id"]),
             source=entry.get("source") or "imported",
             repo=entry.get("repo"),
-            revision=entry.get("revision"),
+            revision=entry.get("revision") if checkpoint is not None else None,
             checkpoint=checkpoint,
             architecture=dict(entry["architecture"]),
             variants={key: path for key, path in variants.items() if path.is_file()},
         )
     except (KeyError, TypeError, ValueError):
         return None
-    return base if checkpoint.is_file() else None
+    return base if base.has_standard or base.variants else None
 
 
 def load_registry(root: Path) -> list[InstalledBase]:
@@ -313,7 +349,7 @@ def save_base(root: Path, base: InstalledBase) -> None:
         "source": base.source,
         "repo": base.repo,
         "revision": base.revision,
-        "checkpoint": _store(root, Path(base.checkpoint)),
+        "checkpoint": _store(root, Path(base.checkpoint)) if base.has_standard else None,
         "architecture": dict(base.architecture),
         "variants": {key: _store(root, Path(path)) for key, path in base.variants.items()},
     }
@@ -340,7 +376,7 @@ def bases_of(resources: dict) -> list[InstalledBase]:
             source=entry.get("source") or "imported",
             repo=entry.get("repo"),
             revision=entry.get("revision"),
-            checkpoint=Path(entry["checkpoint"]),
+            checkpoint=Path(entry["checkpoint"]) if entry.get("checkpoint") else None,
             architecture=dict(entry["architecture"]),
             variants={key: Path(path) for key, path in (entry.get("variants") or {}).items()},
         )
@@ -454,7 +490,8 @@ def voice_base(record, bases) -> dict:
     match = match_record(record, bases)
     normalized = normalize_record(record) or {}
     note = None
-    if match.status == "compatible" and normalized.get("revision"):
+    # A base installed with variants only has no commit to compare with.
+    if match.status == "compatible" and normalized.get("revision") and match.base.revision:
         note = t("base_models.trained_on_other_version")
     problem = None
     if match.base is None:
@@ -628,28 +665,43 @@ def adopt_cached_bases(root: Path) -> list[InstalledBase]:
     adopted = []
     for entry in CATALOG:
         base = installed_base(root, entry.id)
-        if base is None:
+        if base is None or not base.has_standard:
             revision = cached_revision(entry.repo, entry.files)
-            if revision is None:
-                continue
-            folder = cached_snapshot(_spec(entry.repo, revision, entry.files))
-            try:
-                base = _register_catalog(root, entry, revision, folder)
-            except BusinessError:
-                continue
-            adopted.append(base)
+            if revision is not None:
+                folder = cached_snapshot(_spec(entry.repo, revision, entry.files))
+                try:
+                    base = _register_catalog(root, entry, revision, folder)
+                    adopted.append(base)
+                except BusinessError:
+                    pass
         for variant in entry.variants:
-            if variant.key in base.variants:
+            if base is not None and variant.key in base.variants:
                 continue
             revision = cached_revision(variant.repo, variant.files)
             if revision is not None:
                 folder = cached_snapshot(_spec(variant.repo, revision, variant.files))
-                add_variant(root, base, variant.key, folder / variant.model_file)
-                base = installed_base(root, entry.id)
+                new = base is None
+                base = add_variant(root, base or entry, variant.key, folder / variant.model_file)
+                if new:
+                    adopted.append(base)
     return adopted
 
 
-def add_variant(root: Path, base: InstalledBase, key: str, checkpoint: Path) -> InstalledBase:
+def add_variant(
+    root: Path, base: InstalledBase | CatalogBase, key: str, checkpoint: Path
+) -> InstalledBase:
+    """Register a variant checkpoint on an installed base, or, given a catalog entry, install
+    that catalog base with this variant only."""
+    if isinstance(base, CatalogBase):
+        base = InstalledBase(
+            id=base.id,
+            name=base.name,
+            source="catalog",
+            repo=base.repo,
+            revision=None,
+            checkpoint=None,
+            architecture=read_architecture(checkpoint) or dict(base.architecture),
+        )
     base = InstalledBase(**{**base.__dict__, "variants": {**base.variants, key: Path(checkpoint)}})
     save_base(root, base)
     return base
@@ -658,16 +710,17 @@ def add_variant(root: Path, base: InstalledBase, key: str, checkpoint: Path) -> 
 def download_catalog_base(
     root: Path, base_id: str, *, update=False, cancel=None, progress=None
 ) -> InstalledBase:
-    """Download a catalog base at its repository's latest commit and register it. With
-    update, an installed base moves to the latest commit and the old commit's files are
-    removed; without it, an installed base is left as it is. progress(n) receives bytes."""
+    """Download a catalog base's standard checkpoint at its repository's latest commit and
+    register it beside any installed variants. With update, an installed checkpoint moves to
+    the latest commit and the old commit's files are removed; without it, an installed one is
+    left as it is. progress(n) receives bytes."""
     from .resources import fetch_snapshot, remove_snapshot
 
     entry = catalog_base(base_id)
     if entry is None:
         raise BusinessError(t("base_models.unknown_catalog_base", name=fmt(base_id, "", -1)))
     previous = installed_base(root, base_id)
-    if previous is not None and not update:
+    if previous is not None and previous.has_standard and not update:
         return previous
     revision = latest_revision(entry.repo)
     if previous is not None and previous.revision == revision:
@@ -684,19 +737,20 @@ def download_catalog_base(
 def download_variant(
     root: Path, base_id: str, key: str, *, cancel=None, progress=None
 ) -> InstalledBase:
-    """Download a generation variant of an installed catalog base at its latest commit."""
+    """Download a generation variant of a catalog base at its latest commit. Without the base
+    installed, the base is installed with this variant only."""
     from .resources import fetch_snapshot
 
     entry = catalog_base(base_id)
     variant = entry.variant(key) if entry else None
-    base = installed_base(root, base_id)
-    if variant is None or base is None:
-        raise BusinessError(t("base_models.variant_needs_base", name=fmt(base_id, "", -1)))
+    if variant is None:
+        raise BusinessError(t("base_models.unknown_catalog_base", name=fmt(base_id, "", -1)))
     revision = latest_revision(variant.repo)
     folder = fetch_snapshot(
         _spec(variant.repo, revision, variant.files), cancel=cancel, progress=progress
     )
-    return add_variant(root, base, key, folder / variant.model_file)
+    base = installed_base(root, base_id)
+    return add_variant(root, base or entry, key, folder / variant.model_file)
 
 
 def remove_catalog_files(root: Path, base: InstalledBase) -> None:

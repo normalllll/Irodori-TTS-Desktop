@@ -1028,6 +1028,78 @@ class StoreReviewTests(unittest.TestCase):
             self.assertEqual(len(refused["rejected"]), 1)
             self.assertNotIn("imported-aaaaaaaaaaaa", {b.id for b in load_registry(third)})
 
+    def test_a_variant_travels_without_its_standard_model_and_joins_an_installed_base(self):
+        import zipfile
+
+        from irodori_tts.desktop import model_files
+        from irodori_tts.desktop.base_models import (
+            SMALL_ARCHITECTURE,
+            InstalledBase,
+            installed_base,
+            save_base,
+        )
+        from tests.test_base_models import write_checkpoint, write_tokenizer
+
+        hub = self.root / "hf"
+        snapshot = hub / "hub/models--Aratako--Irodori-TTS-v4.1-Small/snapshots/c1"
+        write_checkpoint(snapshot / "model.safetensors", SMALL_ARCHITECTURE)
+        write_tokenizer(snapshot / "tokenizer")
+        quantized = hub / "hub/models--Aratako--Irodori-TTS-v4.1-Small-Quantized/snapshots/q1"
+        write_checkpoint(quantized / "int8-weight-only/model.safetensors", SMALL_ARCHITECTURE)
+        write_tokenizer(quantized / "tokenizer")
+        resources = self.root / "resources"
+        low_vram = model_files.variant_key("v4.1-small", "low_vram")
+        with (
+            patch.object(model_files, "pinned_models", return_value=[]),
+            patch.dict(os.environ, {"HF_HOME": str(hub)}),
+        ):
+            save_base(
+                resources,
+                InstalledBase(
+                    "v4.1-small",
+                    "Irodori-TTS v4.1 Small",
+                    "catalog",
+                    "Aratako/Irodori-TTS-v4.1-Small",
+                    "c1",
+                    snapshot / "model.safetensors",
+                    dict(SMALL_ARCHITECTURE),
+                    {"low_vram": quantized / "int8-weight-only/model.safetensors"},
+                ),
+            )
+            variant_only, standard_only = self.root / "variant.zip", self.root / "standard.zip"
+            model_files.export_model_files([low_vram], variant_only, resources)
+            model_files.export_model_files([model_files.SPEECH], standard_only, resources)
+            with zipfile.ZipFile(variant_only) as archive:
+                manifest = json.loads(archive.read(model_files.MANIFEST))
+                names = archive.namelist()
+            record = manifest["bases"]["v4.1-small"]
+            self.assertIsNone(record["checkpoint"])
+            self.assertIsNone(record["revision"])
+            self.assertFalse(any("Irodori-TTS-v4.1-Small/" in name for name in names))
+
+            # Another computer installs the variant alone: it generates but cannot train.
+            other = self.root / "other-resources"
+            os.environ["HF_HOME"] = str(self.root / "hf2")
+            result = model_files.import_model_files(variant_only, other)
+            self.assertEqual(result["rejected"], [])
+            base = installed_base(other, "v4.1-small")
+            self.assertFalse(base.has_standard)
+            self.assertEqual(set(base.variants), {"low_vram"})
+            self.assertIn(low_vram, result["complete"])
+            self.assertNotIn(model_files.SPEECH, result["complete"])
+
+            # The standard model arriving later joins the same base and keeps the variant.
+            result = model_files.import_model_files(standard_only, other)
+            self.assertEqual(result["kept"], [])
+            base = installed_base(other, "v4.1-small")
+            self.assertTrue(base.has_standard)
+            self.assertEqual(base.revision, "c1")
+            self.assertEqual(set(base.variants), {"low_vram"})
+
+            # Importing what is already there changes nothing.
+            result = model_files.import_model_files(variant_only, other)
+            self.assertEqual(result["kept"], ["v4.1-small"])
+
     def fake_hub_base(self, hub, repo, revision, architecture, files=("tokenizer",)):
         """A catalog base's snapshot in the download cache: header-only model and tokenizer."""
         from tests.test_base_models import write_checkpoint, write_tokenizer

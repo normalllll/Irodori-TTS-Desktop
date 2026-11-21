@@ -2322,11 +2322,7 @@ class ModelNotice(QWidget):
 
     def __init__(self, callback):
         super().__init__()
-        from . import model_files
-        from .asr_dialog import human_size
-
-        size = human_size(model_files.download_for(model_files.SPEECH).size)
-        text = label(t("models.speech_needed", size=size))
+        text = label(t("models.speech_needed"))
         text.setTextColor(QColor("#9d5d00"), QColor("#f5d58a"))
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

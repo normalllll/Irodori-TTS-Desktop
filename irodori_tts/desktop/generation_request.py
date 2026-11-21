@@ -7,8 +7,7 @@ from pathlib import Path
 
 from irodori_tts.desktop.messages import BusinessError, t
 
-from . import model_files
-from .asr_dialog import human_size
+from . import base_models, model_files
 from .batch_input import TEXT_LIMIT
 
 # A voice's generation settings, as the Generate page saves them, and what an unset one is.
@@ -46,12 +45,26 @@ def resolve_base(voice: dict | None, bases: list, chosen: str | None) -> str | N
     return installed.id if installed else None
 
 
-def resolve_model(wanted: str | None, bases: list, base_id: str | None) -> str | None:
+def resolve_model(
+    wanted: str | None, bases: list, base_id: str | None, memory_gb: int | None = None
+) -> str | None:
     """The variant the settings choose, when the voice's base has it installed; None is the
-    base's standard checkpoint."""
+    base's standard checkpoint. A base installed with variants only uses one of them. On a
+    card of memory_gb the chosen checkpoint does not fit, the installed low video memory
+    variant takes its place when that one fits."""
     base = next((base for base in bases if base.id == base_id), None)
-    wanted = wanted if wanted in model_files.GENERATION_MODELS else None
-    return wanted if wanted and base and wanted in base.variants else None
+    if base is None:
+        return None
+    model = base_models.generation_model(wanted, base.variants, base.has_standard)
+    low = model_files.LOW_VRAM
+    if (
+        model != low
+        and low in base.variants
+        and not model_files.checkpoint_fits(base.id, model, memory_gb)
+        and model_files.checkpoint_fits(base.id, low, memory_gb)
+    ):
+        return low
+    return model
 
 
 def fast_steps(bases: list, base_id: str | None, default: int) -> int:
@@ -64,12 +77,7 @@ def fast_steps(bases: list, base_id: str | None, default: int) -> int:
 def check_ready(speech_ready: bool, voice: dict | None) -> None:
     """Refuse a generation the installed models cannot make."""
     if not speech_ready:
-        raise BusinessError(
-            t(
-                "models.speech_needed",
-                size=human_size(model_files.download_for(model_files.SPEECH).size),
-            )
-        )
+        raise BusinessError(t("models.speech_needed"))
     if voice and voice.get("base_id") is None:
         raise BusinessError(voice["base_problem"])
 

@@ -1589,7 +1589,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>generation_page.drop_audio_hint</source>
-      <translation>可选。几秒钟的干净录音即可，不需要文本；训练好的模型一般不用添加。也可以把音频拖进来。</translation>
+      <translation>一般不需要：训练好的模型本身就是这个声音。需要时把几秒钟的干净录音拖进来即可，不需要文本。参考录音会多占显存，30 秒的片段最多多约 2.5 GB。</translation>
     </message>
     <message>
       <source>generation_page.fill_example</source>
@@ -2594,7 +2594,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>models.speech_reason</source>
-      <translation>必须：没有它无法生成语音，也无法训练。</translation>
+      <translation>可以生成，也可以训练；生成需要约 {need} GB 显存的显卡。</translation>
     </message>
     <message>
       <source>models.main_reason</source>
@@ -2648,7 +2648,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>models.speech_needed</source>
-      <translation>需要先下载基础模型（{size}）。</translation>
+      <translation>需要先在“开始使用”中下载一个语音模型。</translation>
     </message>
     <message>
       <source>models.get_speech_model</source>
@@ -2743,8 +2743,8 @@ Codec：Semantic DACVAE Japanese 32dim
       <translation>模型</translation>
     </message>
     <message>
-      <source>guide.tier_required</source>
-      <translation>必须下载</translation>
+      <source>guide.tier_speech</source>
+      <translation>语音模型 · 至少下载一项</translation>
     </message>
     <message>
       <source>guide.tier_recommended</source>
@@ -2768,7 +2768,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>guide.summary</source>
-      <translation>必需和推荐的模型还需下载 {needed}，可用空间 {free}。</translation>
+      <translation>语音模型和推荐的模型还需下载 {needed}，可用空间 {free}。</translation>
     </message>
     <message>
       <source>guide.download</source>
@@ -2776,7 +2776,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>guide.nothing_to_download</source>
-      <translation>必需和推荐的模型都已下载</translation>
+      <translation>语音模型和推荐的模型都已下载</translation>
     </message>
     <message>
       <source>guide.get_models</source>
@@ -2853,6 +2853,10 @@ Codec：Semantic DACVAE Japanese 32dim
     <message>
       <source>guide.too_large</source>
       <translation>{size} · 需要约 {need} GB 显存</translation>
+    </message>
+    <message>
+      <source>guide.low_vram_fits</source>
+      <translation>推荐这张 {memory} GB 显卡使用：标准模型放不下，它生成时占用的显存少得多。训练需要标准模型。</translation>
     </message>
     <message>
       <source>tour.step</source>
@@ -3375,7 +3379,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>models.low_vram_reason</source>
-      <translation>生成时少用约四分之一显存；训练仍使用基础模型。</translation>
+      <translation>只用于生成，约 {need} GB 显存的显卡即可（标准模型约需 {standard} GB）。可以不装标准模型单独安装；训练需要标准模型。</translation>
     </message>
     <message>
       <source>models.fast_title</source>
@@ -3383,7 +3387,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>models.fast_reason</source>
-      <translation>采样步数从 40 步降到 4 步，生成更快；训练仍使用基础模型。</translation>
+      <translation>采样步数从 40 步降到 4 步，生成更快。只用于生成，约需 {need} GB 显存的显卡；训练需要标准模型。</translation>
     </message>
     <message>
       <source>settings_page.generation_model</source>
@@ -3391,7 +3395,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>settings_page.generation_model_hint</source>
-      <translation>“低显存”和“快速”只对已在“开始使用”中下载了对应模型的基础模型生效，其他基础模型使用标准模型。</translation>
+      <translation>“低显存”和“快速”只对已在“开始使用”中下载了对应模型的基础模型生效，其他基础模型使用它们已有的模型。</translation>
     </message>
     <message>
       <source>settings_page.watermark</source>
@@ -3694,10 +3698,6 @@ Codec：Semantic DACVAE Japanese 32dim
       <translation>{name} 不是本应用可以下载的基础模型。</translation>
     </message>
     <message>
-      <source>base_models.variant_needs_base</source>
-      <translation>请先下载基础模型 {name}。</translation>
-    </message>
-    <message>
       <source>common.lines</source>
       <translation>{p0}
 {p1}</translation>
@@ -3707,8 +3707,16 @@ Codec：Semantic DACVAE Japanese 32dim
       <translation>基础模型</translation>
     </message>
     <message>
-      <source>generation_page.variant_not_installed</source>
-      <translation>{name} 没有安装{model}模型，将使用它的标准模型。</translation>
+      <source>generation_page.model_not_installed</source>
+      <translation>{name} 没有安装{model}模型，将使用它的{used}模型。</translation>
+    </message>
+    <message>
+      <source>generation_page.reference_memory</source>
+      <translation>参考录音会多占显存，30 秒的片段最多多约 2.5 GB。</translation>
+    </message>
+    <message>
+      <source>generation_page.model_too_large</source>
+      <translation>{name} 的{model}模型需要约 {need} GB 显存，超过这张 {memory} GB 显卡；将使用它的{used}模型。</translation>
     </message>
     <message>
       <source>generation_page.voice_base</source>
@@ -3720,11 +3728,15 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>models.large_reason</source>
-      <translation>可选。比 Small 更大更慢，显存占用更多：训练需要 16 GB 或以上显存。使用须遵守 &lt;a href="{url}"&gt;Gemma 使用条款&lt;/a&gt;。</translation>
+      <translation>比 Small 更大更慢。可以生成，也可以训练：生成需要约 {need} GB 显存的显卡，训练需要 16 GB 或以上。使用须遵守 &lt;a href="{url}"&gt;Gemma 使用条款&lt;/a&gt;。</translation>
     </message>
     <message>
       <source>settings_page.base_imported</source>
       <translation>已导入</translation>
+    </message>
+    <message>
+      <source>settings_page.base_generation_only</source>
+      <translation>仅生成</translation>
     </message>
     <message>
       <source>settings_page.base_imported_as</source>
@@ -3769,6 +3781,10 @@ Codec：Semantic DACVAE Japanese 32dim
     <message>
       <source>training.base_not_installed</source>
       <translation>这次训练使用的 {name} 尚未安装。{hint}</translation>
+    </message>
+    <message>
+      <source>training.base_needs_standard</source>
+      <translation>训练需要 {name} 的标准模型。请在“开始使用”中下载。</translation>
     </message>
     <message>
       <source>library_page.base_not_installed</source>

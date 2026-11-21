@@ -2129,7 +2129,9 @@ class TrainingPage(QWidget):
             raise BusinessError(t("training_page.nothing_included"))
         settings = self.values()
         # Without an installed base the plan is the default base's.
-        base = next((b for b in self.host.bases() if b.id == self.run_base.currentData()), None)
+        base = next(
+            (b for b in self.trainable_bases() if b.id == self.run_base.currentData()), None
+        )
         clear_text(self.start_error)
         task = self.host.tasks.start(
             {
@@ -2871,9 +2873,13 @@ class TrainingPage(QWidget):
             raise BusinessError(t("asr.wait_for_the_running_task"))
         self.host.tasks.start(payload)
 
+    def trainable_bases(self):
+        """The installed bases with their standard checkpoint, which training runs on."""
+        return [base for base in self.host.bases() if base.has_standard]
+
     def refresh_bases(self):
         """The installed bases a new run can train on; the generation base comes first."""
-        bases = self.host.bases()
+        bases = self.trainable_bases()
         old = self.run_base.currentData() or self.host.store.settings.get("generation_base")
         self.run_base.blockSignals(True)
         clear_items(self.run_base)
@@ -2884,10 +2890,15 @@ class TrainingPage(QWidget):
 
     def chosen_base(self, base_id=None):
         """The installed base of base_id, or the one the new-run form chooses."""
-        bases = self.host.bases()
+        bases = self.trainable_bases()
         wanted = base_id or self.run_base.currentData()
         base = next((b for b in bases if b.id == wanted), None) or (bases[0] if bases else None)
         if base is None:
+            generation_only = self.host.bases()
+            if generation_only:
+                raise BusinessError(
+                    t("training.base_needs_standard", name=fmt(generation_only[0].name, "", -1))
+                )
             raise BusinessError(t("resources.resources_are_not_ready_choose_prepare_resources"))
         return base
 
