@@ -640,7 +640,9 @@ class GuidePage(QWidget):
         if self.host.tasks.busy:
             raise BusinessError(t("asr.wait_for_the_running_task"))
         items = [item for item in self.downloads() if item.installed()]
-        imported = [b for b in self.host.bases() if b.source == "imported"]
+        imported = [
+            b for b in self.host.bases() if b.source == "imported" and Path(b.checkpoint).is_file()
+        ]
         if not items and not imported:
             raise BusinessError(t("models.nothing_to_export"))
         size = sum(item.size for item in items) + sum(

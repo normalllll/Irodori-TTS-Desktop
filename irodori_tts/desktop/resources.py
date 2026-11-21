@@ -289,7 +289,11 @@ def resource_state(root: Path) -> tuple[bool, float | None]:
     }
     ready = expected <= set(entries)
     size = 0
-    for entry in entries.values():
+    # Files of a base removed since the manifest was written are no longer wanted.
+    names = resource_specs(root)
+    for key, entry in entries.items():
+        if not any(key.startswith(f"{name}/") for name in names):
+            continue
         try:
             path = manifest_file(entry["path"])
             size += entry["size"]
@@ -298,7 +302,7 @@ def resource_state(root: Path) -> tuple[bool, float | None]:
             ready = False
     bases = load_registry(root)
     for base in bases:
-        if base.source == "imported":
+        if base.source == "imported" and base.checkpoint.is_file():
             size += base.checkpoint.stat().st_size
     # Decimal gigabytes, like every other size the application shows.
     return ready and bool(bases), size / 1000**3
