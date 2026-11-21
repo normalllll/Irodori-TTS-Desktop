@@ -161,7 +161,9 @@ def resolved_base(run: dict) -> dict:
     return base
 
 
-def export_voice(root: Path, run: dict, destination: Path):
+def export_voice(root: Path, run: dict, destination: Path, folder: Path | None = None):
+    """Package a voice. folder is where the model keeps its inference settings; a training
+    run keeps them in its run folder, two levels above the checkpoint."""
     with project_lock(root):
         checkpoint = within(root, run["checkpoint"])
         base = resolved_base(run)
@@ -183,7 +185,7 @@ def export_voice(root: Path, run: dict, destination: Path):
                             archive.write(path, name)
                 # The inference settings tuned for this model travel with it; reference
                 # recordings are files of this computer and stay behind.
-                settings = checkpoint.parents[1] / "inference_settings.json"
+                settings = (folder or checkpoint.parents[1]) / "inference_settings.json"
                 if settings.is_file():
                     values = read_json(settings)
                     if isinstance(values, dict):
@@ -196,10 +198,9 @@ def export_voice(root: Path, run: dict, destination: Path):
                     json.dumps(
                         {
                             "format_version": 1,
-                            "id": run["id"],
                             "name": run["name"],
                             "base": base,
-                            "step": run["step"],
+                            **({"step": run["step"]} if run.get("step") is not None else {}),
                         },
                         ensure_ascii=False,
                     ),
@@ -517,7 +518,8 @@ def import_voice(source: Path, parent: Path, folder: str | None = None, bases=()
         voice["base"] = base
         (voice_root / "base_model.json").unlink(missing_ok=True)
         root = voice_folder(parent, voice.get("name") or source.stem)
-        voice.setdefault("id", root.name)
+        # The voice list knows a voice by its folder, whatever ID it had where it came from.
+        voice["id"] = root.name
         voice.setdefault("created", now())
         voice["registered"] = True
         write_json(voice_root / "voice.json", voice)

@@ -719,6 +719,7 @@ class MainWindow(FluentWindow):
                 sample = path.parent / voice["preview"] if voice.get("preview") else None
                 result[path.parent.name] = {
                     **voice,
+                    "id": path.parent.name,
                     "name": voice.get("name") or path.parent.name,
                     "step": voice.get("step", "—"),
                     "adapter": str(path.parent),

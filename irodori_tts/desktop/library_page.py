@@ -232,7 +232,7 @@ class ImportedModel(QWidget):
             folder = Path(item["adapter"])
             run = {**record, "checkpoint": folder.name}
             self.host.run_io(
-                lambda: export_voice(folder.parent, run, Path(path)),
+                lambda: export_voice(folder.parent, run, Path(path), Path(item["folder"])),
                 lambda _result: self.host.inform(t("library_page.voice_package_exported")),
                 None,
                 busy=t("app.work_export_voice"),

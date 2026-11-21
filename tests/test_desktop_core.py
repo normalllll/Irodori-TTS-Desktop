@@ -620,6 +620,19 @@ class StoreReviewTests(unittest.TestCase):
         base = read_json(imported / "voice.json")["base"]
         self.assertEqual((base["id"], base["revision"]), ("v4.1-small", "rev1"))
         self.assertEqual(base["architecture"]["model_dim"], 1280)
+        # The voice list knows an imported voice by its folder.
+        self.assertEqual(read_json(imported / "voice.json")["id"], imported.name)
+        # An imported voice keeps its settings in its own folder and has no training step.
+        write_json(imported / "inference_settings.json", {"duration_scale": 1.2})
+        record = read_json(imported / "voice.json")
+        record.pop("step", None)
+        again = self.root / "again.zip"
+        export_voice(imported.parent, {**record, "checkpoint": imported.name}, again, imported)
+        with zipfile.ZipFile(again) as archive:
+            self.assertEqual(
+                json.loads(archive.read("inference_settings.json")), {"duration_scale": 1.2}
+            )
+            self.assertNotIn("step", json.loads(archive.read("voice.json")))
 
     @staticmethod
     def trainer_checkpoint(files: dict, folder: str, *, model: dict | None, weights=b"weights"):
