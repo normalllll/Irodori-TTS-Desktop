@@ -672,12 +672,18 @@ def device_report(*, timeout=15):
             )
             if probe.returncode == 0 and probe.stdout.strip():
                 parts = [part.strip() for part in probe.stdout.splitlines()[0].split(",")]
+                parts += [""] * (5 - len(parts))
+                # Some cards answer "[N/A]" for a field they do not report.
+                total = probe_number(parts[2])
+                if total is None:
+                    continue
+                cap = probe_number(parts[4])
                 report["gpu"] = {
                     "name": parts[0],
                     "driver": parts[1],
-                    "total_mib": int(float(parts[2])),
-                    "used_mib": int(float(parts[3])),
-                    "compute_cap": float(parts[4]) if len(parts) > 4 else None,
+                    "total_mib": int(total),
+                    "used_mib": int(probe_number(parts[3]) or 0),
+                    "compute_cap": cap,
                 }
                 break
         else:
@@ -687,6 +693,13 @@ def device_report(*, timeout=15):
     except (OSError, subprocess.TimeoutExpired, ValueError):
         report["gpu_error"] = t("settings_page.nvidia_driver_diagnostic_tool_not_found_check")
     return report
+
+
+def probe_number(text: str) -> float | None:
+    try:
+        return float(text)
+    except ValueError:
+        return None
 
 
 def environment_report():
