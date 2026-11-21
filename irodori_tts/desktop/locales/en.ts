@@ -2806,7 +2806,7 @@ Another computer imports it with "Import model files".</translation>
     </message>
     <message>
       <source>guide.import_zip</source>
-      <translation>A model package (.zip or .7z)</translation>
+      <translation>A model package (.zip, .7z, or the .7z.001 of a split one)</translation>
     </message>
     <message>
       <source>guide.import_folder</source>
@@ -2818,7 +2818,7 @@ Another computer imports it with "Import model files".</translation>
     </message>
     <message>
       <source>guide.package_filter</source>
-      <translation>Model packages (*.zip *.7z)</translation>
+      <translation>Model packages (*.zip *.7z *.7z.001)</translation>
     </message>
     <message>
       <source>models.import_needs_7zip</source>
@@ -4016,6 +4016,10 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
     <message>
       <source>asr.cuts_replaced</source>
       <translation>{count} recordings cut differently before were replaced</translation>
+    </message>
+    <message>
+      <source>models.split_first_volume_missing</source>
+      <translation>{name} is one part of a split package; its first part {first} is not beside it. Put all parts in one folder.</translation>
     </message>
   </context>
 </TS>

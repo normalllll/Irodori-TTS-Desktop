@@ -44,7 +44,7 @@ uv sync --python 3.10 --extra cu128
 The first start opens **Getting started**, which checks the computer and downloads the
 v4.1 Small base model and the recommended transcription models; a stopped download continues where
 it ended. Without network access, use **Import model files** with a model package (.zip or
-.7z) or a folder of model files, for example one exported on another computer
+.7z; for a split 7z, its .7z.001 with the other parts beside it) or a folder of model files, for example one exported on another computer
 (**Settings → Export downloaded models**). Every file is checked before it is used. A short tour shows where things are;
 **Settings → Start the tour again** repeats it.
 

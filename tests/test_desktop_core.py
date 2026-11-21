@@ -960,6 +960,55 @@ class StoreReviewTests(unittest.TestCase):
             self.assertEqual(placed.read_bytes(), weights)
             self.assertEqual(list((self.root / "hf/hub").glob(".import-*")), [])
 
+    def test_model_files_import_reads_a_7z_split_into_volumes_from_any_part(self):
+        import hashlib
+
+        from irodori_tts.desktop import model_files
+        from irodori_tts.desktop.resources import ModelSpec
+
+        program = model_files.seven_zip()
+        if program is None:
+            self.skipTest("7-Zip is not installed")
+        weights = bytes(range(256)) * 1200
+        pins = {
+            "org/voice": {
+                "revision": "rev1",
+                "files": {
+                    "model.safetensors": {
+                        "size": len(weights),
+                        "sha256": hashlib.sha256(weights).hexdigest(),
+                    }
+                },
+            }
+        }
+        source = self.root / "pack"
+        source.mkdir()
+        (source / "model.safetensors").write_bytes(weights)
+        parts = self.root / "parts"
+        parts.mkdir()
+        subprocess.run(
+            [program, "a", "-t7z", "-mx=0", "-v100k", "-bso0", "-bsp0", str(parts / "m.7z"), "*"],
+            cwd=source,
+            check=True,
+        )
+        volumes = sorted(path.name for path in parts.iterdir())
+        self.assertEqual(volumes[:3], ["m.7z.001", "m.7z.002", "m.7z.003"])
+        spec = ModelSpec("org/voice", "rev1", ("model.safetensors",), len(weights))
+        item = model_files.Download("voice", "Voice", "required", "", (spec,))
+        with (
+            patch.object(model_files, "load_pins", return_value=pins),
+            patch.object(model_files, "downloads", return_value=[item]),
+            patch.dict(os.environ, {"HF_HOME": str(self.root / "hf")}),
+        ):
+            # A later part stands for the whole archive, read from its first part.
+            result = model_files.import_model_files(parts / "m.7z.002", self.root / "resources")
+            self.assertEqual(result["imported"], ["org/voice/model.safetensors"])
+            placed = model_files.snapshot_path("org/voice", "rev1", "model.safetensors")
+            self.assertEqual(placed.read_bytes(), weights)
+        (parts / "m.7z.001").unlink()
+        with self.assertRaises(BusinessError):
+            model_files.import_model_files(parts / "m.7z.002", self.root / "resources")
+
     def test_model_packs_carry_base_models_checked_against_their_own_record(self):
         import zipfile
 

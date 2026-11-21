@@ -2800,7 +2800,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>guide.import_zip</source>
-      <translation>模型包（.zip 或 .7z）</translation>
+      <translation>模型包（.zip、.7z，分卷包选 .7z.001）</translation>
     </message>
     <message>
       <source>guide.import_folder</source>
@@ -2812,7 +2812,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>guide.package_filter</source>
-      <translation>模型包 (*.zip *.7z)</translation>
+      <translation>模型包 (*.zip *.7z *.7z.001)</translation>
     </message>
     <message>
       <source>models.import_needs_7zip</source>
@@ -4005,6 +4005,10 @@ Codec：Semantic DACVAE Japanese 32dim
     <message>
       <source>asr.cuts_replaced</source>
       <translation>替换了之前按其他方式切分的 {count} 条录音</translation>
+    </message>
+    <message>
+      <source>models.split_first_volume_missing</source>
+      <translation>{name} 是分卷包的一部分，旁边没有第一卷 {first}。请把所有分卷放在同一个文件夹里。</translation>
     </message>
   </context>
 </TS>

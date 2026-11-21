@@ -16,6 +16,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -241,6 +242,25 @@ def seven_zip() -> str | None:
     return None
 
 
+def first_volume(source: Path) -> Path:
+    """The first part of a 7z archive split into volumes (name.7z.001, .002, ...), which is
+    the one 7-Zip opens; it finds the other parts beside it. Any other path is returned as it
+    is."""
+    match = re.fullmatch(r"(.+\.7z)\.(\d{3})", source.name, re.IGNORECASE)
+    if not match:
+        return source
+    first = source.with_name(f"{match[1]}.001")
+    if not first.is_file():
+        raise BusinessError(
+            t(
+                "models.split_first_volume_missing",
+                name=fmt(source.name, "", -1),
+                first=fmt(first.name, "", -1),
+            )
+        )
+    return first
+
+
 def _is_7z(path: Path) -> bool:
     with path.open("rb") as stream:
         return stream.read(len(SEVEN_ZIP_SIGNATURE)) == SEVEN_ZIP_SIGNATURE
@@ -442,6 +462,7 @@ def import_model_files(
     Base model files are accepted with the SHA-256 the package's own manifest records for
     them. A file already in place is left alone. Returns what was imported, already present,
     rejected, and which downloads are now complete."""
+    source = first_volume(source)
     by_name: dict[tuple[str, int], list[tuple[Path, str, str, str]]] = {}
     for repo, entry in load_pins().items():
         for filename, info in entry["files"].items():
