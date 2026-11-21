@@ -2923,6 +2923,11 @@ class TrainingPage(QWidget):
 
         def created(result):
             run, run_id = result
+            if self.host.tasks.busy:
+                # A task started during the check: the run that was never trained goes, so
+                # it neither lingers as interrupted nor takes the voice name.
+                with project_lock(root):
+                    remove_tree(run.parent, run)
             self.start_train_task({"kind": "train", "project": str(root), "run": str(run)})
             if self.root == root:
                 self.set_project(root)
@@ -2964,10 +2969,13 @@ class TrainingPage(QWidget):
                 extend_run(root, run_root, total, save_every, bases)
 
         def extended(_done):
+            # The run trains on whichever project the page shows meanwhile.
+            self.start_train_task(
+                {"kind": "train", "project": str(root), "run": str(run_root), "resume": True}
+            )
             if self.root == root:
                 self.set_project(root)
                 self.select_run_id(item["id"])
-                self.resume_training()
 
         self.checking_training(extend, extended, self.train_error)
 
