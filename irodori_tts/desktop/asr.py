@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import gc
 import json
+import math
 import os
 import queue
 import re
@@ -494,6 +495,21 @@ def _free_gpu() -> None:
         pass
 
 
+# Speech needs far fewer tokens than this per second. On a clip whisper falls into a
+# repetition loop on, generation otherwise runs on to the model's limit, with beam search
+# and the whole batch waiting for it; on short clips that doubles the time a folder takes.
+WHISPER_TOKENS_PER_SECOND = 20
+# The decoder holds 448 positions, a few of them taken by the task prompt.
+WHISPER_MAX_NEW_TOKENS = 440
+
+
+def whisper_token_limit(clips: list[np.ndarray]) -> int:
+    """How many tokens whisper may write for a batch: enough for its longest clip, which the
+    pipeline cuts into pieces of at most 30 s."""
+    seconds = max(len(clip) for clip in clips) / SAMPLE_RATE
+    return min(WHISPER_MAX_NEW_TOKENS, math.ceil(seconds * WHISPER_TOKENS_PER_SECOND) + 16)
+
+
 def load_whisper(paths: dict[str, Path], batch: int, settings: dict) -> Recognizer:
     from transformers import pipeline
 
@@ -510,7 +526,11 @@ def load_whisper(paths: dict[str, Path], batch: int, settings: dict) -> Recogniz
 
     def transcribe(clips):
         # The batch is the clips given, which run_backend sizes to the free memory.
-        outputs = recognizer(clips, batch_size=len(clips), generate_kwargs=settings)
+        outputs = recognizer(
+            clips,
+            batch_size=len(clips),
+            generate_kwargs={**settings, "max_new_tokens": whisper_token_limit(clips)},
+        )
         return [output["text"].strip() for output in outputs]
 
     def unload():

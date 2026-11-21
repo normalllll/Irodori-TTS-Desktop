@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 import unittest
 import zipfile
 from pathlib import Path
@@ -1597,6 +1598,30 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         for _, cut in segments[:-1]:
             window = self.long[round((cut - 0.05) * 16000) : round((cut + 0.05) * 16000)]
             self.assertLess(float(np.abs(window).max()), 0.01)
+
+    def test_whisper_writes_no_more_tokens_than_its_longest_clip_needs(self):
+        calls = []
+
+        def pipeline(*_args, **_kwargs):
+            def run(clips, batch_size, generate_kwargs):
+                calls.append(generate_kwargs)
+                return [{"text": "x"} for _ in clips]
+
+            return run
+
+        fake = types.ModuleType("transformers")
+        fake.pipeline = pipeline
+        with (
+            patch.dict(sys.modules, {"transformers": fake}),
+            patch.object(asr, "_half", return_value=None),
+            patch.object(asr, "_device", return_value="cpu"),
+        ):
+            recognizer = asr.load_whisper({"m": Path("m")}, 4, {"num_beams": 5})
+            recognizer.transcribe([tone(2), tone(7)])
+            recognizer.transcribe([tone(90)])
+        # 7 s at 20 tokens a second and a margin; a long recording is capped by the model.
+        self.assertEqual(calls[0], {"num_beams": 5, "max_new_tokens": 156})
+        self.assertEqual(calls[1]["max_new_tokens"], 440)
 
     def test_short_recording_is_not_cut_and_no_silence_cuts_at_the_quietest_point(self):
         self.assertEqual(split_points(tone(11.9), 16000), [(0.0, 11.9 - 0.0)])
