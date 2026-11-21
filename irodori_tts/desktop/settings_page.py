@@ -500,6 +500,10 @@ class SettingsPage(Page):
         if self.host.tasks.busy:
             raise BusinessError(t("settings_page.wait_for_compute_or_download_tasks_before"))
         clear_text(self.resource_error)
+        # The new commit downloads in full before the old one is removed.
+        entry = base_models.catalog_base(item["id"])
+        if entry and entry.size > model_files.disk_free(hf_home()):
+            raise BusinessError(t("guide.disk_short", needed=human_size(entry.size)))
         self.host.tasks.start({"kind": "resources", "bases": [item["id"]], "update": True})
 
     def remove_base(self, item):
