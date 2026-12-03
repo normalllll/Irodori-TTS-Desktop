@@ -1293,6 +1293,111 @@ class ReviewFixTests(unittest.TestCase):
         self.assertEqual(page.base.currentData(), small.id)
         self.assertEqual(page.error.full_text, str(t("generation_page.fill_back_incomplete")))
 
+    def test_batch_cancel_does_not_submit_or_replace_the_generation_draft(self):
+        from irodori_tts.desktop.batch_dialog import BatchDialog
+
+        root = Path(self.directory)
+        install_base(root / "resources")
+        with patch("irodori_tts.desktop.model_files.shared_ready", return_value=True):
+            window = self.open_window(root)
+        page = window.generation
+        page.text.setPlainText("編集していた文章")
+
+        def cancel(dialog):
+            visited.append(dialog)
+            dialog.paste.setPlainText("一行目\n\n二行目")
+            self.assertTrue(dialog.yesButton.isEnabled())
+            dialog.cancelButton.click()
+            return dialog.result()
+
+        visited = []
+        with (
+            patch.object(BatchDialog, "exec", new=cancel),
+            patch.object(window.tasks, "start") as start,
+            patch.object(window, "report") as report,
+        ):
+            page.batch_button.click()
+
+        self.assertEqual(len(visited), 1)
+        start.assert_not_called()
+        report.assert_not_called()
+        self.assertEqual(page.text.toPlainText(), "編集していた文章")
+        self.assertEqual(window.store.history(), [])
+
+    def test_batch_import_generates_history_and_exports_all_its_audio(self):
+        from irodori_tts.desktop import worker
+        from irodori_tts.desktop.batch_dialog import BatchDialog
+        from tests.test_desktop_core import FakeChannel, FakeRuntime, base_resources
+
+        root = Path(self.directory)
+        install_base(root / "resources")
+        store = AppStore(root)
+        store.settings["reduce_motion"] = True
+        store.save()
+        with patch("irodori_tts.desktop.model_files.shared_ready", return_value=True):
+            window = self.open_window(root)
+        page = window.generation
+        page.caption.setText("Default caption")
+        page.seed.setValue(53)
+        page.steps.setValue(2)
+        page.num_candidates.setValue(3)
+        invalid = root / "invalid.csv"
+        invalid.write_text("text,file_name\n一行目,intro\n二行目,INTRO\n", encoding="utf-8")
+        valid = root / "valid.csv"
+        valid.write_text(
+            "text,caption,file_name\n一行目,,intro\n二行目,Item caption,\n", encoding="utf-8"
+        )
+
+        def submit(dialog):
+            self.assertFalse(dialog.yesButton.isEnabled())
+            dialog.import_file()
+            self.assertFalse(dialog.yesButton.isEnabled())
+            dialog.import_file()
+            self.assertTrue(dialog.yesButton.isEnabled())
+            dialog.yesButton.click()
+            return dialog.result()
+
+        with (
+            patch.object(BatchDialog, "exec", new=submit),
+            patch("irodori_tts.desktop.batch_dialog.open_file", side_effect=[invalid, valid]),
+            patch.object(window.tasks, "start") as start,
+            patch.object(window, "report") as report,
+        ):
+            page.batch_button.click()
+
+        report.assert_not_called()
+        start.assert_called_once()
+        payload = start.call_args.args[0]
+        self.assertEqual(payload["kind"], "batch")
+        runtime = FakeRuntime()
+        with patch.object(worker, "runtime_sources", return_value={}):
+            _, result = worker.batch_generate(payload, FakeChannel(), base_resources(), runtime)
+        self.assertEqual(
+            [(req.text, req.caption, req.seed, req.num_candidates) for req in runtime.requests],
+            [("一行目", "Default caption", 53, 1), ("二行目", "Item caption", 54, 1)],
+        )
+
+        with patch.object(page.player, "load") as load:
+            window.tasks.finished.emit({"kind": "batch", "status": "completed", "result": result})
+            load.assert_called_with(result["records"][-1]["audio"], autoplay=True)
+            page.history_filter.setText("一行目")
+            self.assertEqual(page.history.rows_model.rowCount(), 1)
+            page.history.setCurrentIndex(page.history.model().index(0, 0))
+            self.assertEqual(page.output_record["id"], result["records"][0]["id"])
+        self.assertFalse(page.export_batch_button.isHidden())
+        self.assertEqual(len(window.store.history()), 2)
+
+        destination = root / "export"
+        with patch("irodori_tts.desktop.generation_page.choose_folder", return_value=destination):
+            page.export_batch_button.click()
+        self.assertTrue(QThreadPool.globalInstance().waitForDone(5000))
+        self.app.processEvents()
+        self.assertEqual(
+            sorted(path.name for path in destination.iterdir()), ["002.wav", "intro.wav"]
+        )
+        for name, record in zip(("intro.wav", "002.wav"), result["records"], strict=True):
+            self.assertEqual((destination / name).read_bytes(), Path(record["audio"]).read_bytes())
+
 
 class TrainingPageTests(unittest.TestCase):
     """Dataset editing rules of the training page, without compute work."""
