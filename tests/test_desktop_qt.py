@@ -1235,6 +1235,64 @@ class ReviewFixTests(unittest.TestCase):
         generation.fill_back({"request": {"text": "a", "seed": None}})
         self.assertEqual(generation.seed.value(), -1)
 
+    def test_history_fill_back_keeps_each_voices_description(self):
+        root = Path(self.directory)
+        voice = root / "voices" / "v1"
+        voice.mkdir(parents=True)
+        write_json(voice / "voice.json", {"name": "Imported", "step": 7, "base": {}})
+        page = self.open_window(root).generation
+
+        page.voice.setCurrentIndex(page.voice.findData("v1"))
+        page.caption.setText("Imported voice draft")
+        page.voice.setCurrentIndex(0)
+        page.caption.setText("Unsaved default voice draft")
+        page.history_icon_clicked(
+            {"voice_id": "v1", "request": {"text": "こんにちは", "caption": "History caption"}},
+            "fill",
+        )
+
+        self.assertEqual(page.voice.currentData(), "v1")
+        self.assertEqual(page.caption.text(), "History caption")
+        page.voice.setCurrentIndex(0)
+        self.assertEqual(page.caption.text(), "Unsaved default voice draft")
+        page.voice.setCurrentIndex(page.voice.findData("v1"))
+        self.assertEqual(page.caption.text(), "History caption")
+
+    def test_history_fill_back_generates_with_the_recorded_base(self):
+        from irodori_tts.desktop.base_models import base_record
+
+        root = Path(self.directory)
+        small = install_base(root / "resources")
+        large = install_base(root / "resources", "v4-large")
+        with patch("irodori_tts.desktop.model_files.shared_ready", return_value=True):
+            window = self.open_window(root)
+        page = window.generation
+        page.base.setCurrentIndex(page.base.findData(small.id))
+        page.history_icon_clicked(
+            {"base": base_record(large), "request": {"text": "おはよう"}}, "fill"
+        )
+
+        with patch.object(window.tasks, "start") as start:
+            page.generate_button.click()
+        start.assert_called_once()
+        payload = start.call_args.args[0]
+        self.assertEqual(payload["request"]["text"], "おはよう")
+        self.assertEqual(payload["base"], large.id)
+
+    def test_history_fill_back_reports_an_unavailable_base(self):
+        from irodori_tts.desktop.base_models import base_record
+
+        root = Path(self.directory)
+        small = install_base(root / "resources")
+        large = install_base(root / "other-resources", "v4-large")
+        page = self.open_window(root).generation
+
+        page.history_icon_clicked({"base": base_record(large), "request": {"text": "あ"}}, "fill")
+
+        self.assertEqual(page.text.toPlainText(), "あ")
+        self.assertEqual(page.base.currentData(), small.id)
+        self.assertEqual(page.error.full_text, str(t("generation_page.fill_back_incomplete")))
+
 
 class TrainingPageTests(unittest.TestCase):
     """Dataset editing rules of the training page, without compute work."""

@@ -936,15 +936,23 @@ class GenerationPage(Page):
         request = item["request"]
         complete = True
         self.text.setPlainText(request["text"])
-        set_text(self.caption, request.get("caption") or "")
-        voice_id = item.get("voice_id") or self.voice_for_adapter(request.get("lora_adapter"))
-        index = self.voice.findData(voice_id)
-        if index >= 0:
-            self.voice.setCurrentIndex(index)
-        elif voice_id or request.get("lora_adapter"):
-            complete = False
+        adapter = request.get("lora_adapter")
+        voice_id = item.get("voice_id") or self.voice_for_adapter(adapter)
+        if voice_id or adapter:
+            index = self.voice.findData(voice_id) if voice_id else -1
+            if index >= 0:
+                self.voice.setCurrentIndex(index)
+            else:
+                complete = False
         else:
             self.voice.setCurrentIndex(0)
+            match = base_models.match_record(item.get("base"), self.bases)
+            if match.base is not None:
+                self.base.setCurrentIndex(self.base.findData(match.base.id))
+            elif match.status == "missing":
+                complete = False
+        # Switching the voice saves its current settings, then loads the new voice's settings.
+        set_text(self.caption, request.get("caption") or "")
         if item.get("model") != model_files.FAST:
             # The fast model's four steps are its own, not a setting of the voice.
             self.steps.setValue(request.get("num_steps", 40))
