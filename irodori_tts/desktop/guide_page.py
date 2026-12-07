@@ -17,9 +17,9 @@ from irodori_tts.desktop.messages import BusinessError, fmt, t
 
 from . import asr, model_files
 from .asr_dialog import human_size
-from .connection import check_hugging_face
+from .connection import check_hub
 from .i18n import bind, set_text
-from .resources import cache_root, cached_snapshot, hf_home, paths_too_long
+from .resources import cache_root, cached_snapshot, hf_home, hub_endpoint, paths_too_long
 from .training_page import rough_duration
 from .widgets import (
     Page,
@@ -126,7 +126,7 @@ class GuidePage(QWidget):
         self.memory = None
         self.stale = True
         self.connection_result = None
-        self.connection_checking = False
+        self.connection_checking = None  # the endpoint being checked
         # The downloads a running task (chain) is fetching, why one failed, and the stopped ones.
         self.downloading = set()
         self.failures = {}
@@ -383,16 +383,26 @@ class GuidePage(QWidget):
         self.refresh_connection()
 
     def check_connection(self):
-        if self.connection_checking:
+        endpoint = hub_endpoint(self.host.store.settings)
+        # A check of the same source is already on its way; one of a source no longer chosen
+        # is overtaken, and its answer is dropped when it arrives.
+        if self.connection_checking == endpoint:
             return
-        self.connection_checking = True
+        self.connection_checking = endpoint
         self.connection_result = None
         self.check_button.setEnabled(False)
         self.refresh_connection()
-        self.host.run_io(check_hugging_face, self.show_connection, None, blocking=False)
+        self.host.run_io(
+            lambda: check_hub(endpoint),
+            lambda result: self.show_connection(result, endpoint),
+            None,
+            blocking=False,
+        )
 
-    def show_connection(self, result):
-        self.connection_checking = False
+    def show_connection(self, result, endpoint):
+        if endpoint != self.connection_checking:
+            return
+        self.connection_checking = None
         self.check_button.setEnabled(True)
         self.connection_result = result
         self.refresh_connection()
@@ -405,14 +415,16 @@ class GuidePage(QWidget):
             problem = result.get("status") not in (None, "operational")
             self.network.show_state(
                 "warn" if problem else "done",
-                t("guide.reachable", ms=result["latency_ms"]),
+                t("guide.reachable", host=fmt(result["host"], "", -1), ms=result["latency_ms"]),
                 problem=t("guide.official_problem") if problem else "",
             )
         else:
             self.network.show_state(
                 "failed",
                 t("guide.offline_hint"),
-                problem=t("guide.unreachable", reason=result["reason"]),
+                problem=t(
+                    "guide.unreachable", host=fmt(result["host"], "", -1), reason=result["reason"]
+                ),
                 action=(t("guide.import_files"), lambda: self.choose_import(self.network.action)),
             )
 

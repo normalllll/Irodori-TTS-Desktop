@@ -1,12 +1,14 @@
-"""Can this computer reach Hugging Face? A light request, not a download.
+"""Can this computer reach the download source? A light request, not a download.
 
 Only Hugging Face publishes a status page (status.huggingface.co, Better Stack format); it tells
-a problem of Hugging Face itself from a network that cannot get there.
+a problem of Hugging Face itself from a network that cannot get there. A mirror passes requests
+on to Hugging Face, so its problems show there too.
 """
 
 from __future__ import annotations
 
 import time
+from urllib.parse import urlsplit
 
 from irodori_tts.desktop.messages import t
 
@@ -40,25 +42,26 @@ def hub_status(client) -> str | None:
     return attributes.get("aggregate_state")
 
 
-def check_hugging_face() -> dict:
-    """{"reachable", "latency_ms", "reason", "status"}: one metadata request for the default
-    base model, and the official status when that page answers. Never raises: the page
-    waits for this answer, and a failure without one left it checking for good."""
+def check_hub(endpoint: str) -> dict:
+    """{"host", "reachable", "latency_ms", "reason", "status"}: one metadata request for the
+    default base model at the endpoint, and Hugging Face's official status when that page
+    answers. Never raises: the page waits for this answer, and a failure without one left it
+    checking for good."""
+    host = urlsplit(endpoint).hostname or endpoint
     try:
-        return _check_hugging_face()
+        result = _check_hub(endpoint)
     except Exception as exc:
-        return {"reachable": False, "latency_ms": None, "reason": reason(exc), "status": None}
+        result = {"reachable": False, "latency_ms": None, "reason": reason(exc), "status": None}
+    return {"host": host, **result}
 
 
-def _check_hugging_face() -> dict:
+def _check_hub(endpoint: str) -> dict:
     import httpx
 
     with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
         start = time.monotonic()
         try:
-            response = client.get(
-                f"https://huggingface.co/api/models/{default_catalog_base().repo}"
-            )
+            response = client.get(f"{endpoint}/api/models/{default_catalog_base().repo}")
             latency = round((time.monotonic() - start) * 1000)
             if response.status_code != 200:
                 result = {

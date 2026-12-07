@@ -2710,7 +2710,7 @@ Another computer imports it with "Import model files".</translation>
     </message>
     <message>
       <source>guide.connection</source>
-      <translation>Connection to Hugging Face</translation>
+      <translation>Connection to the download source</translation>
     </message>
     <message>
       <source>guide.check_again</source>
@@ -2722,11 +2722,11 @@ Another computer imports it with "Import model files".</translation>
     </message>
     <message>
       <source>guide.reachable</source>
-      <translation>Reachable · {ms} ms</translation>
+      <translation>{host} reachable · {ms} ms</translation>
     </message>
     <message>
       <source>guide.unreachable</source>
-      <translation>Not reachable: {reason}</translation>
+      <translation>Cannot reach {host}: {reason}</translation>
     </message>
     <message>
       <source>guide.official_ok</source>
@@ -2738,7 +2738,7 @@ Another computer imports it with "Import model files".</translation>
     </message>
     <message>
       <source>guide.offline_hint</source>
-      <translation>Cannot connect? Ask someone who has the models to export them, then import the files here.</translation>
+      <translation>Cannot connect? Try another download source in Settings, or ask someone who has the models to export them, then import the files here.</translation>
     </message>
     <message>
       <source>guide.import_files</source>
@@ -3407,6 +3407,22 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
     <message>
       <source>settings_page.generation_model_hint</source>
       <translation>Less video memory and Fast apply to the base models that have that model downloaded in Getting started; the others use the model they have.</translation>
+    </message>
+    <message>
+      <source>settings_page.download_source</source>
+      <translation>Download source</translation>
+    </message>
+    <message>
+      <source>settings_page.download_source_hint</source>
+      <translation>Where models and updates download from. hf-mirror.com serves the same files and versions as Hugging Face and gets no Hugging Face login. A download already running keeps its source.</translation>
+    </message>
+    <message>
+      <source>settings_page.source_huggingface</source>
+      <translation>Hugging Face (official)</translation>
+    </message>
+    <message>
+      <source>settings_page.source_hf_mirror</source>
+      <translation>hf-mirror.com (mirror)</translation>
     </message>
     <message>
       <source>settings_page.watermark</source>

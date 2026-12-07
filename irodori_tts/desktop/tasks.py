@@ -17,6 +17,7 @@ from irodori_tts.desktop.messages import BusinessError, error_message, fmt, t
 
 from .asr import launch_environment
 from .messages import restore
+from .resources import hub_environment
 from .storage import now, read_json, stamp, write_json
 from .training import complete_checkpoint, discard_preview_snapshot, snapshot_preview_checkpoint
 
@@ -339,6 +340,7 @@ class TaskManager(QObject):
             "IRODORI_TASK_STOP": str(directory / "stop"),
             "PYTHONUTF8": "1",
             "PYTHONIOENCODING": "utf-8",
+            **hub_environment(self.store.settings),
         }.items():
             env.insert(key, value)
         # Backends whose packages conflict with the application's run with their add-on in front.

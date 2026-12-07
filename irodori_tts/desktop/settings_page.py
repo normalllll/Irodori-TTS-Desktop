@@ -24,6 +24,7 @@ from .i18n import add_item, bind, clear_text, set_text
 from .resources import (
     CODEC_REVISION,
     hf_home,
+    hub_source,
     remove_snapshot,
     resource_state,
     snapshot_size,
@@ -191,6 +192,18 @@ class SettingsPage(Page):
         self.latest = {}
         self.latest_checked = False
         lines = []
+        self.download_source = combo_box()
+        self.download_source.setObjectName("settings.download_source")
+        for text, key in (
+            (t("settings_page.source_huggingface"), "huggingface"),
+            (t("settings_page.source_hf_mirror"), "hf_mirror"),
+        ):
+            add_item(self.download_source, text, userData=key)
+        self.download_source.setCurrentIndex(
+            max(0, self.download_source.findData(hub_source(settings)))
+        )
+        bind(self.download_source, t("settings_page.download_source_hint"), "setToolTip")
+        lines.append((t("settings_page.download_source"), self.download_source, False))
         # The pinned revision is for support, not for reading: show its short form.
         value = elided_label(CODEC_REVISION[:12], emphasis=True)
         value.setToolTip(CODEC_REVISION)
@@ -370,6 +383,19 @@ class SettingsPage(Page):
         self.api_port.valueChanged.connect(lambda *_: self.api_timer.start())
         self.asr_main.currentIndexChanged.connect(self.save_asr)
         self.asr_check.currentIndexChanged.connect(self.save_asr)
+        self.download_source.currentIndexChanged.connect(self.save_download_source)
+
+    def save_download_source(self):
+        """The next download, update check and connection check use the new source; a
+        download already running keeps the one it started with."""
+        self.host.store.settings["download_source"] = self.download_source.currentData()
+        self.host.store.save()
+        self.latest = {}
+        self.latest_checked = False
+        self.base_table.update_rows(self.base_rows())
+        if self.isVisible():
+            self.check_updates()
+        self.host.guide.check_connection()
 
     def show_asr_choice(self):
         """Show the transcription defaults saved elsewhere (the getting-started page)."""
@@ -448,12 +474,13 @@ class SettingsPage(Page):
         if self.latest_checked or not bases:
             return
         self.latest_checked = True
+        settings = dict(self.host.store.settings)
 
         def latest():
             found = {}
             for base in bases:
                 try:
-                    found[base.id] = base_models.latest_revision(base.repo)
+                    found[base.id] = base_models.latest_revision(base.repo, settings)
                 except Exception:
                     continue
             return found

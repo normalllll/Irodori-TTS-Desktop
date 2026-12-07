@@ -607,11 +607,18 @@ def delete_imported(root: Path, base: InstalledBase) -> None:
 # ----- catalog downloads -----
 
 
-def latest_revision(repo: str) -> str:
-    """The commit a catalog repository's main branch points to now (network)."""
+def latest_revision(repo: str, settings=None) -> str:
+    """The commit a catalog repository's main branch points to now (network). The window
+    names its download source in settings; a worker already has it in its environment."""
     from huggingface_hub import HfApi
 
-    return HfApi().model_info(repo).sha
+    from .resources import hub_endpoint, hub_token
+
+    if settings is None:
+        api = HfApi()
+    else:
+        api = HfApi(endpoint=hub_endpoint(settings), token=hub_token(settings))
+    return api.model_info(repo).sha
 
 
 def _spec(repo: str, revision: str, files: tuple[str, ...], size: int = 0):

@@ -7,17 +7,23 @@ import time
 
 
 def stub_connection_check():
-    """The guide checks Hugging Face over the network, which takes up to ~10 s, longer than
-    cleanup_qt waits for background jobs: window tests get an instant answer instead. Settings
-    asks Hugging Face for the latest commit of each installed catalog base; there it finds
-    none, so no update is offered. Returns the started patchers, stopped together by stop()."""
+    """The guide checks the download source over the network, which takes up to ~10 s, longer
+    than cleanup_qt waits for background jobs: window tests get an instant answer instead.
+    Settings asks the download source for the latest commit of each installed catalog base;
+    there it finds none, so no update is offered. Returns the started patchers, stopped together by stop()."""
     from types import SimpleNamespace
     from unittest.mock import patch
 
     patchers = [
         patch(
-            "irodori_tts.desktop.guide_page.check_hugging_face",
-            return_value={"reachable": True, "latency_ms": 1, "reason": None, "status": None},
+            "irodori_tts.desktop.guide_page.check_hub",
+            return_value={
+                "host": "huggingface.co",
+                "reachable": True,
+                "latency_ms": 1,
+                "reason": None,
+                "status": None,
+            },
         ),
         patch(
             "irodori_tts.desktop.base_models.latest_revision",

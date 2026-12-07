@@ -361,6 +361,35 @@ def configure_environment(repo: Path) -> None:
     os.environ["PYTHONIOENCODING"] = "utf-8"
 
 
+# Where models download from. Every source serves the Hugging Face API at its own address,
+# with the same repositories and revisions, so the cache and the pinned revisions are shared.
+HUB_SOURCES = {"huggingface": "https://huggingface.co", "hf_mirror": "https://hf-mirror.com"}
+DEFAULT_HUB_SOURCE = "huggingface"
+
+
+def hub_source(settings) -> str:
+    source = settings.get("download_source")
+    return source if source in HUB_SOURCES else DEFAULT_HUB_SOURCE
+
+
+def hub_endpoint(settings) -> str:
+    return HUB_SOURCES[hub_source(settings)]
+
+
+def hub_token(settings):
+    """A Hugging Face login goes to Hugging Face only: a mirror gets anonymous requests."""
+    return None if hub_source(settings) == "huggingface" else False
+
+
+def hub_environment(settings) -> dict[str, str]:
+    """What a worker needs to download from the chosen source. huggingface_hub reads these
+    once, on import, so they are set before the worker starts; each worker is its own process,
+    so the source a running task uses never changes under it."""
+    environment = {"HF_ENDPOINT": hub_endpoint(settings)}
+    environment["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "" if hub_token(settings) is None else "1"
+    return environment
+
+
 def hide_child_consoles() -> None:
     """On Windows, start every child process without a console window unless the caller asks
     for flags of its own. The window-less worker (pythonw) has no console to share, so each

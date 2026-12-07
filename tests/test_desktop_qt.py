@@ -842,8 +842,14 @@ class ReviewFixTests(unittest.TestCase):
                 lambda item: item.key != model_files.SPEECH and item.backend is None,
             ),
             patch(
-                "irodori_tts.desktop.guide_page.check_hugging_face",
-                return_value={"reachable": True, "latency_ms": 1, "reason": None, "status": None},
+                "irodori_tts.desktop.guide_page.check_hub",
+                return_value={
+                    "host": "huggingface.co",
+                    "reachable": True,
+                    "latency_ms": 1,
+                    "reason": None,
+                    "status": None,
+                },
             ),
         ):
             window = self.open_window(self.directory)
@@ -983,6 +989,26 @@ class ReviewFixTests(unittest.TestCase):
         QThreadPool.globalInstance().waitForDone(5000)
         self.app.processEvents()
         self.assertIsNotNone(window.guide.connection_result)
+
+    def test_choosing_the_mirror_saves_it_and_checks_the_mirror(self):
+        window = self.open_window(self.directory)
+        source = window.settings_page.download_source
+        with patch(
+            "irodori_tts.desktop.guide_page.check_hub",
+            return_value={
+                "host": "hf-mirror.com",
+                "reachable": True,
+                "latency_ms": 1,
+                "reason": None,
+                "status": None,
+            },
+        ) as check:
+            source.setCurrentIndex(source.findData("hf_mirror"))
+            QThreadPool.globalInstance().waitForDone(5000)
+            self.app.processEvents()
+        self.assertEqual(window.store.settings["download_source"], "hf_mirror")
+        check.assert_called_with("https://hf-mirror.com")
+        self.assertIn("hf-mirror.com", window.guide.network.detail.text())
 
     def test_graphics_memory_is_judged_by_the_card_size(self):
         from irodori_tts.desktop import model_files

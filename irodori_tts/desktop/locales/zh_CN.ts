@@ -2704,7 +2704,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>guide.connection</source>
-      <translation>连接 Hugging Face</translation>
+      <translation>连接下载源</translation>
     </message>
     <message>
       <source>guide.check_again</source>
@@ -2716,11 +2716,11 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>guide.reachable</source>
-      <translation>可连接 · 延迟 {ms} ms</translation>
+      <translation>{host} 可连接 · 延迟 {ms} ms</translation>
     </message>
     <message>
       <source>guide.unreachable</source>
-      <translation>无法连接：{reason}</translation>
+      <translation>无法连接 {host}：{reason}</translation>
     </message>
     <message>
       <source>guide.official_ok</source>
@@ -2732,7 +2732,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>guide.offline_hint</source>
-      <translation>连不上？可以请已有模型的人导出，再在这里导入文件。</translation>
+      <translation>连不上？可以在设置里换一个下载源，或请已有模型的人导出，再在这里导入文件。</translation>
     </message>
     <message>
       <source>guide.import_files</source>
@@ -3396,6 +3396,22 @@ Codec：Semantic DACVAE Japanese 32dim
     <message>
       <source>settings_page.generation_model_hint</source>
       <translation>“低显存”和“快速”只对已在“开始使用”中下载了对应模型的基础模型生效，其他基础模型使用它们已有的模型。</translation>
+    </message>
+    <message>
+      <source>settings_page.download_source</source>
+      <translation>下载源</translation>
+    </message>
+    <message>
+      <source>settings_page.download_source_hint</source>
+      <translation>模型和更新从哪里下载。hf-mirror.com 提供与 Hugging Face 相同的文件和版本，不会收到你的 Hugging Face 登录信息。已经开始的下载继续使用原来的源。</translation>
+    </message>
+    <message>
+      <source>settings_page.source_huggingface</source>
+      <translation>Hugging Face 官方</translation>
+    </message>
+    <message>
+      <source>settings_page.source_hf_mirror</source>
+      <translation>hf-mirror.com 镜像</translation>
     </message>
     <message>
       <source>settings_page.watermark</source>
