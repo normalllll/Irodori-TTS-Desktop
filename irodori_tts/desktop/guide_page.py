@@ -17,9 +17,9 @@ from irodori_tts.desktop.messages import BusinessError, fmt, t
 
 from . import asr, model_files
 from .asr_dialog import human_size
-from .connection import check_hub
+from .connection import check_hub, check_urls
 from .i18n import bind, set_text
-from .resources import cache_root, cached_snapshot, hf_home, hub_endpoint, paths_too_long
+from .resources import cache_root, cached_snapshot, hf_home, paths_too_long
 from .training_page import rough_duration
 from .widgets import (
     Page,
@@ -126,7 +126,7 @@ class GuidePage(QWidget):
         self.memory = None
         self.stale = True
         self.connection_result = None
-        self.connection_checking = None  # the endpoint being checked
+        self.connection_checking = None  # the requests being made
         # The downloads a running task (chain) is fetching, why one failed, and the stopped ones.
         self.downloading = set()
         self.failures = {}
@@ -383,24 +383,24 @@ class GuidePage(QWidget):
         self.refresh_connection()
 
     def check_connection(self):
-        endpoint = hub_endpoint(self.host.store.settings)
+        urls = check_urls(self.host.store.settings)
         # A check of the same source is already on its way; one of a source no longer chosen
         # is overtaken, and its answer is dropped when it arrives.
-        if self.connection_checking == endpoint:
+        if self.connection_checking == urls:
             return
-        self.connection_checking = endpoint
+        self.connection_checking = urls
         self.connection_result = None
         self.check_button.setEnabled(False)
         self.refresh_connection()
         self.host.run_io(
-            lambda: check_hub(endpoint),
-            lambda result: self.show_connection(result, endpoint),
+            lambda: check_hub(urls),
+            lambda result: self.show_connection(result, urls),
             None,
             blocking=False,
         )
 
-    def show_connection(self, result, endpoint):
-        if endpoint != self.connection_checking:
+    def show_connection(self, result, urls):
+        if urls != self.connection_checking:
             return
         self.connection_checking = None
         self.check_button.setEnabled(True)

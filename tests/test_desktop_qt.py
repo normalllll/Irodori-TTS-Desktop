@@ -1007,8 +1007,33 @@ class ReviewFixTests(unittest.TestCase):
             QThreadPool.globalInstance().waitForDone(5000)
             self.app.processEvents()
         self.assertEqual(window.store.settings["download_source"], "hf_mirror")
-        check.assert_called_with("https://hf-mirror.com")
+        self.assertTrue(check.call_args.args[0][0].startswith("https://hf-mirror.com/api/"))
         self.assertIn("hf-mirror.com", window.guide.network.detail.text())
+
+    def test_a_custom_source_asks_for_its_address_and_goes_back_without_one(self):
+        window = self.open_window(self.directory)
+        page = window.settings_page
+        source = page.download_source
+        with patch("irodori_tts.desktop.settings_page.prompt_text", return_value=("", False)):
+            source.setCurrentIndex(source.findData("custom"))
+        self.assertEqual(source.currentData(), "huggingface")
+        self.assertEqual(window.store.settings["download_source"], "huggingface")
+        answers = iter([("hub.lan", True), ("http://hub.lan:8080/", True)])
+        with (
+            patch(
+                "irodori_tts.desktop.settings_page.prompt_text",
+                side_effect=lambda *a, **k: next(answers),
+            ),
+            patch("irodori_tts.desktop.settings_page.toast") as toast,
+        ):
+            source.setCurrentIndex(source.findData("custom"))
+            QThreadPool.globalInstance().waitForDone(5000)
+            self.app.processEvents()
+        toast.assert_called_once()
+        self.assertEqual(window.store.settings["download_source"], "custom")
+        self.assertEqual(window.store.settings["download_endpoint"], "http://hub.lan:8080")
+        self.assertFalse(page.custom_address.isHidden())
+        self.assertEqual(page.custom_address.toolTip(), "http://hub.lan:8080")
 
     def test_graphics_memory_is_judged_by_the_card_size(self):
         from irodori_tts.desktop import model_files

@@ -42,36 +42,56 @@ def hub_status(client) -> str | None:
     return attributes.get("aggregate_state")
 
 
-def check_hub(endpoint: str) -> dict:
-    """{"host", "reachable", "latency_ms", "reason", "status"}: one metadata request for the
-    default base model at the endpoint, and Hugging Face's official status when that page
-    answers. Never raises: the page waits for this answer, and a failure without one left it
-    checking for good."""
-    host = urlsplit(endpoint).hostname or endpoint
+def check_urls(settings) -> tuple[str, ...]:
+    """The metadata requests a download from the chosen source makes first: the Hugging Face
+    API's, and ModelScope's when ModelScope sends the files."""
+    from .resources import MODELSCOPE, hub_endpoint, hub_source
+
+    repo = default_catalog_base().repo
+    urls = [f"{hub_endpoint(settings)}/api/models/{repo}"]
+    if hub_source(settings) == "modelscope":
+        urls.append(f"{MODELSCOPE}/api/v1/models/{repo}")
+    return tuple(urls)
+
+
+def check_hub(urls: tuple[str, ...]) -> dict:
+    """{"host", "reachable", "latency_ms", "reason", "status"}: the requests in turn, answered
+    for the first host that fails, else for the last one, with Hugging Face's official status
+    when that page answers. Never raises: the page waits for this answer, and a failure without
+    one left it checking for good."""
+    result = {}
+    for url in urls:
+        host = urlsplit(url).hostname or url
+        try:
+            result = {"host": host, **_check_url(url)}
+        except Exception as exc:
+            result = {"host": host, "reachable": False, "latency_ms": None, "reason": reason(exc)}
+        if not result["reachable"]:
+            break
     try:
-        result = _check_hub(endpoint)
-    except Exception as exc:
-        result = {"reachable": False, "latency_ms": None, "reason": reason(exc), "status": None}
-    return {"host": host, **result}
+        import httpx
+
+        with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
+            result["status"] = hub_status(client)
+    except Exception:
+        result["status"] = None
+    return result
 
 
-def _check_hub(endpoint: str) -> dict:
+def _check_url(url: str) -> dict:
     import httpx
 
     with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
         start = time.monotonic()
         try:
-            response = client.get(f"{endpoint}/api/models/{default_catalog_base().repo}")
+            response = client.get(url)
             latency = round((time.monotonic() - start) * 1000)
             if response.status_code != 200:
-                result = {
+                return {
                     "reachable": False,
                     "latency_ms": latency,
                     "reason": t("connection.http_status", code=response.status_code),
                 }
-            else:
-                result = {"reachable": True, "latency_ms": latency, "reason": None}
+            return {"reachable": True, "latency_ms": latency, "reason": None}
         except Exception as exc:
-            result = {"reachable": False, "latency_ms": None, "reason": reason(exc)}
-        result["status"] = hub_status(client)
-    return result
+            return {"reachable": False, "latency_ms": None, "reason": reason(exc)}

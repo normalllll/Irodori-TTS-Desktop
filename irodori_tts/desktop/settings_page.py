@@ -23,6 +23,7 @@ from .exports import cuda_of, export_diagnostics, storage_entries
 from .i18n import add_item, bind, clear_text, set_text
 from .resources import (
     CODEC_REVISION,
+    custom_endpoint,
     hf_home,
     hub_source,
     remove_snapshot,
@@ -48,12 +49,14 @@ from .widgets import (
     icon_button,
     label,
     open_file,
+    prompt_text,
     row,
     save_file,
     show_log,
     show_menu,
     swatch,
     switch,
+    toast,
 )
 
 
@@ -197,13 +200,27 @@ class SettingsPage(Page):
         for text, key in (
             (t("settings_page.source_huggingface"), "huggingface"),
             (t("settings_page.source_hf_mirror"), "hf_mirror"),
+            (t("settings_page.source_modelscope"), "modelscope"),
+            (t("settings_page.source_custom"), "custom"),
         ):
             add_item(self.download_source, text, userData=key)
         self.download_source.setCurrentIndex(
             max(0, self.download_source.findData(hub_source(settings)))
         )
         bind(self.download_source, t("settings_page.download_source_hint"), "setToolTip")
-        lines.append((t("settings_page.download_source"), self.download_source, False))
+        self.custom_address = elided_label()
+        self.custom_address.setObjectName("settings.download_endpoint")
+        self.edit_address_button = icon_button(
+            FluentIcon.EDIT, t("settings_page.change_address"), self.change_address
+        )
+        self.show_custom_address()
+        lines.append(
+            (
+                t("settings_page.download_source"),
+                row((self.download_source, 1), (self.custom_address, 1), self.edit_address_button),
+                False,
+            )
+        )
         # The pinned revision is for support, not for reading: show its short form.
         value = elided_label(CODEC_REVISION[:12], emphasis=True)
         value.setToolTip(CODEC_REVISION)
@@ -387,8 +404,59 @@ class SettingsPage(Page):
 
     def save_download_source(self):
         """The next download, update check and connection check use the new source; a
-        download already running keeps the one it started with."""
-        self.host.store.settings["download_source"] = self.download_source.currentData()
+        download already running keeps the one it started with. A custom source asks for its
+        address first, and without one the choice goes back."""
+        settings = self.host.store.settings
+        source = self.download_source.currentData()
+        if source == "custom" and custom_endpoint(settings.get("download_endpoint")) is None:
+            endpoint = self.ask_address(settings.get("download_endpoint") or "https://")
+            if endpoint is None:
+                self.download_source.blockSignals(True)
+                self.download_source.setCurrentIndex(
+                    max(0, self.download_source.findData(hub_source(settings)))
+                )
+                self.download_source.blockSignals(False)
+                return
+            settings["download_endpoint"] = endpoint
+        settings["download_source"] = source
+        self.source_changed()
+
+    def ask_address(self, value):
+        """A custom source's address from the user, or None when they cancel. An address that
+        is not http(s) is asked for again."""
+        while True:
+            text, accepted = prompt_text(
+                self,
+                t("settings_page.custom_source_title"),
+                t("settings_page.custom_source_caption"),
+                value,
+            )
+            if not accepted:
+                return None
+            endpoint = custom_endpoint(text)
+            if endpoint is not None:
+                return endpoint
+            toast(self.download_source, t("settings_page.custom_source_invalid"))
+            value = text
+
+    def change_address(self):
+        settings = self.host.store.settings
+        endpoint = self.ask_address(settings.get("download_endpoint") or "https://")
+        if endpoint is None or endpoint == settings.get("download_endpoint"):
+            return
+        settings["download_endpoint"] = endpoint
+        self.source_changed()
+
+    def show_custom_address(self):
+        custom = self.download_source.currentData() == "custom"
+        endpoint = self.host.store.settings.get("download_endpoint") or ""
+        self.custom_address.setText(endpoint if custom else "")
+        self.custom_address.setToolTip(endpoint if custom else "")
+        self.custom_address.setVisible(custom)
+        self.edit_address_button.setVisible(custom)
+
+    def source_changed(self):
+        self.show_custom_address()
         self.host.store.save()
         self.latest = {}
         self.latest_checked = False

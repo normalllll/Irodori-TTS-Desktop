@@ -278,8 +278,10 @@ def default_settings() -> dict:
         "reduce_motion": False,
         # Generated speech carries an inaudible SilentCipher mark only when this is on.
         "watermark": False,
-        # Where models download from: a key of resources.HUB_SOURCES.
+        # Where models download from: one of resources.HUB_SOURCES, and the address of the
+        # custom one.
         "download_source": "huggingface",
+        "download_endpoint": "",
         # The local HTTP API (off unless switched on) and the port it listens on.
         "api_enabled": False,
         "api_port": 7863,

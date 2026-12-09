@@ -612,10 +612,10 @@ def latest_revision(repo: str, settings=None) -> str:
     names its download source in settings; a worker already has it in its environment."""
     from huggingface_hub import HfApi
 
-    from .resources import hub_endpoint, hub_token
+    from .resources import download_endpoint, hub_endpoint, hub_token
 
     if settings is None:
-        api = HfApi()
+        api = HfApi(endpoint=download_endpoint())
     else:
         api = HfApi(endpoint=hub_endpoint(settings), token=hub_token(settings))
     return api.model_info(repo).sha

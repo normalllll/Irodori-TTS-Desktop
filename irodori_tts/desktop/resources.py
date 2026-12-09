@@ -38,7 +38,8 @@ def resumable_blob(repo, filename, revision, *, cancel=None, progress=None) -> N
     continues where it ended. huggingface_hub deletes a partial download on any failure, which
     would restart gigabytes from zero; the finished blob is where hf_hub_download looks first, and
     it then only links it into the snapshot. progress(n) receives bytes, including those a
-    previous attempt already has."""
+    previous attempt already has. With ModelScope chosen, the bytes come from ModelScope when it
+    holds the same file."""
     from huggingface_hub import constants, get_hf_file_metadata, hf_hub_url, try_to_load_from_cache
     from huggingface_hub.file_download import repo_folder_name
     from huggingface_hub.utils import build_hf_headers, get_session
@@ -47,7 +48,7 @@ def resumable_blob(repo, filename, revision, *, cancel=None, progress=None) -> N
     cached = try_to_load_from_cache(repo, filename, revision=revision, cache_dir=hf_home() / "hub")
     if isinstance(cached, str) and Path(cached).is_file():
         return
-    url = hf_hub_url(repo, filename, revision=revision)
+    url = hf_hub_url(repo, filename, revision=revision, endpoint=download_endpoint())
     metadata = get_hf_file_metadata(url)
     size, etag = metadata.size, metadata.etag
     if not size or size < LARGE_FILE or not etag:
@@ -65,12 +66,14 @@ def resumable_blob(repo, filename, revision, *, cancel=None, progress=None) -> N
     if progress and done:
         progress(done)
     if done < size:
-        headers = build_hf_headers()
+        # The bytes are checked against the SHA-256 below, whichever server sent them.
+        mirror = modelscope_url(repo, filename, etag)
+        headers = {} if mirror else build_hf_headers()
         if done:
             headers["Range"] = f"bytes={done}-"
         with get_session().stream(
             "GET",
-            url,
+            mirror or url,
             headers=headers,
             follow_redirects=True,
             timeout=constants.HF_HUB_DOWNLOAD_TIMEOUT,
@@ -194,6 +197,7 @@ def resolve_resources(
                             force_download=repair,
                             tqdm_class=DownloadProgress,
                             cache_dir=hf_home() / "hub",
+                            endpoint=download_endpoint() if download else None,
                         )
                     )
                 except LocalEntryNotFoundError as exc:
@@ -361,23 +365,51 @@ def configure_environment(repo: Path) -> None:
     os.environ["PYTHONIOENCODING"] = "utf-8"
 
 
-# Where models download from. Every source serves the Hugging Face API at its own address,
-# with the same repositories and revisions, so the cache and the pinned revisions are shared.
-HUB_SOURCES = {"huggingface": "https://huggingface.co", "hf_mirror": "https://hf-mirror.com"}
+# Where models download from. Every download is described by the Hugging Face API (repository,
+# commit, files) at the source's endpoint, so the cache and the pinned revisions are the same
+# whichever source filled them. ModelScope has commits of its own and no Hugging Face API: with
+# it, hf-mirror.com describes the files and ModelScope sends the large ones it holds unchanged.
+HUGGING_FACE = "https://huggingface.co"
+HF_MIRROR = "https://hf-mirror.com"
+MODELSCOPE = "https://modelscope.cn"
+HUB_SOURCES = ("huggingface", "hf_mirror", "modelscope", "custom")
 DEFAULT_HUB_SOURCE = "huggingface"
+# Repositories ModelScope keeps under another name; the others have the Hugging Face name.
+MODELSCOPE_REPOS = {"openai/whisper-large-v3": "AI-ModelScope/whisper-large-v3"}
+
+
+def custom_endpoint(value) -> str | None:
+    """A typed address as an endpoint (scheme, host and path, no trailing slash), or None
+    when it is not an http(s) address."""
+    from urllib.parse import urlsplit
+
+    try:
+        parts = urlsplit(str(value or "").strip())
+    except ValueError:
+        return None
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return None
+    return f"{parts.scheme}://{parts.netloc}{parts.path}".rstrip("/")
 
 
 def hub_source(settings) -> str:
+    """The chosen source; a custom source without a usable address counts as the default."""
     source = settings.get("download_source")
+    if source == "custom" and custom_endpoint(settings.get("download_endpoint")) is None:
+        return DEFAULT_HUB_SOURCE
     return source if source in HUB_SOURCES else DEFAULT_HUB_SOURCE
 
 
 def hub_endpoint(settings) -> str:
-    return HUB_SOURCES[hub_source(settings)]
+    """The Hugging Face API that describes downloads for the chosen source."""
+    source = hub_source(settings)
+    if source == "custom":
+        return custom_endpoint(settings.get("download_endpoint"))
+    return {"huggingface": HUGGING_FACE, "hf_mirror": HF_MIRROR, "modelscope": HF_MIRROR}[source]
 
 
 def hub_token(settings):
-    """A Hugging Face login goes to Hugging Face only: a mirror gets anonymous requests."""
+    """A Hugging Face login goes to Hugging Face only: other sources get anonymous requests."""
     return None if hub_source(settings) == "huggingface" else False
 
 
@@ -387,7 +419,66 @@ def hub_environment(settings) -> dict[str, str]:
     so the source a running task uses never changes under it."""
     environment = {"HF_ENDPOINT": hub_endpoint(settings)}
     environment["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "" if hub_token(settings) is None else "1"
+    environment["IRODORI_MODELSCOPE"] = "1" if hub_source(settings) == "modelscope" else ""
     return environment
+
+
+_download_endpoint = None
+
+
+def download_endpoint() -> str:
+    """The endpoint this process downloads from: HF_ENDPOINT, or the host it redirects to.
+    hf-mirror.com sends visitors from some networks (an overseas proxy, for one) on to
+    huggingface.co, and huggingface_hub refuses a redirect to another host, so every download
+    would fail. Asked once per process, at the first download, so work without a download
+    never waits on the network."""
+    global _download_endpoint
+    if _download_endpoint is None:
+        from urllib.parse import urlsplit
+
+        import httpx
+
+        endpoint = (os.environ.get("HF_ENDPOINT") or HUGGING_FACE).rstrip("/")
+        if endpoint != HUGGING_FACE:
+            try:
+                response = httpx.get(f"{endpoint}/api/models/{CODEC_REPO}", timeout=10)
+                target = urlsplit(response.headers.get("location") or "")
+                if response.is_redirect and target.scheme in ("http", "https") and target.netloc:
+                    if target.netloc != urlsplit(endpoint).netloc:
+                        endpoint = f"{target.scheme}://{target.netloc}"
+            except Exception:
+                pass
+        _download_endpoint = endpoint
+    return _download_endpoint
+
+
+def modelscope_url(repo: str, filename: str, sha256: str) -> str | None:
+    """Where ModelScope sends this file, when the copy it holds has the expected SHA-256; None
+    when it is off, lacks the file, holds another version or cannot be asked. The file then
+    comes from the Hugging Face endpoint."""
+    if os.environ.get("IRODORI_MODELSCOPE") != "1" or not re.fullmatch(r"[0-9a-f]{64}", sha256):
+        return None
+    from urllib.parse import quote
+
+    import httpx
+
+    name = MODELSCOPE_REPOS.get(repo, repo)
+    try:
+        response = httpx.get(
+            f"{MODELSCOPE}/api/v1/models/{name}/repo/files",
+            params={"Revision": "master", "Recursive": "true"},
+            timeout=15,
+            follow_redirects=True,
+        )
+        files = response.json()["Data"]["Files"]
+    except Exception:
+        return None
+    for entry in files:
+        if entry.get("Path") == filename and entry.get("Sha256") == sha256:
+            # The commit that last wrote the file, so a newer upload cannot replace it midway.
+            revision = entry.get("Revision") or "master"
+            return f"{MODELSCOPE}/models/{name}/resolve/{revision}/{quote(filename)}"
+    return None
 
 
 def hide_child_consoles() -> None:
@@ -502,6 +593,7 @@ def fetch_snapshot(spec: ModelSpec, *, download=True, cancel=None, progress=None
                     revision=spec.revision,
                     local_files_only=not download,
                     tqdm_class=Meter,
+                    endpoint=download_endpoint() if download else None,
                 )
             )
         except LocalEntryNotFoundError as exc:

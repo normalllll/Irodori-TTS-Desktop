@@ -79,9 +79,12 @@ offers an update when a newer one is published. With two or more bases installed
 lets the default voice choose its base; a new training run chooses the base it trains on and
 keeps it.
 
-**Settings → Download source** chooses where models and updates download from: Hugging Face,
-or the hf-mirror.com mirror, which serves the same files and versions. The mirror gets no
-Hugging Face login. **Getting started** checks the connection to the chosen source.
+**Settings → Download source** chooses where models and updates download from: Hugging Face;
+the hf-mirror.com mirror, which serves the same files and versions; ModelScope; or a custom
+address that serves the Hugging Face API. ModelScope keeps commits of its own, so with it
+hf-mirror.com still lists the files and versions, and ModelScope sends each large file whose
+SHA-256 matches; the other files come from hf-mirror.com. Only Hugging Face gets a Hugging Face
+login. **Getting started** checks the connection to the chosen source.
 
 **Settings → Generation model** chooses a variant for generating, for the bases whose variant
 is downloaded in **Getting started**; the others use the model they have:

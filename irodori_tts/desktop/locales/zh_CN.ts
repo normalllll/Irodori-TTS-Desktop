@@ -3403,7 +3403,7 @@ Codec：Semantic DACVAE Japanese 32dim
     </message>
     <message>
       <source>settings_page.download_source_hint</source>
-      <translation>模型和更新从哪里下载。hf-mirror.com 提供与 Hugging Face 相同的文件和版本，不会收到你的 Hugging Face 登录信息。已经开始的下载继续使用原来的源。</translation>
+      <translation>模型和更新从哪里下载。hf-mirror.com 提供与 Hugging Face 相同的文件和版本。选择魔搭时，由 hf-mirror.com 列出文件，魔搭上有相同副本的大文件从魔搭下载。自定义下载源需要是提供 Hugging Face API 的地址。只有 Hugging Face 会收到你的 Hugging Face 登录信息。已经开始的下载继续使用原来的源。</translation>
     </message>
     <message>
       <source>settings_page.source_huggingface</source>
@@ -3412,6 +3412,30 @@ Codec：Semantic DACVAE Japanese 32dim
     <message>
       <source>settings_page.source_hf_mirror</source>
       <translation>hf-mirror.com 镜像</translation>
+    </message>
+    <message>
+      <source>settings_page.source_modelscope</source>
+      <translation>魔搭 ModelScope（大文件）</translation>
+    </message>
+    <message>
+      <source>settings_page.source_custom</source>
+      <translation>自定义地址</translation>
+    </message>
+    <message>
+      <source>settings_page.change_address</source>
+      <translation>更改地址</translation>
+    </message>
+    <message>
+      <source>settings_page.custom_source_title</source>
+      <translation>自定义下载源</translation>
+    </message>
+    <message>
+      <source>settings_page.custom_source_caption</source>
+      <translation>提供 Hugging Face API 的服务器地址，例如局域网里的镜像。</translation>
+    </message>
+    <message>
+      <source>settings_page.custom_source_invalid</source>
+      <translation>请输入以 http:// 或 https:// 开头的地址。</translation>
     </message>
     <message>
       <source>settings_page.watermark</source>

@@ -3414,7 +3414,7 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
     </message>
     <message>
       <source>settings_page.download_source_hint</source>
-      <translation>Where models and updates download from. hf-mirror.com serves the same files and versions as Hugging Face and gets no Hugging Face login. A download already running keeps its source.</translation>
+      <translation>Where models and updates download from. hf-mirror.com serves the same files and versions as Hugging Face. With ModelScope, hf-mirror.com lists the files and ModelScope sends the large ones it holds unchanged. A custom source is an address that serves the Hugging Face API. Only Hugging Face gets your Hugging Face login. A download already running keeps its source.</translation>
     </message>
     <message>
       <source>settings_page.source_huggingface</source>
@@ -3423,6 +3423,30 @@ First-run budget; compare generated samples to choose a checkpoint.</translation
     <message>
       <source>settings_page.source_hf_mirror</source>
       <translation>hf-mirror.com (mirror)</translation>
+    </message>
+    <message>
+      <source>settings_page.source_modelscope</source>
+      <translation>ModelScope (large files)</translation>
+    </message>
+    <message>
+      <source>settings_page.source_custom</source>
+      <translation>Custom address</translation>
+    </message>
+    <message>
+      <source>settings_page.change_address</source>
+      <translation>Change address</translation>
+    </message>
+    <message>
+      <source>settings_page.custom_source_title</source>
+      <translation>Custom download source</translation>
+    </message>
+    <message>
+      <source>settings_page.custom_source_caption</source>
+      <translation>The address of a server that serves the Hugging Face API, for example a mirror on your network.</translation>
+    </message>
+    <message>
+      <source>settings_page.custom_source_invalid</source>
+      <translation>Enter an address that starts with http:// or https://.</translation>
     </message>
     <message>
       <source>settings_page.watermark</source>
