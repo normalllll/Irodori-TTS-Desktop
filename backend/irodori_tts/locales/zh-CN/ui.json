@@ -1,0 +1,14 @@
+{
+  "audio_failed": "无法播放音频",
+  "cancel": "取消",
+  "confirm": "确定",
+  "error_backend_unavailable": "后台服务未运行",
+  "error_http": "请求失败（HTTP {status}）",
+  "error_network": "无法连接后台服务",
+  "error_unknown": "出错了",
+  "more": "更多",
+  "pause": "暂停",
+  "play": "播放",
+  "reset": "恢复默认",
+  "reset_name": "将{name}恢复默认"
+}

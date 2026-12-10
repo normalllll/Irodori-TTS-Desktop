@@ -81,6 +81,19 @@ describe('task bar', () => {
     expect(await screen.findAllByText('LoRA training failed')).not.toHaveLength(0)
     expect(screen.getAllByText('out of memory')).not.toHaveLength(0)
   })
+
+  it('translates the message of a failed task', async () => {
+    await renderAt('/generate')
+    act(() => {
+      useTaskStore.getState().apply({
+        task_id: 'c',
+        kind: 'train',
+        event: 'error',
+        message: { key: 'api.unknown_voice', params: { voice: 'yui' } },
+      })
+    })
+    expect(await screen.findAllByText('No such voice: yui')).not.toHaveLength(0)
+  })
 })
 
 describe('backend banner', () => {

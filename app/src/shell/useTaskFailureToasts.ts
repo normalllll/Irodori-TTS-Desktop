@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { translateMessage } from '@/api/messages'
 import { showError } from '@/components/ui/toasts'
 import { useTaskStore } from '@/stores/tasks'
 import { taskKindKey } from './taskKind'
@@ -15,7 +16,7 @@ export function useTaskFailureToasts(): void {
       dismissFailure(failure.id)
       showError(
         t('app_shell.toast_task_failed', { task: t(taskKindKey(failure.kind)) }),
-        failure.message,
+        translateMessage(t, failure.message),
         { persist: true },
       )
     }

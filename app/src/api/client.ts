@@ -27,7 +27,7 @@ export interface RequestOptions {
 }
 
 export function createApiClient(getEndpoint: () => BackendEndpoint | null) {
-  async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  async function send(path: string, options: RequestOptions): Promise<Response> {
     const endpoint = getEndpoint()
     if (!endpoint) throw new BackendUnavailableError()
 
@@ -40,14 +40,31 @@ export function createApiClient(getEndpoint: () => BackendEndpoint | null) {
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: options.signal,
     })
+    if (!response.ok) {
+      const text = await response.text()
+      throw new ApiError(response.status, text ? parseBody(text) : undefined)
+    }
+    return response
+  }
+
+  async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const response = await send(path, options)
     const text = await response.text()
-    const body = text ? parseBody(text) : undefined
-    if (!response.ok) throw new ApiError(response.status, body)
-    return body as T
+    return (text ? parseBody(text) : undefined) as T
   }
 
   return {
     request,
+    get: <T>(path: string, signal?: AbortSignal) => request<T>(path, { signal }),
+    post: <T>(path: string, body?: unknown, signal?: AbortSignal) =>
+      request<T>(path, { method: 'POST', body, signal }),
+    put: <T>(path: string, body?: unknown, signal?: AbortSignal) =>
+      request<T>(path, { method: 'PUT', body, signal }),
+    patch: <T>(path: string, body?: unknown, signal?: AbortSignal) =>
+      request<T>(path, { method: 'PATCH', body, signal }),
+    del: <T>(path: string, signal?: AbortSignal) => request<T>(path, { method: 'DELETE', signal }),
+    /** A response that is a file, such as audio. */
+    blob: async (path: string, signal?: AbortSignal) => (await send(path, { signal })).blob(),
     status: (signal?: AbortSignal) => request<BackendStatus>('/v1/status', { signal }),
     cancelTask: (taskId: string) =>
       request<void>(`/v1/tasks/${encodeURIComponent(taskId)}/cancel`, { method: 'POST' }),

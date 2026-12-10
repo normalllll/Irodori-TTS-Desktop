@@ -41,11 +41,43 @@ describe('task store', () => {
     expect(useTaskStore.getState().tasks).toEqual({})
   })
 
-  it('keeps the message of a failed task', () => {
+  it('shows a task as queued until its work starts', () => {
+    apply('queued', { status: 'preparing', message: { key: 'tasks.preparing', params: {} } })
+    expect(task()?.status).toBe('queued')
+
+    apply('stage', { message: 'loading' })
+    expect(task()?.status).toBe('running')
+  })
+
+  it('is stopping once the server says so', () => {
+    apply('progress', { step: 10, total: 40 })
+    apply('stopping', { status: 'stop_requested' })
+    apply('progress', { step: 11, total: 40 })
+    expect(task()).toMatchObject({ status: 'stopping', step: 11 })
+  })
+
+  it('keeps the latest loss', () => {
+    apply('running', { step: 0, total: 40 })
+    expect(task()?.loss).toBeUndefined()
+    apply('progress', { step: 10, total: 40, loss: 0.42 })
+    apply('saving', { step: 10 })
+    expect(task()?.loss).toBe(0.42)
+  })
+
+  it('keeps the message of a failed task as it was sent', () => {
     apply('progress', { step: 1, total: 2 })
     apply('error', { message: 'boom' })
     expect(task()).toBeUndefined()
-    expect(useTaskStore.getState().failures).toEqual([{ id: 'a', kind: 'train', message: 'boom' }])
+
+    const message = { key: 'api.unknown_voice', params: { voice: 'yui' } }
+    useTaskStore.getState().apply({ task_id: 'b', kind: 'train', event: 'error', message })
+    useTaskStore.getState().apply({ task_id: 'c', kind: 'train', event: 'error', message: 5 })
+
+    expect(useTaskStore.getState().failures).toEqual([
+      { id: 'a', kind: 'train', message: 'boom' },
+      { id: 'b', kind: 'train', message },
+      { id: 'c', kind: 'train', message: '' },
+    ])
   })
 })
 

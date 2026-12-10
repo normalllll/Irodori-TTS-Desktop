@@ -1,0 +1,14 @@
+{
+  "audio_failed": "Could not play the audio",
+  "cancel": "Cancel",
+  "confirm": "OK",
+  "error_backend_unavailable": "The background service is not running",
+  "error_http": "The request failed (HTTP {status})",
+  "error_network": "Could not reach the background service",
+  "error_unknown": "Something went wrong",
+  "more": "More",
+  "pause": "Pause",
+  "play": "Play",
+  "reset": "Reset to default",
+  "reset_name": "Reset {name} to default"
+}

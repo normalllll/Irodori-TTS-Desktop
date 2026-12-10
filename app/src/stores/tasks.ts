@@ -1,7 +1,8 @@
 import { create } from 'zustand'
+import { isMessage, type Message } from '@/api/messages'
 import type { TaskEvent } from '@/api/types'
 
-export type TaskStatus = 'running' | 'saving' | 'stopping'
+export type TaskStatus = 'queued' | 'running' | 'saving' | 'stopping'
 
 export interface RunningTask {
   id: string
@@ -9,12 +10,14 @@ export interface RunningTask {
   status: TaskStatus
   step: number
   total: number
+  /** Training only, once the first step is done. */
+  loss?: number
 }
 
 export interface TaskFailure {
   id: string
   kind: string
-  message: string
+  message: Message
 }
 
 type Tasks = Record<string, RunningTask>
@@ -41,8 +44,11 @@ export function reduceTaskEvent(tasks: Tasks, event: TaskEvent): Tasks {
   const previous = tasks[event.task_id]
   let status: TaskStatus = previous?.status ?? 'running'
   if (status !== 'stopping') {
-    if (event.event === 'saving') status = 'saving'
-    else if (event.event !== 'stage') status = 'running'
+    if (event.event === 'queued' || event.event === 'stopping' || event.event === 'saving') {
+      status = event.event
+    }
+    // A stage is work under way, but one may be reported in the middle of a save.
+    else if (event.event !== 'stage' || status === 'queued') status = 'running'
   }
 
   return {
@@ -53,6 +59,7 @@ export function reduceTaskEvent(tasks: Tasks, event: TaskEvent): Tasks {
       status,
       step: numberField(event, 'step') ?? previous?.step ?? 0,
       total: numberField(event, 'total') ?? previous?.total ?? 0,
+      loss: numberField(event, 'loss') ?? previous?.loss,
     },
   }
 }
@@ -73,7 +80,7 @@ export const useTaskStore = create<TaskState>()((set) => ({
     set((state) => {
       const tasks = reduceTaskEvent(state.tasks, event)
       if (event.event !== 'error') return { tasks }
-      const message = typeof event.message === 'string' ? event.message : ''
+      const message = isMessage(event.message) ? event.message : ''
       return {
         tasks,
         failures: [...state.failures, { id: event.task_id, kind: event.kind, message }],

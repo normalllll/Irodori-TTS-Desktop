@@ -6,12 +6,16 @@ const VARIANTS = {
   primary: 'bg-accent text-white',
   ghost: 'bg-transparent text-muted hover:text-fg',
   danger: 'bg-surface text-danger-text',
+  /** The confirming button of a destructive action, on a surface. */
+  destructive: 'bg-danger-bg text-danger-strong',
 }
 
 const SIZES = {
-  sm: 'h-7 px-2.5 rounded-control-sm text-xs',
+  xs: 'h-[26px] px-3 rounded-control-sm text-xs',
+  sm: 'h-7 px-3 rounded-[8px] text-xs',
   md: 'h-8 px-3 rounded-control-sm text-[12.5px]',
-  icon: 'size-7 justify-center rounded-control-sm',
+  pill: 'h-[34px] px-3.5 rounded-pill text-[13px]',
+  icon: 'size-[30px] justify-center rounded-control-sm',
 }
 
 export type ButtonProps = Omit<BaseButton.Props, 'className'> & {
