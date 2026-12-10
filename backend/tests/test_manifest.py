@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -15,6 +17,7 @@ import torch
 from irodori_tts.config import SamplingConfig
 from irodori_tts.dataset import LatentTextDataset
 from irodori_tts.desktop import FRAMES_PER_SECOND, MAX_CLIP_SECONDS
+from irodori_tts.desktop.manifest import latent_cache
 from irodori_tts.desktop.materials import (
     MAX_CAPTION_LENGTH,
     MaterialProblems,
@@ -36,10 +39,18 @@ def tone(path, seconds):
 
 
 class Codec:
-    """Stands in for the audio codec: silent latents at its frame rate."""
+    """Stands in for the audio codec: latents at its frame rate, filled with the loudest
+    sample, so that latents of different audio differ."""
+
+    sample_rate = RATE
+
+    def __init__(self):
+        self.encoded = 0
 
     def encode_waveform(self, waveform, *, sample_rate):
-        return torch.zeros(1, round(waveform.shape[1] / sample_rate * FRAMES_PER_SECOND), 32)
+        self.encoded += 1
+        frames = round(waveform.shape[1] / sample_rate * FRAMES_PER_SECOND)
+        return torch.full((1, frames, 32), float(waveform.abs().max()))
 
 
 class ManifestTests(unittest.TestCase):
@@ -62,9 +73,25 @@ class ManifestTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def initialize(self):
-        with patch("irodori_tts.codec.DACVAECodec.load", return_value=Codec()):
-            return initialize({"project": str(self.root)}, TaskChannel(), {"codec": "fixture"})
+    def initialize(self, codec=None):
+        with patch("irodori_tts.codec.DACVAECodec.load", return_value=codec or Codec()):
+            return initialize(
+                {"project": str(self.root), "rebuild": True}, TaskChannel(), {"codec": "fixture"}
+            )
+
+    def latents(self):
+        """Published latents by file name, read back."""
+        rows = [
+            json.loads(line)
+            for line in (self.root / "initialized/manifest.jsonl").read_text("utf-8").splitlines()
+        ]
+        names = {item["id"]: name for name, item in self.items().items()}
+        return {
+            names[Path(row["latent_path"]).stem]: torch.load(
+                self.root / "initialized" / row["latent_path"], weights_only=True
+            )
+            for row in rows
+        }
 
     def items(self):
         return {item["file_name"]: item for item in load_project(self.root)["materials"]}
@@ -93,6 +120,91 @@ class ManifestTests(unittest.TestCase):
         dataset = LatentTextDataset(manifest, latent_dim=32, sampling=SamplingConfig())
         for index in range(len(rows)):
             dataset[index]
+
+    def test_a_rebuild_encodes_only_audio_it_has_not_encoded_before(self):
+        codec = Codec()
+        self.initialize(codec)
+        self.assertEqual(codec.encoded, 2)
+        first = self.latents()
+        items = self.items()
+        cache = latent_cache(self.root)
+        self.assertEqual(
+            sorted(path.stem for path in cache.iterdir()),
+            sorted(item["sha256"] for item in items.values()),
+        )
+        # A text edit changes the manifest only: nothing is encoded, the codec is not loaded.
+        edit_material(
+            self.root, items["b.wav"]["id"], text="いいえ。", style_captions=[], included=True
+        )
+        with patch("irodori_tts.codec.DACVAECodec.load") as load:
+            initialize(
+                {"project": str(self.root), "rebuild": True}, TaskChannel(), {"codec": "fixture"}
+            )
+            load.assert_not_called()
+        rows = (self.root / "initialized/manifest.jsonl").read_text("utf-8")
+        self.assertIn("いいえ。", rows)
+        self.assertEqual(
+            {name: latent.tolist() for name, latent in self.latents().items()},
+            {name: latent.tolist() for name, latent in first.items()},
+        )
+        # New audio for one recording: only it is encoded, and its old latent leaves the cache.
+        replacement = Path(self.temp.name) / "louder.wav"
+        samples = np.arange(RATE) / RATE
+        sf.write(replacement, (0.6 * np.sin(2 * np.pi * 220 * samples)).astype("float32"), RATE)
+        edit_material(
+            self.root,
+            items["b.wav"]["id"],
+            text="いいえ。",
+            style_captions=[],
+            included=True,
+            replacement=replacement,
+        )
+        codec = Codec()
+        self.initialize(codec)
+        self.assertEqual(codec.encoded, 1)
+        latents = self.latents()
+        self.assertAlmostEqual(float(latents["b.wav"].max()), 0.6, places=3)
+        self.assertTrue(torch.equal(latents["a.wav"], first["a.wav"]))
+        self.assertEqual(
+            sorted(path.stem for path in cache.iterdir()),
+            sorted(item["sha256"] for item in self.items().values()),
+        )
+
+    def test_another_codec_revision_encodes_everything_again(self):
+        self.initialize()
+        old = latent_cache(self.root)
+        with patch("irodori_tts.desktop.manifest.CODEC_REVISION", "f" * 40):
+            codec = Codec()
+            self.initialize(codec)
+            self.assertEqual(codec.encoded, 2)
+            self.assertEqual(len(list(latent_cache(self.root).iterdir())), 2)
+        self.assertFalse(old.exists())
+
+    def test_a_damaged_cached_latent_is_encoded_again(self):
+        self.initialize()
+        b = self.items()["b.wav"]
+        (latent_cache(self.root) / f"{b['sha256']}.pt").write_bytes(b"not a tensor")
+        codec = Codec()
+        self.initialize(codec)
+        self.assertEqual(codec.encoded, 1)
+        self.assertEqual(self.latents()["b.wav"].shape, (FRAMES_PER_SECOND, 32))
+
+    def test_a_reader_that_cannot_start_fails_the_task_instead_of_waiting(self):
+        outcome = []
+
+        def run():
+            try:
+                self.initialize()
+            except BaseException as exc:
+                outcome.append(exc)
+
+        with patch.dict(sys.modules, {"torchaudio": None}):
+            worker = threading.Thread(target=run, daemon=True)
+            worker.start()
+            worker.join(30)
+        self.assertFalse(worker.is_alive())
+        self.assertIsInstance(outcome[0], ImportError)
+        self.assertFalse((self.root / "initialized/manifest.jsonl").exists())
 
     def test_every_violation_is_reported_at_once(self):
         long = "あ" * (MAX_CAPTION_LENGTH + 1)
