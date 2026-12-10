@@ -343,7 +343,7 @@ function RunDetail({
             <span className="truncate text-[12.5px] font-bold text-muted" title={run.name}>
               {t('page_models.run_heading', { name: run.name, status: statusText })}
             </span>
-            <span className="text-[40px] leading-none font-extrabold tracking-[-0.02em] tabular-nums">
+            <span className="font-display text-[40px] leading-none font-extrabold tracking-[-0.02em] tabular-nums">
               {step}
               <span className="text-xl font-semibold text-muted">
                 {' '}
@@ -480,7 +480,7 @@ function RunDetail({
             )
           })}
         </div>
-        <div className="flex justify-between text-[11.5px] font-semibold text-muted tabular-nums">
+        <div className="flex justify-between font-display text-[11.5px] font-semibold text-muted tabular-nums">
           {ticks.map((tick, index) => (
             <span key={index}>
               {index === ticks.length - 1 ? t('page_models.steps_value', { step: tick }) : tick}
@@ -548,7 +548,7 @@ function RunDetail({
                 className="flex shrink-0 items-center gap-2 border-b border-dashed border-border py-[5px]"
               >
                 <dt className="min-w-0 flex-1 text-[12.5px] text-muted">{key}</dt>
-                <dd className="m-0 text-[13px] font-bold tabular-nums">{value}</dd>
+                <dd className="m-0 font-display text-[13px] font-bold tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
@@ -724,7 +724,7 @@ function SampleRow({
         })}
         className={primary ? 'bg-pink' : 'bg-fg dark:bg-fill-strong dark:text-fg'}
       />
-      <span className="w-[72px] shrink-0 text-[13.5px] font-extrabold tabular-nums">
+      <span className="min-w-[72px] shrink-0 font-display text-[13.5px] font-extrabold whitespace-nowrap tabular-nums">
         {t('page_models.steps_value', { step: checkpoint.step })}
       </span>
       <span ref={box} className="flex h-[26px] min-w-0 flex-1 items-center overflow-hidden">

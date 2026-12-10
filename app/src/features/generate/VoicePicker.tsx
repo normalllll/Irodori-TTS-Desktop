@@ -12,7 +12,7 @@ function Avatar({ id, name }: { id: string; name: string }) {
     <span
       aria-hidden
       className={cn(
-        'flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold text-white',
+        'flex size-8 shrink-0 items-center justify-center rounded-full font-display text-[13px] font-extrabold text-white',
         avatarColor(id),
       )}
     >

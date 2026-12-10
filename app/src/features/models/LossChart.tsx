@@ -57,6 +57,8 @@ export function LossChart({
     const interval = (max - min) / 2
     const accent = tokenColor('--accent')
     const muted = tokenColor('--muted')
+    // A canvas takes no class: the `font-display` stack is read from its variable.
+    const display = getComputedStyle(document.documentElement).getPropertyValue('--font-display')
     instance.setOption(
       {
         animation: false,
@@ -87,6 +89,7 @@ export function LossChart({
           axisLabel: {
             inside: true,
             color: muted,
+            fontFamily: display,
             fontSize: 11,
             fontWeight: 600,
             verticalAlign: 'bottom',

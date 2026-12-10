@@ -45,7 +45,7 @@ export function Avatar({ id, name, muted }: { id: string; name: string; muted?: 
     <span
       aria-hidden
       className={cn(
-        'flex size-9 shrink-0 items-center justify-center rounded-pill text-sm font-extrabold',
+        'flex size-9 shrink-0 items-center justify-center rounded-pill font-display text-sm font-extrabold',
         muted ? 'bg-border-dashed text-fg' : 'text-white',
       )}
       style={muted ? undefined : { background: avatarColour(id) }}

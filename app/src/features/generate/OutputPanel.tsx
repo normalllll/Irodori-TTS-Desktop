@@ -78,7 +78,10 @@ function Output({ record }: { record: HistoryRecord }) {
         <span
           role={exported ? 'status' : undefined}
           title={note}
-          className="min-w-0 flex-1 truncate text-xs font-medium text-muted"
+          className={cn(
+            'min-w-0 flex-1 truncate text-xs font-medium text-muted',
+            !exported && 'font-display',
+          )}
         >
           {note}
         </span>
