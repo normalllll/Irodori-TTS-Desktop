@@ -1,0 +1,7 @@
+[install]
+# A release has to be a day old before it can be resolved.
+minimumReleaseAge = 86400
+
+[test]
+preload = ["./src/test/setup.ts"]
+root = "./src"
