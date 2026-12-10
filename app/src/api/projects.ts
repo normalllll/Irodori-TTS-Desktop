@@ -1,0 +1,148 @@
+import { queryOptions } from '@tanstack/react-query'
+import { api } from './client'
+import type { Message } from './messages'
+import type { Schema } from './types'
+
+export type ProjectSummary = Schema<'ProjectSummary'>
+export type Material = Schema<'Material'>
+export type MaterialIssue = Schema<'Issue'>
+export type TaskView = Schema<'TaskView'>
+
+/** How the last preprocessing that did not finish ended; the backend keeps it in the project. */
+export interface LastAttempt {
+  status: 'failed' | 'stopped'
+  error?: Message | null
+  /** `check`, `encode` or `write`. */
+  phase?: string | null
+  /** The recording it failed on. */
+  item?: string | null
+  /** Recordings the check refused: ids, or `{id, reason}`. */
+  items?: (string | { id: string; reason?: Message })[]
+  created?: string
+}
+
+/** The training data the recordings were last preprocessed into. */
+export interface Initialization {
+  id?: string
+  status?: string
+  count?: number
+  created?: string
+  error?: Message | null
+}
+
+export type Project = Schema<'Project'> & {
+  initialization?: Initialization | null
+  last_attempt?: LastAttempt | null
+}
+
+const project = (id: string) => `/v1/projects/${encodeURIComponent(id)}`
+const material = (projectId: string, id: string) =>
+  `${project(projectId)}/materials/${encodeURIComponent(id)}`
+
+export const projectKeys = {
+  all: ['projects'] as const,
+  list: () => ['projects', 'list'] as const,
+  detail: (id: string) => ['projects', 'detail', id] as const,
+  issues: (id: string) => ['projects', 'issues', id] as const,
+}
+
+export const projectListQuery = () =>
+  queryOptions({
+    queryKey: projectKeys.list(),
+    queryFn: ({ signal }) => api.get<Schema<'ProjectList'>>('/v1/projects', signal),
+    select: (data) => data.projects,
+  })
+
+export const projectQuery = (id: string) =>
+  queryOptions({
+    queryKey: projectKeys.detail(id),
+    queryFn: ({ signal }) => api.get<Project>(project(id), signal),
+  })
+
+export const materialIssuesQuery = (id: string) =>
+  queryOptions({
+    queryKey: projectKeys.issues(id),
+    queryFn: ({ signal }) => api.get<Schema<'IssueList'>>(`${project(id)}/material-issues`, signal),
+    select: (data) => data.issues,
+  })
+
+/** The route a recording's audio is played from. */
+export const materialAudioPath = (projectId: string, materialId: string) =>
+  `${material(projectId, materialId)}/audio`
+
+export const createProject = (name: string) =>
+  api.post<Project>('/v1/projects', { name } satisfies Schema<'CreateProject'>)
+
+export const renameProject = (id: string, name: string) =>
+  api.patch<Project>(project(id), { name } satisfies Schema<'RenameProject'>)
+
+/** Takes the project off the list; with `files`, its folder is deleted too. */
+export const deleteProject = (id: string, files: boolean) =>
+  api.del<Schema<'Accepted'>>(`${project(id)}?files=${files}`)
+
+export const exportProject = (id: string, destination: string) =>
+  api.post<Schema<'Accepted'>>(`${project(id)}/export`, { destination })
+
+export const importProjectPackage = (archive: string) =>
+  api.post<Project>('/v1/projects/import', { archive } satisfies Schema<'ImportProject'>)
+
+export const openProjectFolder = (folder: string) =>
+  api.post<Schema<'ProjectList'>>('/v1/projects/open', { folder } satisfies Schema<'AddProjects'>)
+
+export const importRecordings = (id: string, folder: string, csv?: string | null) =>
+  api.post<Schema<'ImportResult'>>(`${project(id)}/materials/import`, {
+    folder,
+    csv: csv ?? null,
+  } satisfies Schema<'ImportRecordings'>)
+
+export const editRecording = (projectId: string, id: string, edit: Schema<'EditRecording'>) =>
+  api.patch<Material>(material(projectId, id), edit)
+
+export const removeRecordings = (id: string, ids: string[]) =>
+  api.post<Schema<'Count'>>(`${project(id)}/materials/remove`, { ids })
+
+export const setVoiceCaptions = (id: string, captions: string[]) =>
+  api.put<Schema<'VoiceCaptions'>>(`${project(id)}/voice-captions`, { captions })
+
+/** Transcribes a folder into new recordings, or the given recordings again. */
+export const transcribe = (
+  id: string,
+  request: { folder?: string; materials?: string[]; split?: boolean },
+) =>
+  api.post<Schema<'TaskStarted'>>(`${project(id)}/transcribe`, {
+    folder: request.folder ?? null,
+    materials: request.materials ?? null,
+    split: request.split ?? false,
+  } satisfies Schema<'TranscribeRequest'>)
+
+/** Preprocesses the included recordings; with `train`, the run is created and trained after. */
+export const initializeProject = (id: string, train?: Schema<'TrainAfter'>) =>
+  api.post<Schema<'TaskStarted'>>(`${project(id)}/initialize`, {
+    train: train ?? null,
+  } satisfies Schema<'InitializeRequest'>)
+
+export const transcriptTemplate = () => api.blob('/v1/transcript-template')
+
+export const taskKeys = {
+  list: ['tasks', 'list'] as const,
+  detail: (id: string) => ['tasks', 'detail', id] as const,
+  log: (id: string) => ['tasks', 'log', id] as const,
+}
+
+export const taskListQuery = () =>
+  queryOptions({
+    queryKey: taskKeys.list,
+    queryFn: ({ signal }) => api.get<Schema<'TaskList'>>('/v1/tasks?limit=50', signal),
+    select: (data) => data.tasks,
+  })
+
+export const taskLogQuery = (id: string) =>
+  queryOptions({
+    queryKey: taskKeys.log(id),
+    queryFn: ({ signal }) =>
+      api.get<Schema<'TaskLog'>>(`/v1/tasks/${encodeURIComponent(id)}/log?tail=100000`, signal),
+    select: (data) => data.text,
+  })
+
+export const forceStopTask = (id: string) =>
+  api.post<Schema<'Accepted'>>(`/v1/tasks/${encodeURIComponent(id)}/force-stop`)

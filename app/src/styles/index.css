@@ -4,6 +4,9 @@
 /* A window lower than the right column of the generate page needs with its full spacing. */
 @custom-variant tight (@media (max-height: 899px));
 
+/* The theme is the attribute on the root element, not the system's preference. */
+@custom-variant dark (&:where([data-theme='dark'] *));
+
 /* Utilities resolve to the tokens, so the theme attribute switches every colour. */
 @theme inline {
   --color-*: initial;

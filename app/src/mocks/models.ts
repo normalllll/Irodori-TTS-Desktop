@@ -1,3 +1,1238 @@
-import type { HttpHandler } from 'msw'
+import { http, HttpResponse, type HttpHandler } from 'msw'
+import type { Material, Project, ProjectSummary, TaskView } from '@/api/projects'
+import type { Run, TrainValues } from '@/api/training'
+import type { Voice } from '@/api/models'
+import { emitTaskEvent } from '@/api/taskEvents'
+import type { TaskEvent } from '@/api/types'
+import { useTaskStore } from '@/stores/tasks'
+import { mockWav } from './audio'
+import { mockUrl, refusal } from './http'
 
-export const modelsHandlers: HttpHandler[] = []
+/**
+ * The models page's backend: projects with their recordings, preprocessing, training runs and
+ * imported models. Tasks report through the same event path as the backend's `/events`.
+ */
+
+const LINES = [
+  'えっ、今日って雨降るの？傘持ってきてないよ。',
+  '[shy, breathy]えっと…その、[chuckle]一緒に帰ってもいい？',
+  'ふふっ、やっぱりそう言うと思った。',
+  '明日の待ち合わせ、駅前の本屋さんでいいかな。',
+  'ねえ、聞いてる？さっきからずっと上の空だよ。',
+  'あー、もう！なんでこういう時に限って電車遅れるの！',
+  'うん、大丈夫。ちょっと疲れただけだから。',
+  'このケーキ、半分こしよっか。',
+  '…ありがとう。本当に、嬉しかった。',
+  'じゃあ、また明日ね。おやすみ。',
+  '見て見て、虹出てるよ！',
+  'そういえば、この前貸した本、もう読んだ？',
+  '寒くなってきたね。そろそろコート出さなきゃ。',
+  'ごめん、ちょっと遅れる。先に入ってて。',
+]
+
+const READING = [
+  '大丈夫だよ。ゆっくりでいいから、話してみて。',
+  '春の朝は、まだ少し冷たい風が吹いていました。',
+  '駅の向こうに、小さな公園があります。',
+  'その日、彼女は初めて自分の声を好きになった。',
+  '窓の外では、雨が静かに降り続いている。',
+  '本日はご来場いただき、誠にありがとうございます。',
+]
+
+type MockProject = Project
+
+interface MockTask extends TaskView {
+  log: string[]
+}
+
+const now = () => new Date().toISOString()
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+
+function materials(prefix: string, lines: string[], count: number, start = 0): Material[] {
+  return Array.from({ length: count }, (_, index) => {
+    const number = start + index + 1
+    const text = lines[(start + index) % lines.length] as string
+    return {
+      id: `${prefix}-${number}`,
+      file_name: `${prefix}_${String(number).padStart(4, '0')}.wav`,
+      path: `recordings/${prefix}_${String(number).padStart(4, '0')}.wav`,
+      text,
+      style_captions: [],
+      included: true,
+      duration: Math.round((1.8 + ((number * 37) % 50) / 10) * 10) / 10,
+      error: null,
+      needs_review: false,
+    }
+  })
+}
+
+function train(values: TrainValues = {}): TrainValues {
+  return {
+    max_steps: 4000,
+    learning_rate: 1e-4,
+    batch_size: 1,
+    gradient_accumulation_steps: 1,
+    lora_r: 16,
+    lora_alpha: 32,
+    gradient_checkpointing: true,
+    length_bucket_enabled: false,
+    save_every: 500,
+    valid_every: 0,
+    warmup_steps: 200,
+    seed: 0,
+    precision: 'bf16',
+    ...values,
+  }
+}
+
+function seedProjects(): MockProject[] {
+  const yui = materials('yui', LINES, 86)
+  yui[1]!.style_captions = ['害羞地，小声试探着问', '犹豫着，带点撒娇']
+  for (const index of [2, 5, 8]) yui[index]!.needs_review = true
+
+  const mio = materials('mio', READING, 18)
+
+  const aoi = materials('aoi', LINES, 12)
+  aoi[3]!.error = { key: 'api.text', params: { text: 'The file is not a readable audio file.' } }
+  aoi[7]!.text = ''
+
+  return [
+    {
+      id: 'p-yui',
+      name: 'yui · 日常对话',
+      root: 'C:\\Irodori\\projects\\yui',
+      created: daysAgo(3),
+      revision: 12,
+      voice_captions: ['二十多岁的女性，声音明亮，略带鼻音'],
+      materials: yui,
+      initialization: { id: 'init-yui', status: 'completed', count: 86, created: daysAgo(1) },
+      initialized: true,
+      busy: false,
+    },
+    {
+      id: 'p-sora',
+      name: 'sora_announcer_highquality_2026_final_version',
+      root: 'C:\\Irodori\\projects\\sora_announcer_highquality_2026_final_version',
+      created: daysAgo(30),
+      revision: 4,
+      voice_captions: ['落ち着いた男性アナウンサーの声'],
+      materials: materials('sora', READING, 40),
+      initialization: { id: 'init-sora', status: 'completed', count: 40, created: daysAgo(29) },
+      initialized: true,
+      busy: false,
+    },
+    {
+      id: 'p-haru',
+      name: 'haru · 朗读',
+      root: 'C:\\Irodori\\projects\\haru',
+      created: daysAgo(9),
+      revision: 7,
+      voice_captions: ['柔らかい声の若い女性'],
+      materials: materials('haru', READING, 72),
+      initialization: { id: 'init-haru', status: 'completed', count: 72, created: daysAgo(8) },
+      initialized: true,
+      busy: true,
+    },
+    {
+      id: 'p-mio',
+      name: 'mio · 客服',
+      root: 'C:\\Irodori\\projects\\mio',
+      created: daysAgo(2),
+      revision: 3,
+      voice_captions: ['落ち着いた丁寧な女性の声'],
+      materials: mio,
+      initialization: null,
+      last_attempt: {
+        status: 'failed',
+        error: {
+          key: 'api.text',
+          params: { text: 'mio_0007.wav: Audio file could not be decoded (invalid data found).' },
+        },
+        phase: 'encode',
+        item: 'mio-7',
+        items: [],
+        created: daysAgo(1),
+      },
+      initialized: false,
+      busy: false,
+    },
+    {
+      id: 'p-aoi',
+      name: 'aoi · 游戏台词',
+      root: 'C:\\Irodori\\projects\\aoi',
+      created: daysAgo(1),
+      revision: 2,
+      voice_captions: [],
+      materials: aoi,
+      initialization: null,
+      initialized: false,
+      busy: false,
+    },
+    {
+      id: 'p-new',
+      name: 'kotone',
+      root: 'C:\\Irodori\\projects\\kotone',
+      created: now(),
+      revision: 0,
+      voice_captions: [],
+      materials: [],
+      initialization: null,
+      initialized: false,
+      busy: false,
+    },
+    {
+      id: 'p-natsu',
+      name: 'natsu · 旧版',
+      root: 'C:\\Irodori\\projects\\natsu',
+      created: daysAgo(60),
+      revision: 2,
+      voice_captions: [],
+      materials: materials('natsu', READING, 24),
+      initialization: { id: 'init-natsu', status: 'completed', count: 24, created: daysAgo(59) },
+      initialized: true,
+      busy: false,
+    },
+  ]
+}
+
+interface MockRun extends Run {
+  checkpoints: { step: number; sample: boolean }[]
+  points: [number, number][]
+  config: { train: TrainValues }
+}
+
+function lossAt(step: number, seed = 0) {
+  const base = 0.41 + 0.21 * Math.exp(-step / 900)
+  return base + 0.03 * Math.sin(step * 0.023 + seed) * Math.cos(step * 0.007)
+}
+
+function curve(until: number, every = 20, seed = 0): [number, number][] {
+  const points: [number, number][] = []
+  for (let step = every; step <= until; step += every) points.push([step, lossAt(step, seed)])
+  return points
+}
+
+function seedRuns(): MockRun[] {
+  const run = (
+    project: string,
+    id: string,
+    name: string,
+    status: string,
+    step: number,
+    values: TrainValues,
+    created: string,
+  ): MockRun => {
+    const every = values.save_every ?? 500
+    const checkpoints = Array.from({ length: Math.floor(step / every) }, (_, index) => ({
+      step: (index + 1) * every,
+      sample: true,
+    }))
+    return {
+      id,
+      name,
+      created,
+      status,
+      step,
+      checkpoint: checkpoints.length ? `runs/${id}/checkpoints/step-${step}` : null,
+      run_root: `C:\\Irodori\\projects\\${project}\\runs\\${id}`,
+      project_id: `p-${project}`,
+      max_steps: values.max_steps,
+      training: false,
+      can_extend: status === 'completed',
+      base_id: 'v5-small',
+      base: { name: 'v5 Small' },
+      config: { train: train(values) },
+      checkpoints,
+      points: curve(step, 20, id.length),
+    }
+  }
+  return [
+    run(
+      'sora',
+      'r-sora-1',
+      'sora_announcer_highquality_2026_final_version',
+      'completed',
+      4000,
+      train(),
+      daysAgo(28),
+    ),
+    run('haru', 'r-haru-1', '第 1 次', 'completed', 2000, train({ max_steps: 2000 }), daysAgo(8)),
+    run('haru', 'r-haru-2', '第 2 次', 'stopped', 1500, train({ max_steps: 3000 }), daysAgo(5)),
+    {
+      ...run('haru', 'r-haru-3', '第 3 次', 'running', 2480, train(), daysAgo(0)),
+      training: true,
+    },
+    // Trained before runs recorded their base model, so no installed base can run it.
+    {
+      ...run('natsu', 'r-natsu-1', '初版', 'completed', 1000, train(), daysAgo(58)),
+      can_extend: false,
+      base_id: null,
+      base: undefined,
+      base_problem: { key: 'base_models.base_not_recorded', params: {} },
+    },
+  ]
+}
+
+function seedVoices(): Voice[] {
+  return [
+    {
+      id: 'kaede-narration',
+      source: 'imported',
+      name: 'kaede-narration',
+      created: daysAgo(40),
+      step: 3000,
+      project_name: null,
+      state: 'available',
+      base_id: 'v5-small',
+      base_name: 'v5 Small',
+      preview: 'C:\\Irodori\\voices\\kaede-narration\\preview.wav',
+      parameters: { lora_r: 16, learning_rate: 1e-4, batch_size: 2, precision: 'bf16' },
+      preview_text: 'こんにちは。今日はとてもいい天気ですね。',
+    },
+  ]
+}
+
+let projects = seedProjects()
+let runs = seedRuns()
+let voices = seedVoices()
+const tasks = new Map<string, MockTask>()
+let taskNumber = 0
+
+/** Returns the mock data to its first state; tests call it between cases. */
+export function resetModelsMock(): void {
+  for (const timer of timers) clearInterval(timer)
+  timers.clear()
+  projects = seedProjects()
+  runs = seedRuns()
+  voices = seedVoices()
+  tasks.clear()
+  taskNumber = 0
+  startSeededTraining()
+}
+
+const timers = new Set<ReturnType<typeof setInterval>>()
+
+function emit(event: TaskEvent): void {
+  const task = tasks.get(event.task_id)
+  if (task) {
+    for (const field of ['step', 'total', 'phase', 'item', 'loss'] as const) {
+      if (event[field] !== undefined) (task as Record<string, unknown>)[field] = event[field]
+    }
+    task.progress = task.total ? Math.min(task.step / task.total, 1) : 0
+    task.log.push(`[${new Date().toLocaleTimeString()}] ${event.event} ${JSON.stringify(event)}`)
+  }
+  // In a browser the page receives the event as from `/events`; tests have no store to feed.
+  if (typeof window === 'undefined') return
+  useTaskStore.getState().apply(event)
+  emitTaskEvent(event)
+}
+
+function newTask(kind: string, project: MockProject | undefined, extra: Partial<TaskView> = {}) {
+  taskNumber += 1
+  const task: MockTask = {
+    id: `models-task-${taskNumber}`,
+    kind,
+    status: 'running',
+    created: now(),
+    step: 0,
+    total: 0,
+    progress: 0,
+    message: '',
+    project: project?.root ?? null,
+    run: null,
+    log: [],
+    ...extra,
+  }
+  tasks.set(task.id, task)
+  if (project) project.busy = true
+  queueMicrotask(() => emit({ task_id: task.id, kind, event: 'queued', status: 'queued' }))
+  return task
+}
+
+function finish(task: MockTask, event: TaskEvent, status: string) {
+  task.status = status
+  task.ended = now()
+  const project = projects.find((item) => item.root === task.project)
+  if (project)
+    project.busy = [...tasks.values()].some(
+      (other) => other !== task && other.project === project.root && !other.ended,
+    )
+  emit(event)
+}
+
+/** Runs `steps` one after another on a timer, as a worker reports its stages. */
+function schedule(steps: (() => boolean | void)[], interval = 450) {
+  let index = 0
+  const timer = setInterval(() => {
+    const step = steps[index]
+    if (!step || step() === true) {
+      clearInterval(timer)
+      timers.delete(timer)
+      return
+    }
+    index += 1
+  }, interval)
+  timers.add(timer)
+}
+
+// Training.
+
+function trainingTask(run: MockRun, project: MockProject, resume = false) {
+  const task = newTask('train', project, {
+    run: run.run_root,
+    total: run.max_steps ?? 0,
+    step: run.step,
+  })
+  run.training = true
+  run.status = 'running'
+  const tick = setInterval(() => {
+    if (task.status === 'stop_requested') {
+      clearInterval(tick)
+      timers.delete(tick)
+      emit({ task_id: task.id, kind: 'train', event: 'saving', step: run.step })
+      run.checkpoints.push({ step: run.step, sample: false })
+      run.checkpoint = `runs/${run.id}/checkpoints/step-${run.step}`
+      run.status = 'stopped'
+      run.training = false
+      emit({ task_id: task.id, kind: 'train', event: 'stopped', step: run.step })
+      finish(
+        task,
+        { task_id: task.id, kind: 'train', event: 'result', result: { status: 'stopped' } },
+        'stopped',
+      )
+      return
+    }
+    const total = run.max_steps ?? 4000
+    run.step = Math.min(total, run.step + 20)
+    const loss = lossAt(run.step, run.id.length)
+    run.points.push([run.step, loss])
+    emit({
+      task_id: task.id,
+      kind: 'train',
+      event: 'progress',
+      step: run.step,
+      total,
+      loss,
+      lr: run.config.train.learning_rate,
+      samples_per_second: 2.6,
+    })
+    const every = run.config.train.save_every ?? 500
+    if (run.step % every === 0 || run.step === total) {
+      emit({ task_id: task.id, kind: 'train', event: 'saving', step: run.step })
+      run.checkpoints.push({ step: run.step, sample: true })
+      run.checkpoint = `runs/${run.id}/checkpoints/step-${run.step}`
+      emit({ task_id: task.id, kind: 'train', event: 'saved', step: run.step })
+    }
+    if (run.step >= total) {
+      clearInterval(tick)
+      timers.delete(tick)
+      run.status = 'completed'
+      run.training = false
+      run.can_extend = true
+      finish(
+        task,
+        { task_id: task.id, kind: 'train', event: 'result', result: { status: 'completed' } },
+        'completed',
+      )
+    }
+  }, 700)
+  timers.add(tick)
+  if (!resume)
+    queueMicrotask(() =>
+      emit({
+        task_id: task.id,
+        kind: 'train',
+        event: 'running',
+        step: run.step,
+        total: task.total,
+      }),
+    )
+  return task
+}
+
+function startSeededTraining() {
+  const run = runs.find((item) => item.training)
+  const project = projects.find((item) => item.id === run?.project_id)
+  if (run && project) trainingTask(run, project, true)
+}
+
+startSeededTraining()
+
+// Preprocessing.
+
+function materialIssues(project: MockProject) {
+  const issues: { material_id: string | null; file_name: string | null; reason: unknown }[] = []
+  for (const item of project.materials.filter((m) => m.included)) {
+    if (item.error)
+      issues.push({ material_id: item.id, file_name: item.file_name, reason: item.error })
+    else if (!item.text.trim()) {
+      issues.push({
+        material_id: item.id,
+        file_name: item.file_name,
+        reason: { key: 'api.text', params: { text: 'The transcript is empty.' } },
+      })
+    }
+  }
+  if (!project.voice_captions.length && project.id === 'p-aoi') {
+    issues.push({
+      material_id: null,
+      file_name: null,
+      reason: { key: 'api.text', params: { text: 'Describe the speaker’s voice first.' } },
+    })
+  }
+  return issues
+}
+
+function preprocess(project: MockProject, after?: { name: string; values: TrainValues }) {
+  const included = project.materials.filter((item) => item.included)
+  const task = newTask('initialize', project, { total: included.length })
+  const id = task.id
+  const event = (name: string, fields: Record<string, unknown> = {}) =>
+    emit({ task_id: id, kind: 'initialize', event: name, ...fields })
+  const fail = (phase: string, message: unknown, item?: string | null) => {
+    project.last_attempt = {
+      status: 'failed',
+      error: message as never,
+      phase,
+      item,
+      items: [],
+      created: now(),
+    }
+    finish(
+      task,
+      { task_id: id, kind: 'initialize', event: 'error', message, phase, item },
+      'failed',
+    )
+    return true
+  }
+  const steps: (() => boolean | void)[] = [
+    () => event('stage', { phase: 'check', message: { key: 'worker.checking_recordings' } }),
+    () => {
+      const issues = materialIssues(project)
+      if (issues.length) return fail('check', { key: 'materials.preprocess_blocked', params: {} })
+      event('progress', {
+        phase: 'encode',
+        step: 0,
+        total: included.length,
+        item: included[0]?.file_name,
+      })
+    },
+  ]
+  // A file that passes the check but cannot be decoded stops the encoding at its turn.
+  const broken = included.findIndex((item) => item.id === 'mio-7')
+  for (let index = 1; index <= included.length; index += 4) {
+    steps.push(() => {
+      const step = Math.min(index + 3, included.length)
+      if (broken >= 0 && step > broken) {
+        const item = included[broken]!
+        const reason = `${item.file_name}: Audio file could not be decoded (invalid data found).`
+        return fail('encode', { key: 'api.text', params: { text: reason } }, item.id)
+      }
+      event('progress', {
+        phase: 'encode',
+        step,
+        total: included.length,
+        item: included[step - 1]?.file_name,
+      })
+    })
+  }
+  steps.push(
+    () => event('stage', { phase: 'write', message: { key: 'worker.writing_manifest' } }),
+    () => {
+      project.initialization = {
+        id: `init-${id}`,
+        status: 'completed',
+        count: included.length,
+        created: now(),
+      }
+      project.initialized = true
+      project.last_attempt = null
+      finish(
+        task,
+        { task_id: id, kind: 'initialize', event: 'result', result: { status: 'completed' } },
+        'completed',
+      )
+      if (after) startRun(project, after.name, after.values)
+      return true
+    },
+  )
+  schedule(steps, 350)
+  return task
+}
+
+function startRun(project: MockProject, name: string, values: TrainValues) {
+  const id = `r-${project.id}-${runs.length + 1}`
+  const run: MockRun = {
+    id,
+    name,
+    created: now(),
+    status: 'preparing',
+    step: 0,
+    checkpoint: null,
+    run_root: `${project.root}\\runs\\${id}`,
+    project_id: project.id,
+    max_steps: values.max_steps,
+    training: false,
+    can_extend: false,
+    base_id: 'v5-small',
+    base: { name: 'v5 Small' },
+    config: { train: train(values) },
+    checkpoints: [],
+    points: [],
+  }
+  runs.push(run)
+  return { run, task: trainingTask(run, project) }
+}
+
+// Views.
+
+function taskView(task: MockTask): TaskView {
+  const view: Partial<MockTask> = { ...task }
+  delete view.log
+  return view as TaskView
+}
+
+function summary(project: MockProject): ProjectSummary {
+  const included = project.materials.filter((item) => item.included)
+  return {
+    id: project.id,
+    name: project.name,
+    root: project.root,
+    created: project.created,
+    count: project.materials.length,
+    included: included.length,
+    duration: included.reduce((sum, item) => sum + (item.duration ?? 0), 0),
+    needs_review: project.materials.filter((item) => item.needs_review).length,
+    initialized: project.initialized,
+    busy: project.busy,
+  }
+}
+
+function runView(run: MockRun): Run {
+  const view: Partial<MockRun> = { ...run }
+  delete view.checkpoints
+  delete view.points
+  return view as Run
+}
+
+function trainedVoices(): Voice[] {
+  return runs
+    .filter((run) => run.checkpoint)
+    .map((run) => {
+      const project = projects.find((item) => item.id === run.project_id)
+      return {
+        id: run.id,
+        source: 'trained',
+        name: run.name,
+        created: run.created,
+        step: run.step,
+        project_id: run.project_id,
+        project_name: project?.name ?? null,
+        run_root: run.run_root,
+        state: run.status === 'completed' ? 'completed' : 'intermediate',
+        base_id: run.base_id,
+        base_name: run.base_id ? 'v5 Small' : null,
+        base_problem: run.base_problem,
+      }
+    })
+}
+
+const json = <T>(value: T, init?: ResponseInit) => HttpResponse.json(value as never, init)
+const error = (status: number, key: string, params: Record<string, unknown> = {}) =>
+  HttpResponse.json({ error: { key, params } }, { status })
+const wav = (seconds: number, freq = 440) =>
+  new HttpResponse(mockWav(seconds, freq), { headers: { 'Content-Type': 'audio/wav' } })
+
+function findProject(id: unknown) {
+  return projects.find((item) => item.id === id)
+}
+
+function findRun(projectId: unknown, runId: unknown) {
+  return runs.find((item) => item.project_id === projectId && item.id === runId)
+}
+
+type Resolver = Parameters<typeof http.get>[1]
+
+/** Refuses requests without the token before `resolver` sees them. */
+const guarded =
+  (resolver: Resolver): Resolver =>
+  (info) =>
+    refusal(info.request) ?? resolver(info)
+
+const busy = (project: MockProject) =>
+  project.busy ? error(400, 'asr.wait_for_the_running_task') : undefined
+
+export const modelsHandlers: HttpHandler[] = [
+  http.get(
+    mockUrl('/v1/projects'),
+    guarded(() => json({ projects: projects.map(summary) })),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects'),
+    guarded(async ({ request }) => {
+      const { name } = (await request.json()) as { name: string }
+      if (!name.trim()) return error(400, 'storage.enter_a_project_name')
+      const project: MockProject = {
+        id: `p-${Date.now().toString(36)}`,
+        name: name.trim(),
+        root: `C:\\Irodori\\projects\\${name.trim()}`,
+        created: now(),
+        revision: 0,
+        voice_captions: [],
+        materials: [],
+        initialization: null,
+        initialized: false,
+        busy: false,
+      }
+      projects.push(project)
+      return json(project)
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/open'),
+    guarded(() => json({ projects: projects.map(summary) })),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/import'),
+    guarded(() => {
+      const project: MockProject = {
+        ...seedProjects()[1]!,
+        id: `p-import-${Date.now().toString(36)}`,
+        name: 'imported project',
+      }
+      projects.push(project)
+      return json(project)
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/projects/:id'),
+    guarded(({ params }) => {
+      const project = findProject(params.id)
+      return project ? json(project) : error(404, 'api.unknown_project')
+    }),
+  ),
+
+  http.patch(
+    mockUrl('/v1/projects/:id'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      const { name } = (await request.json()) as { name: string }
+      if (!name.trim()) return error(400, 'storage.enter_a_project_name')
+      project.name = name.trim()
+      return json(project)
+    }),
+  ),
+
+  http.delete(
+    mockUrl('/v1/projects/:id'),
+    guarded(({ params }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      if (project.busy) return error(400, 'asr.wait_for_the_running_task')
+      projects = projects.filter((item) => item !== project)
+      runs = runs.filter((run) => run.project_id !== project.id)
+      return json({ ok: true })
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/export'),
+    guarded(() => json({ ok: true })),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/materials/import'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      const refused = busy(project)
+      if (refused) return refused
+      const { csv } = (await request.json()) as { folder: string; csv?: string | null }
+      const prefix = project.id.replace(/^p-/, '')
+      const added = materials(prefix, LINES, 4, project.materials.length).map((item) => ({
+        ...item,
+        id: `${item.id}-${Date.now().toString(36)}`,
+        needs_review: !csv,
+      }))
+      project.materials.push(...added)
+      project.revision += 1
+      project.initialized = false
+      return json({ ...project, imported: added })
+    }),
+  ),
+
+  http.patch(
+    mockUrl('/v1/projects/:id/materials/:material'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      const item = project?.materials.find((m) => m.id === params.material)
+      if (!project || !item) return error(404, 'api.unknown_material')
+      const refused = busy(project)
+      if (refused) return refused
+      const edit = (await request.json()) as Partial<Material> & { reviewed?: boolean }
+      if (typeof edit.text === 'string') item.text = edit.text
+      if (Array.isArray(edit.style_captions)) item.style_captions = edit.style_captions
+      if (typeof edit.included === 'boolean') item.included = edit.included
+      if (edit.reviewed) item.needs_review = false
+      project.revision += 1
+      project.initialized = false
+      return json(item)
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/materials/remove'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      const { ids } = (await request.json()) as { ids: string[] }
+      const before = project.materials.length
+      project.materials = project.materials.filter((item) => !ids.includes(item.id))
+      project.initialized = false
+      return json({ count: before - project.materials.length })
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/materials/reviewed'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      const { ids } = (await request.json()) as { ids: string[] }
+      for (const item of project.materials) if (ids.includes(item.id)) item.needs_review = false
+      return json({ count: ids.length })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/projects/:id/materials/:material/audio'),
+    guarded(({ params }) => {
+      const item = findProject(params.id)?.materials.find((m) => m.id === params.material)
+      if (!item) return error(404, 'api.unknown_audio')
+      return wav(item.duration ?? 3, 220 + ((item.id.length * 53) % 300))
+    }),
+  ),
+
+  http.put(
+    mockUrl('/v1/projects/:id/voice-captions'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      const { captions } = (await request.json()) as { captions: string[] }
+      project.voice_captions = captions.map((caption) => caption.trim()).filter(Boolean)
+      project.initialized = false
+      return json({ captions: project.voice_captions })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/transcript-template'),
+    guarded(
+      () =>
+        new HttpResponse('file_name,text,style_caption\n', {
+          headers: { 'Content-Type': 'text/csv; charset=utf-8' },
+        }),
+    ),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/transcribe'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      const body = (await request.json()) as { folder?: string | null; materials?: string[] | null }
+      const task = newTask('transcribe', project, { total: 4 })
+      const steps = [1, 2, 3, 4].map((step) => () => {
+        emit({ task_id: task.id, kind: 'transcribe', event: 'progress', step, total: 4 })
+      })
+      steps.push(() => {
+        if (body.folder) {
+          const prefix = project.id.replace(/^p-/, '')
+          const added = materials(prefix, LINES, 3, project.materials.length).map((item) => ({
+            ...item,
+            id: `${item.id}-${Date.now().toString(36)}`,
+            needs_review: true,
+          }))
+          project.materials.push(...added)
+        }
+        for (const item of project.materials) {
+          if (body.materials?.includes(item.id)) item.needs_review = true
+        }
+        project.initialized = false
+        finish(
+          task,
+          { task_id: task.id, kind: 'transcribe', event: 'result', result: { imported: 3 } },
+          'completed',
+        )
+      })
+      schedule(steps, 300)
+      return json({ task_id: task.id })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/projects/:id/material-issues'),
+    guarded(({ params }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      return json({ issues: materialIssues(project) })
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/initialize'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      if ([...tasks.values()].some((task) => !task.ended && task.kind !== 'recommend')) {
+        return error(409, 'api.busy')
+      }
+      const body = (await request.json()) as {
+        train?: { name: string; values: TrainValues } | null
+      }
+      const task = preprocess(project, body.train ?? undefined)
+      return json({ task_id: task.id })
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/recommend'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      const included = project.materials.filter((item) => item.included).length
+      if (!included) return error(400, 'training_page.nothing_included')
+      const { settings } = (await request.json()) as { settings: TrainValues }
+      const task = newTask('recommend', undefined)
+      schedule(
+        [
+          () => {
+            const values = {
+              ...settings,
+              max_steps: Math.max(1000, Math.round((included * 40) / 100) * 100),
+              batch_size: 1,
+              gradient_accumulation_steps: 1,
+              gradient_checkpointing: true,
+            }
+            finish(
+              task,
+              { task_id: task.id, kind: 'recommend', event: 'result', result: { values } },
+              'completed',
+            )
+            return true
+          },
+        ],
+        600,
+      )
+      return json({ task_id: task.id })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/projects/:id/runs'),
+    guarded(({ params }) =>
+      json({ runs: runs.filter((run) => run.project_id === params.id).map(runView) }),
+    ),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/runs'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      if (!project.initialized) {
+        return error(400, 'training.recordings_need_initialization_go_to_data_initialization')
+      }
+      if ([...tasks.values()].some((task) => !task.ended && task.kind === 'train')) {
+        return error(409, 'api.busy')
+      }
+      const body = (await request.json()) as { name: string; values: TrainValues }
+      const { run, task } = startRun(project, body.name, body.values)
+      return json({ run: runView(run), task_id: task.id })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/projects/:id/runs/:run'),
+    guarded(({ params }) => {
+      const run = findRun(params.id, params.run)
+      return run ? json(runView(run)) : error(404, 'api.unknown_run')
+    }),
+  ),
+
+  http.delete(
+    mockUrl('/v1/projects/:id/runs/:run'),
+    guarded(({ params }) => {
+      const run = findRun(params.id, params.run)
+      if (!run) return error(404, 'api.unknown_run')
+      if (run.training) return error(400, 'library_page.compute_process_still_holds_the_files')
+      runs = runs.filter((item) => item !== run)
+      return json({ ok: true })
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/runs/:run/resume'),
+    guarded(({ params }) => {
+      const run = findRun(params.id, params.run)
+      const project = findProject(params.id)
+      if (!run || !project) return error(404, 'api.unknown_run')
+      if ([...tasks.values()].some((task) => !task.ended && task.kind === 'train')) {
+        return error(409, 'api.busy')
+      }
+      return json({ task_id: trainingTask(run, project).id })
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/runs/:run/stop'),
+    guarded(({ params }) => {
+      const run = findRun(params.id, params.run)
+      const task = [...tasks.values()].find((item) => item.run === run?.run_root && !item.ended)
+      if (!run || !task) return error(409, 'api.not_running')
+      task.status = 'stop_requested'
+      emit({ task_id: task.id, kind: 'train', event: 'stopping', status: 'stop_requested' })
+      return json({ ok: true })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/projects/:id/runs/:run/series'),
+    guarded(({ params }) => {
+      const run = findRun(params.id, params.run)
+      if (!run) return error(404, 'api.unknown_run')
+      const own = [...tasks.values()].filter((task) => task.run === run.run_root)
+      const views = own.map((task) => ({
+        ...taskView(task),
+        eta_seconds: task.ended ? null : Math.round(((task.total - task.step) / 20) * 0.7),
+      }))
+      return json({ points: run.points, elapsed_seconds: run.step * 0.9, tasks: views })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/projects/:id/runs/:run/checkpoints'),
+    guarded(({ params }) => {
+      const run = findRun(params.id, params.run)
+      if (!run) return error(404, 'api.unknown_run')
+      const checkpoints = [...run.checkpoints]
+        .sort((a, b) => b.step - a.step)
+        .map((item) => {
+          const path = `${run.run_root}\\checkpoints\\step-${item.step}`
+          return {
+            step: item.step,
+            path,
+            name: `step-${item.step}`,
+            resumable: true,
+            sample: item.sample ? `${run.run_root}\\samples\\step-${item.step}\\sample.wav` : null,
+            sample_text: READING[0] as string,
+            source: null,
+          }
+        })
+      return json({ checkpoints, can_sample_during_training: true })
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/runs/:run/sample'),
+    guarded(async ({ params, request }) => {
+      const run = findRun(params.id, params.run)
+      if (!run) return error(404, 'api.unknown_run')
+      const { checkpoint } = (await request.json()) as { checkpoint?: string | null }
+      const step = Number(/step-(\d+)/.exec(checkpoint ?? '')?.[1] ?? run.step)
+      const task = newTask('preview', undefined, { run: run.run_root })
+      schedule(
+        [
+          () => {
+            const item = run.checkpoints.find((entry) => entry.step === step)
+            if (item) item.sample = true
+            finish(
+              task,
+              {
+                task_id: task.id,
+                kind: 'preview',
+                event: 'result',
+                result: { status: 'completed' },
+              },
+              'completed',
+            )
+            return true
+          },
+        ],
+        900,
+      )
+      return json({ task_id: task.id })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/projects/:id/runs/:run/files/*'),
+    guarded(({ request }) => {
+      const step = Number(/step-(\d+)/.exec(request.url)?.[1] ?? 1000)
+      return wav(3.2, 260 + (step % 900) / 3)
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/runs/:run/register'),
+    guarded(async ({ params, request }) => {
+      const run = findRun(params.id, params.run)
+      if (!run) return error(404, 'api.unknown_run')
+      const { checkpoint, name } = (await request.json()) as { checkpoint: string; name: string }
+      const step = Number(/step-(\d+)/.exec(checkpoint)?.[1] ?? run.step)
+      const id = `${name.replace(/\s+/g, '-')}-${Date.now().toString(36)}`
+      voices.push({
+        id,
+        source: 'imported',
+        name,
+        created: now(),
+        step,
+        project_name: findProject(params.id)?.name ?? null,
+        state: 'available',
+        base_id: 'v5-small',
+        base_name: 'v5 Small',
+        preview: `${run.run_root}\\samples\\step-${step}\\sample.wav`,
+      })
+      return json({ voice_id: id })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/models'),
+    guarded(() => json({ voices: [...trainedVoices(), ...voices] })),
+  ),
+
+  http.get(
+    mockUrl('/v1/models/:id'),
+    guarded(({ params }) => {
+      const voice = [...trainedVoices(), ...voices].find((item) => item.id === params.id)
+      return voice ? json(voice) : error(404, 'api.unknown_voice')
+    }),
+  ),
+
+  http.patch(
+    mockUrl('/v1/models/:id'),
+    guarded(async ({ params, request }) => {
+      const voice = voices.find((item) => item.id === params.id)
+      if (!voice) return error(404, 'api.unknown_voice')
+      voice.name = ((await request.json()) as { name: string }).name.trim()
+      return json(voice)
+    }),
+  ),
+
+  http.delete(
+    mockUrl('/v1/models/:id'),
+    guarded(({ params }) => {
+      const before = voices.length
+      voices = voices.filter((item) => item.id !== params.id)
+      return before === voices.length ? error(404, 'api.unknown_voice') : json({ ok: true })
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/models/:id/export'),
+    guarded(() => json({ ok: true })),
+  ),
+
+  http.post(
+    mockUrl('/v1/models/:id/sample'),
+    guarded(({ params }) => {
+      const voice = voices.find((item) => item.id === params.id)
+      if (!voice) return error(404, 'api.unknown_voice')
+      const task = newTask('model_sample', undefined, { voice_id: voice.id } as Partial<TaskView>)
+      schedule(
+        [
+          () => {
+            finish(
+              task,
+              {
+                task_id: task.id,
+                kind: 'model_sample',
+                event: 'result',
+                result: { status: 'completed' },
+              },
+              'completed',
+            )
+            return true
+          },
+        ],
+        1200,
+      )
+      return json({ task_id: task.id })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/models/:id/preview'),
+    guarded(({ params }) =>
+      [...trainedVoices(), ...voices].some((item) => item.id === params.id)
+        ? wav(3, 330)
+        : error(404, 'api.unknown_audio'),
+    ),
+  ),
+
+  http.post(
+    mockUrl('/v1/models/import/candidates'),
+    guarded(() =>
+      json({ candidates: [{ folder: 'akane-story', name: 'akane-story', problem: null }] }),
+    ),
+  ),
+
+  http.post(
+    mockUrl('/v1/models/import'),
+    guarded(() => {
+      const voice: Voice = {
+        id: `akane-story-${Date.now().toString(36)}`,
+        source: 'imported',
+        name: 'akane-story',
+        created: now(),
+        step: 2500,
+        state: 'available',
+        base_id: 'v5-small',
+        base_name: 'v5 Small',
+        preview: 'C:\\Irodori\\voices\\akane-story\\preview.wav',
+      }
+      voices.push(voice)
+      return json(voice)
+    }),
+  ),
+
+  // Tasks of this page; other tasks are left to the next handler.
+
+  http.get(
+    mockUrl('/v1/tasks'),
+    guarded(() => json({ tasks: [...tasks.values()].map(taskView) })),
+  ),
+
+  http.get(
+    mockUrl('/v1/tasks/:id/detail'),
+    guarded(({ params }) => {
+      const task = tasks.get(String(params.id))
+      if (!task) return undefined
+      return json(taskView(task))
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/tasks/:id/log'),
+    guarded(({ params }) => {
+      const task = tasks.get(String(params.id))
+      return task ? json({ text: task.log.join('\n') }) : undefined
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/tasks/:id/force-stop'),
+    guarded(({ params }) => {
+      const task = tasks.get(String(params.id))
+      if (!task) return undefined
+      task.status = 'stop_requested'
+      return json({ ok: true })
+    }),
+  ),
+]
