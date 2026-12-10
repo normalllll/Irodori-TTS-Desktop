@@ -1,10 +1,10 @@
-/** `GET /v1/status` */
-export interface BackendStatus {
-  version: string
-  ready: boolean
-}
+import type { components } from './schema'
 
-/** A message on the `/events` WebSocket; further fields depend on `event`. */
+/** What the shell reads of `GET /v1/status`. */
+export type BackendStatus = Pick<components['schemas']['StatusResponse'], 'version' | 'ready'>
+
+/** A message on the `/events` WebSocket (not described by the OpenAPI schema); further
+ * fields depend on `event`. */
 export interface TaskEvent {
   task_id: string
   kind: string
@@ -13,12 +13,7 @@ export interface TaskEvent {
 }
 
 /** `POST /v1/diagnostics/client-error` */
-export interface ClientError {
-  message: string
-  stack: string
-  url: string
-  kind: string
-}
+export type ClientError = components['schemas']['ClientError']
 
 /** Result of the `backend_info` command. */
 export interface BackendInfo {

@@ -16,7 +16,9 @@
     "format": "bun --bun x prettier --write .",
     "typecheck": "bun --bun x tsc --noEmit",
     "test": "bun test",
-    "e2e": "bun --bun vite build --mode mock --outDir dist-e2e && bun test --config=./bunfig.e2e.toml"
+    "e2e": "bun --bun vite build --mode mock --outDir dist-e2e && bun test --config=./bunfig.e2e.toml",
+    "gen:api": "bun scripts/gen-api.ts",
+    "check:api": "bun scripts/gen-api.ts --check"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -60,6 +62,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "msw": "^2.15.0",
+    "openapi-typescript": "^7.13.0",
     "playwright-core": "^1.64.0",
     "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
