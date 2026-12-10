@@ -37,6 +37,7 @@ nothing else installed.
 ```powershell
 git submodule update --init --recursive
 uv sync --python 3.10 --extra cu128
+cd backend
 . ./local-env.ps1
 .venv/Scripts/python.exe desktop_app.py
 ```
@@ -152,7 +153,7 @@ Other optional settings: `seconds`, `duration_scale`, `cfg_text`, `cfg_caption`,
 curl -X POST http://127.0.0.1:7863/v1/generate -H "Content-Type: application/json" -d "{\"text\": \"こんにちは\"}"
 ```
 
-`irodori_tts/mcp_server.py` is a stdio [MCP](https://modelcontextprotocol.io) server that calls
+`backend/irodori_tts/mcp_server.py` is a stdio [MCP](https://modelcontextprotocol.io) server that calls
 this API with the standard library only. Its tools are `list_voices`, `synthesize` (waits and
 saves a WAV file), `synthesize_batch` and `get_task`. Add it to an MCP client, for example:
 
@@ -170,7 +171,7 @@ saves a WAV file), `synthesize_batch` and `get_task`. Add it to an MCP client, f
 
 ## Project layout
 
-`upstream/Irodori-TTS` is a submodule holding our
+`backend/third_party/Irodori-TTS` is a submodule holding our
 [fork](https://github.com/normalllll/Irodori-TTS) of the original project, where changes to the
 computation code live. This repository holds only the desktop app; `irodori_cli.py infer` and
 `irodori_cli.py train` run the fork's command-line tools. Development notes are in
@@ -180,5 +181,5 @@ computation code live. This repository holds only the desktop app; `irodori_cli.
 
 This project is licensed under GPL-3.0-only ([LICENSE](LICENSE)). It builds on
 [Irodori-TTS](https://github.com/Aratako/Irodori-TTS) by Aratako, MIT licensed
-(`upstream/Irodori-TTS/LICENSE`). Models and other dependencies keep their own licenses. The package carries FFmpeg, GPLv3
+(`backend/third_party/Irodori-TTS/LICENSE`). Models and other dependencies keep their own licenses. The package carries FFmpeg, GPLv3
 (`runtime/ffmpeg/LICENSE.txt`), and 7-Zip (`runtime/7zip/License.txt`).

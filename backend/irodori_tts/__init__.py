@@ -23,7 +23,7 @@ _ffmpeg = _carried_ffmpeg(Path(__file__).resolve().parents[1])
 if _ffmpeg and not os.environ.get("PATH", "").startswith(str(_ffmpeg) + os.pathsep):
     os.environ["PATH"] = str(_ffmpeg) + os.pathsep + os.environ.get("PATH", "")
 
-_upstream_package = Path(__file__).resolve().parents[1] / "upstream/Irodori-TTS/irodori_tts"
+_upstream_package = Path(__file__).resolve().parents[1] / "third_party/Irodori-TTS/irodori_tts"
 if (_upstream_package / "model.py").is_file():
     __path__.append(str(_upstream_package))
     sys.path.append(str(_upstream_package.parent))

@@ -1,9 +1,9 @@
 # Local environments, downloaded resources and acceptance artifacts
 .venv/
 .cache/
-/runtime/
+/backend/runtime/
 outputs/
-/data/
+/backend/data/
 dist/
 build/
 *.egg-info/
