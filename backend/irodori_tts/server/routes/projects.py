@@ -11,11 +11,13 @@ from pydantic import BaseModel, Field
 from irodori_tts.desktop import asr
 from irodori_tts.desktop.exports import export_project, import_project
 from irodori_tts.desktop.materials import (
+    PEAK_COUNT,
     edit_material,
     import_materials,
     mark_reviewed,
     material_issues,
     needs_review,
+    project_peaks,
     remove_materials,
     set_voice_captions,
     transcript_template,
@@ -48,6 +50,10 @@ class Material(Record):
     duration: float | None = None
     error: str | dict | None = None
     needs_review: bool = False
+    # The audio's content hash; its waveform outline is drawn from it.
+    sha256: str | None = None
+    # Listed by a transcription that is still running: the text is not final (or not there).
+    transcribing: bool = False
 
 
 class ProjectSummary(BaseModel):
@@ -104,6 +110,7 @@ def summary(state: ServerState, root: Path, project: dict) -> dict:
 
 def project_view(state: ServerState, root: Path, project: dict | None = None) -> dict:
     project = project or load_project(root)
+    busy = is_busy(state, root)
     view = json_value(project)
     view["root"] = str(root)
     view["voice_captions"] = project.get("voice_captions") or []
@@ -112,11 +119,13 @@ def project_view(state: ServerState, root: Path, project: dict | None = None) ->
             **json_value(item),
             "style_captions": item.get("style_captions") or [],
             "needs_review": needs_review(item),
+            # A mark left by a transcription that no longer runs means nothing.
+            "transcribing": busy and bool(item.get("transcribing")),
         }
         for item in project.get("materials") or []
     ]
     view["initialized"] = initialization_current(project)
-    view["busy"] = is_busy(state, root)
+    view["busy"] = busy
     return view
 
 
@@ -222,7 +231,10 @@ class ExportRequest(BaseModel):
 
 @router.post("/v1/projects/{project_id}/export", response_model=Accepted)
 def export(state: State, project_id: str, body: ExportRequest):
-    export_project(project_root(state, project_id), Path(body.destination))
+    root = project_root(state, project_id)
+    # The export holds the project lock while it packs; a task writing the project needs it.
+    editable(state, root)
+    export_project(root, Path(body.destination))
     return {}
 
 
@@ -318,6 +330,22 @@ def recording_audio(state: State, project_id: str, material_id: str):
     if not path.is_file():
         raise ApiError(404, t("api.unknown_audio"))
     return FileResponse(path)
+
+
+class Peaks(BaseModel):
+    """Waveform outlines by recording id: `count` (min, max) pairs of signed bytes (-127 to
+    127 for -1 to 1), interleaved, in base64; empty when the audio cannot be read."""
+
+    count: int
+    peaks: dict[str, str]
+
+
+@router.get("/v1/projects/{project_id}/peaks", response_model=Peaks)
+def peaks(state: State, project_id: str):
+    """The outline of every recording, for the recordings list. Ones not drawn yet (or drawn
+    from audio since replaced) are drawn now."""
+    root = project_root(state, project_id)
+    return {"count": PEAK_COUNT, "peaks": project_peaks(root, load_project(root))}
 
 
 class VoiceCaptions(BaseModel):

@@ -15,9 +15,12 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
+import traceback
 import types
 import unicodedata
 from collections.abc import Callable, Iterable, Mapping
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,7 +31,14 @@ from irodori_tts.desktop.messages import BusinessError, Message, error_message, 
 from irodori_tts.task_control import check_cancel
 
 from . import ASR_DEFAULT_CHECK, ASR_DEFAULT_MAIN
-from .materials import AUDIO_SUFFIXES, clean_field, import_transcribed
+from .materials import (
+    AUDIO_SUFFIXES,
+    clean_field,
+    discard_transcribing,
+    import_transcribed,
+    place_transcribing,
+    record_transcripts,
+)
 from .resources import ModelSpec, cache_root, cached_snapshot, fetch_snapshot
 from .splitting import split_points
 from .storage import clean_project, digest, identity, load_project, within
@@ -123,7 +133,7 @@ BACKENDS = (
         ),
         None,
         5.5,
-        4,
+        32,
         t("asr.hint_whisper_large_v3"),
         recommended=True,
     ),
@@ -151,7 +161,7 @@ BACKENDS = (
         ),
         "qwen3-asr",
         4.5,
-        8,
+        32,
         t("asr.hint_qwen3_asr"),
     ),
     Backend(
@@ -167,7 +177,7 @@ BACKENDS = (
         ),
         None,
         2.4,
-        16,
+        32,
         t("asr.hint_anime_whisper"),
     ),
     Backend(
@@ -478,6 +488,13 @@ def _half():
     return torch.float16 if torch.cuda.is_available() else torch.float32
 
 
+def allow_tf32() -> None:
+    """Let float32 matrix products use the card's TF32 units (convolutions already do)."""
+    import torch
+
+    torch.backends.cuda.matmul.allow_tf32 = True
+
+
 def _free_gpu() -> None:
     gc.collect()
     try:
@@ -510,32 +527,67 @@ def whisper_token_limit(clips: list[np.ndarray]) -> int:
     return min(WHISPER_MAX_NEW_TOKENS, math.ceil(seconds * WHISPER_TOKENS_PER_SECOND) + 16)
 
 
-def load_whisper(paths: dict[str, Path], batch: int, settings: dict) -> Recognizer:
-    from transformers import pipeline
+def whisper_generate_kwargs(settings: dict, clips: list[np.ndarray]) -> dict:
+    return {**settings, "max_new_tokens": whisper_token_limit(clips)}
 
-    # The pipeline (not a bare generate call) is what the benchmark ran: it also chunks
-    # recordings longer than 30 s when splitting is off.
-    recognizer = pipeline(
-        "automatic-speech-recognition",
-        model=str(next(iter(paths.values()))),
-        dtype=_half(),
-        device=_device(),
-        chunk_length_s=30.0,
-        batch_size=batch,
-    )
+
+# Whisper hears 30 s at a time. Clips up to that length are one window each and are decoded
+# together in one generate call; longer ones go through the pipeline, which cuts them into
+# overlapping windows and joins the texts.
+WHISPER_WINDOW = 30 * SAMPLE_RATE
+
+
+def load_whisper(paths: dict[str, Path], batch: int, settings: dict) -> Recognizer:
+    import torch
+    from transformers import WhisperForConditionalGeneration, WhisperProcessor, pipeline
+
+    folder = str(next(iter(paths.values())))
+    device, dtype = _device(), _half()
+    model = WhisperForConditionalGeneration.from_pretrained(folder, dtype=dtype).to(device)
+    model.eval()
+    processor = WhisperProcessor.from_pretrained(folder)
+    chunked = None
+
+    def windows(clips):
+        features = processor.feature_extractor(
+            clips, sampling_rate=SAMPLE_RATE, return_tensors="pt", device=device
+        ).input_features.to(device, dtype)
+        with torch.inference_mode():
+            tokens = model.generate(features, **whisper_generate_kwargs(settings, clips))
+        return processor.batch_decode(tokens, skip_special_tokens=True)
+
+    def long(clips):
+        nonlocal chunked
+        if chunked is None:
+            chunked = pipeline(
+                "automatic-speech-recognition",
+                model=model,
+                tokenizer=processor.tokenizer,
+                feature_extractor=processor.feature_extractor,
+                chunk_length_s=30.0,
+                device=device,
+            )
+        outputs = chunked(
+            clips,
+            batch_size=len(clips),
+            generate_kwargs=whisper_generate_kwargs(settings, clips),
+        )
+        return [output["text"] for output in outputs]
 
     def transcribe(clips):
         # The batch is the clips given, which run_backend sizes to the free memory.
-        outputs = recognizer(
-            clips,
-            batch_size=len(clips),
-            generate_kwargs={**settings, "max_new_tokens": whisper_token_limit(clips)},
-        )
-        return [output["text"].strip() for output in outputs]
+        texts = [""] * len(clips)
+        short = [i for i, clip in enumerate(clips) if len(clip) <= WHISPER_WINDOW]
+        rest = [i for i, clip in enumerate(clips) if len(clip) > WHISPER_WINDOW]
+        for indexes, run in ((short, windows), (rest, long)):
+            if indexes:
+                for index, text in zip(indexes, run([clips[i] for i in indexes]), strict=True):
+                    texts[index] = text.strip()
+        return texts
 
     def unload():
-        nonlocal recognizer
-        del recognizer
+        nonlocal model, chunked
+        del model, chunked
         _free_gpu()
 
     return Recognizer(transcribe, unload)
@@ -550,11 +602,13 @@ def load_anime_whisper(paths: dict[str, Path], batch: int) -> Recognizer:
     )
 
 
+WHISPER_LARGE_V3_SETTINGS = {"language": "japanese", "task": "transcribe", "num_beams": 1}
+
+
 def load_whisper_large_v3(paths: dict[str, Path], batch: int) -> Recognizer:
-    # Beam search 5, as GPT-SoVITS runs it.
-    return load_whisper(
-        paths, batch, {"language": "japanese", "task": "transcribe", "num_beams": 5}
-    )
+    # Greedy decoding: on short voice lines it reads about as well as beam search, with a
+    # fraction of its memory per clip, so batches grow larger and finish sooner.
+    return load_whisper(paths, batch, WHISPER_LARGE_V3_SETTINGS)
 
 
 def load_qwen3_asr(paths: dict[str, Path], batch: int) -> Recognizer:
@@ -576,6 +630,7 @@ def load_qwen3_asr(paths: dict[str, Path], batch: int) -> Recognizer:
             str(next(iter(paths.values()))),
             dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16,
             device_map=f"{_device()}:0" if torch.cuda.is_available() else "cpu",
+            attn_implementation="sdpa",
             max_inference_batch_size=batch,
             max_new_tokens=256,
         )
@@ -606,7 +661,9 @@ def load_fun_asr_nano(paths: dict[str, Path], batch: int) -> Recognizer:
     from funasr import AutoModel
 
     recognizer, detector = (str(path) for path in paths.values())
-    # The model class ships with funasr itself; no remote code is trusted.
+    # The model class ships with funasr itself; no remote code is trusted. Its language model
+    # runs in bf16, as the model's config sets; the audio encoder has float32-only operations,
+    # so the model is not cast as a whole.
     model = AutoModel(
         model=recognizer,
         trust_remote_code=False,
@@ -662,6 +719,41 @@ def fitting_batch(limit: int, per_clip: int, available: int) -> int:
     return max(1, min(limit, available // per_clip))
 
 
+class Clips:
+    """Recordings as the recognizers take them (16 kHz mono float32), decoded on first use and
+    kept for the next backend. Their lengths come from the files' headers, so batches are
+    planned before any audio is decoded; background threads decode ahead of the batch the
+    card is working on."""
+
+    def __init__(self, loaders: list[Callable[[], np.ndarray]], lengths: list[int]):
+        self.loaders, self.lengths = loaders, lengths
+        self.futures: dict[int, Future] = {}
+        self.pool: ThreadPoolExecutor | None = None
+
+    @classmethod
+    def of(cls, clips: list[np.ndarray]) -> Clips:
+        return cls([lambda clip=clip: clip for clip in clips], [len(clip) for clip in clips])
+
+    def __len__(self) -> int:
+        return len(self.loaders)
+
+    def prefetch(self, indexes: Iterable[int]) -> None:
+        for index in indexes:
+            if index not in self.futures:
+                if self.pool is None:
+                    self.pool = ThreadPoolExecutor(2, thread_name_prefix="clips")
+                self.futures[index] = self.pool.submit(self.loaders[index])
+
+    def get(self, indexes: list[int]) -> list[np.ndarray]:
+        self.prefetch(indexes)
+        return [self.futures[index].result() for index in indexes]
+
+    def close(self) -> None:
+        if self.pool is not None:
+            self.pool.shutdown(wait=True, cancel_futures=True)
+            self.pool = None
+
+
 def _cuda():
     """torch when it runs on a CUDA card, else None."""
     try:
@@ -674,10 +766,11 @@ def _cuda():
 def run_backend(
     backend: Backend,
     paths: dict[str, Path],
-    clips: list[np.ndarray],
+    clips: list[np.ndarray] | Clips,
     *,
     cancel: Callable[[], bool] | None = None,
     progress: Callable[[int], None] | None = None,
+    finished: Callable[[list[int], list[str]], None] | None = None,
 ) -> list[str]:
     """Transcribe every clip with one backend, in batches; the model is released afterwards.
 
@@ -687,13 +780,20 @@ def run_backend(
     up to the backend's batch. A batch beyond the free memory either fails or, when the
     Windows driver moves it to system memory, runs many times slower. A batch that runs out of
     memory anyway is run again in halves, and batches stay below its size from then on; only
-    one clip that does not fit stops the task."""
+    one clip that does not fit stops the task. `finished(indexes, texts)` hears each batch."""
     torch = _cuda()
     if torch is not None:
         torch.cuda.reset_peak_memory_stats()
-    order = sorted(range(len(clips)), key=lambda index: -len(clips[index]))
+    owned = not isinstance(clips, Clips)
+    clips = Clips.of(clips) if owned else clips
+    order = sorted(range(len(clips)), key=lambda index: -clips.lengths[index])
+    # The audio is decoded in this order while the model loads and the card works.
+    clips.prefetch(order)
     texts: list[str] = [""] * len(clips)
+    started = time.perf_counter()
     recognizer = LOADERS[backend.key](paths, backend.batch)
+    loaded = time.perf_counter()
+    print(f"[timing] {backend.key} model load {loaded - started:.2f} s", flush=True)
     peak = 0
     try:
         adaptive = torch is not None and backend.batch > 1
@@ -710,8 +810,9 @@ def run_backend(
                 peak = max(peak, torch.cuda.max_memory_allocated())
                 torch.cuda.reset_peak_memory_stats()
                 held = torch.cuda.memory_reserved()
+            batch_clips = clips.get(chosen)
             try:
-                outputs = recognizer.transcribe([clips[i] for i in chosen])
+                outputs = recognizer.transcribe(batch_clips)
             except Exception as exc:
                 if not adaptive or not out_of_memory(exc):
                     raise
@@ -729,6 +830,8 @@ def run_backend(
             for index, text in zip(chosen, outputs, strict=True):
                 texts[index] = text
             start += len(chosen)
+            if finished:
+                finished(chosen, outputs)
             if progress:
                 progress(len(chosen))
             if adaptive and start < len(order):
@@ -747,7 +850,14 @@ def run_backend(
         if torch is not None:
             peak = max(peak, torch.cuda.max_memory_allocated())
             print(f"[asr] {backend.key} peak VRAM {peak / 1024**3:.2f} GB", flush=True)
+        print(
+            f"[timing] {backend.key} transcription {time.perf_counter() - loaded:.2f} s "
+            f"({len(clips)} clips)",
+            flush=True,
+        )
         recognizer.unload()
+        if owned:
+            clips.close()
     return texts
 
 
@@ -760,6 +870,17 @@ def to_model_rate(mono: np.ndarray, rate: int) -> np.ndarray:
     import librosa
 
     return librosa.resample(mono, orig_sr=rate, target_sr=SAMPLE_RATE).astype(np.float32)
+
+
+def load_clip(path: Path) -> np.ndarray:
+    """A recording as the recognizers take it."""
+    data, rate = sf.read(path, dtype="float32", always_2d=True)
+    return to_model_rate(data.mean(axis=1), rate)
+
+
+def model_length(frames: int, rate: int) -> int:
+    """Samples at the recognizers' rate, from a file's length (for planning batches)."""
+    return round(frames * SAMPLE_RATE / rate)
 
 
 def segment_name(relative: str, number: int) -> str:
@@ -805,7 +926,14 @@ def prepare_units(
         relative = original.relative_to(folder).as_posix()
         source = str(original.resolve())
         try:
-            data, rate = sf.read(original, dtype="float32", always_2d=True)
+            # Splitting looks at the samples; otherwise the header is enough, and the audio is
+            # decoded while the recognizers run.
+            if split:
+                data, rate = sf.read(original, dtype="float32", always_2d=True)
+                samples = len(data)
+            else:
+                info = sf.info(original)
+                samples, rate = info.frames, info.samplerate
         except Exception as exc:
             unreadable.append(relative)
             problem = problem or BusinessError(
@@ -813,13 +941,10 @@ def prepare_units(
                 + fmt(f" ({relative})")
             )
             continue
-        samples = len(data)
-        mono = data.mean(axis=1)
-        cuts = split_points(mono, rate) if split else [(0.0, samples / rate)]
-        model_clip = to_model_rate(mono, rate)
+        cuts = split_points(data.mean(axis=1), rate) if split else [(0.0, samples / rate)]
         checksum = digest(original)
         if len(cuts) == 1:
-            pieces = [(None, original, None, model_clip, relative)]
+            pieces = [(None, original, None, model_length(samples, rate), relative)]
         else:
             stats["split_files"] += 1
             pieces = []
@@ -828,7 +953,6 @@ def prepare_units(
                 piece = data[bounds[number - 1] : bounds[number]]
                 target = staging / f"{identity()}.flac"
                 sf.write(target, piece, rate, format="FLAC", subtype="PCM_16")
-                first, last = round(start * SAMPLE_RATE), round(end * SAMPLE_RATE)
                 pieces.append(
                     (
                         {
@@ -839,7 +963,7 @@ def prepare_units(
                         },
                         target,
                         True,
-                        model_clip[first:last],
+                        model_length(len(piece), rate),
                         segment_name(relative, number),
                     )
                 )
@@ -852,7 +976,7 @@ def prepare_units(
             if item.get("source") == source
             and json.dumps(item.get("segment"), sort_keys=True) not in cuts_now
         ]
-        for segment, audio, moved, clip, name in pieces:
+        for segment, audio, moved, length, name in pieces:
             existing = known.get((source, json.dumps(segment, sort_keys=True)))
             if existing and (
                 (segment is not None or existing.get("sha256") == checksum)
@@ -871,7 +995,7 @@ def prepare_units(
                     "move": bool(moved),
                     "source": source,
                     "segment": segment,
-                    "clip": clip,
+                    "length": length,
                     "existing": existing["id"] if existing else None,
                 }
             )
@@ -902,7 +1026,7 @@ def project_units(
             progress(position, len(items))
         audio = within(root, item["path"])
         try:
-            data, rate = sf.read(audio, dtype="float32", always_2d=True)
+            info = sf.info(audio)
         except Exception as exc:
             raise BusinessError(
                 t("materials.cannot_read_the_recording_replace_it", p1=fmt(exc, "", -1))
@@ -915,7 +1039,7 @@ def project_units(
                 "move": False,
                 "source": item.get("source") or str(audio),
                 "segment": item.get("segment"),
-                "clip": to_model_rate(data.mean(axis=1), rate),
+                "length": model_length(info.frames, info.samplerate),
                 "existing": item["id"],
             }
         )
@@ -929,23 +1053,39 @@ def transcribe_units(
     *,
     cancel: Callable[[], bool] | None = None,
     progress: Callable[[Backend, int, int], None] | None = None,
+    first: Callable[[list[int], list[str]], None] | None = None,
 ) -> list[list[str]]:
-    """texts[backend][unit]; progress(backend, finished clips overall, total clip passes)."""
-    clips = [unit["clip"] for unit in units]
+    """texts[backend][unit]; progress(backend, finished clips overall, total clip passes);
+    first(unit indexes, texts) hears the main backend's batches. Each unit's audio is read
+    from its `audio` when the recognizers first need it."""
+    clips = Clips(
+        [lambda unit=unit: load_clip(Path(unit["audio"])) for unit in units],
+        [unit["length"] for unit in units],
+    )
     total = len(clips) * len(backends)
     done = 0
     outputs = []
-    for backend in backends:
+    try:
+        for position, backend in enumerate(backends):
 
-        def advance(count, backend=backend):
-            nonlocal done
-            done += count
-            if progress:
-                progress(backend, done, total)
+            def advance(count, backend=backend):
+                nonlocal done
+                done += count
+                if progress:
+                    progress(backend, done, total)
 
-        outputs.append(
-            run_backend(backend, models[backend.key], clips, cancel=cancel, progress=advance)
-        )
+            outputs.append(
+                run_backend(
+                    backend,
+                    models[backend.key],
+                    clips,
+                    cancel=cancel,
+                    progress=advance,
+                    finished=first if position == 0 else None,
+                )
+            )
+    finally:
+        clips.close()
     return outputs
 
 
@@ -964,7 +1104,7 @@ def entries_for(units: list[dict], backends: list[Backend], outputs: list[list[s
         else:
             asr["check_text"] = None
             asr["needs_review"] = False
-        entries.append({**{k: unit[k] for k in unit if k != "clip"}, "text": text, "asr": asr})
+        entries.append({**{k: unit[k] for k in unit if k != "length"}, "text": text, "asr": asr})
     return entries
 
 
@@ -1013,12 +1153,20 @@ def run_import(
     """The transcription task: split, recognize, cross-check, then add to the project. The models
     were downloaded by the task before it (or the run fails saying so).
 
-    Nothing reaches the project before every recording is transcribed; a stop or failure
-    leaves it as it was."""
+    The recordings are listed in the project (excluded, without text, marked as being
+    transcribed) as soon as they are read, and the main backend's texts appear as its batches
+    finish; they are included once every recording is transcribed and cross-checked. A stop or
+    failure takes the listed recordings away again and leaves the project as it was."""
     root = Path(payload["project"])
     again = payload.get("materials")
     backends = selection(payload["main"], payload.get("check"))
     staging = within(root, f"temp/asr-{channel.task_id}")
+    placed = False
+    try:
+        allow_tf32()
+    except ImportError:
+        pass
+    began = time.perf_counter()
     try:
         channel.emit("progress", step=0, total=0, message=t("asr.reading_recordings"))
 
@@ -1042,14 +1190,42 @@ def run_import(
                 progress=reading,
             )
         check_cancel(channel.stopped)
+        print(
+            f"[timing] reading {time.perf_counter() - began:.2f} s ({len(units)} recordings)",
+            flush=True,
+        )
         if units:
             if models is None:
                 models = {b.key: model_paths(b) for b in backends}
+            listed = time.perf_counter()
+            placed = True
+            place_transcribing(root, units, channel.task_id)
+            print(f"[timing] listing {time.perf_counter() - listed:.2f} s", flush=True)
+            # The page lists the recordings from here on.
+            channel.emit(
+                "progress",
+                step=0,
+                total=len(units) * len(backends),
+                message=t(
+                    "asr.transcribing",
+                    name=fmt(backends[0].title, "", -1),
+                    step=0,
+                    total=len(units) * len(backends),
+                ),
+            )
+
+            def first(indexes, texts):
+                found = {units[i]["placed"]: text for i, text in zip(indexes, texts, strict=True)}
+                record_transcripts(root, channel.task_id, {k: v for k, v in found.items() if k})
+
+            for unit in units:
+                unit.setdefault("placed", None)
             outputs = transcribe_units(
                 units,
                 backends,
                 models,
                 cancel=channel.stopped,
+                first=first,
                 progress=lambda backend, done, total: channel.emit(
                     "progress",
                     step=done,
@@ -1064,11 +1240,23 @@ def run_import(
             )
             check_cancel(channel.stopped)
             channel.emit("stage", message=t("asr.saving_recordings"))
+            saving = time.perf_counter()
             items = import_transcribed(
                 root, entries_for(units, backends, outputs), replaced=stats.get("replaced", ())
             )
+            placed = False
+            print(f"[timing] saving {time.perf_counter() - saving:.2f} s", flush=True)
         else:
             items = []
+    except BaseException:
+        if placed:
+            try:
+                discard_transcribing(root, channel.task_id)
+            except Exception:
+                # The server settles the listed recordings when the task has ended
+                # (recovery.recover_records); the task's own failure is what it reports.
+                traceback.print_exc()
+        raise
     finally:
         try:
             clean_project(root, f"temp/asr-{channel.task_id}")

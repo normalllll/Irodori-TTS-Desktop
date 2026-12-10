@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import codecs
 import csv
 import hashlib
@@ -7,6 +8,8 @@ import io
 import itertools
 import json
 import shutil
+import time
+from contextlib import ExitStack, contextmanager
 from pathlib import Path, PurePosixPath
 
 import numpy as np
@@ -16,7 +19,16 @@ from irodori_tts.desktop.messages import BusinessError, fmt, t
 from irodori_tts.text_normalization import normalize_text
 
 from . import MAX_CLIP_SECONDS
-from .storage import digest, identity, load_project, project_lock, save_project, within
+from .storage import (
+    digest,
+    identity,
+    load_project,
+    project_lock,
+    read_json,
+    save_project,
+    within,
+    write_json,
+)
 
 AUDIO_SUFFIXES = {".wav", ".flac", ".ogg", ".mp3", ".aiff", ".aif"}
 # Transcripts come from many editors: Excel on Japanese Windows saves CSV as cp932,
@@ -43,6 +55,70 @@ def inspect_audio(path: Path) -> tuple[float, str]:
         return duration, ""
     except Exception as exc:
         return 0, t("materials.cannot_read_the_recording_replace_it", p1=fmt(exc, "", -1))
+
+
+# Waveform outlines for the recordings list: this many (min, max) pairs per recording, as
+# signed bytes, base64-encoded. A project keeps them in one file beside its other caches; an
+# entry is valid for the audio content (sha256) it was drawn from.
+PEAK_COUNT = 200
+PEAKS_FILE = "temp/cache/peaks.json"
+
+
+def waveform_peaks(path: Path, count: int = PEAK_COUNT) -> str:
+    """The audio's lowest and highest sample in each of `count` equal slices, over all channels
+    (a slice has at least one sample), as interleaved int8 pairs in base64. Empty when the file
+    cannot be read."""
+    try:
+        data, _rate = sf.read(path, dtype="float32", always_2d=True)
+    except Exception:
+        return ""
+    if not len(data):
+        return ""
+    low, high = data.min(axis=1), data.max(axis=1)
+    starts = np.arange(count) * len(data) // count
+    pairs = np.stack([np.minimum.reduceat(low, starts), np.maximum.reduceat(high, starts)], axis=1)
+    scaled = np.clip(np.round(np.nan_to_num(pairs) * 127), -127, 127).astype(np.int8)
+    return base64.b64encode(scaled.tobytes()).decode("ascii")
+
+
+def _peaks_entries(root: Path, items) -> dict:
+    """Outlines of `items`; one whose audio cannot be read is left out, so it is tried again."""
+    entries = {}
+    for item in items:
+        peaks = waveform_peaks(within(root, item["path"])) if item.get("sha256") else ""
+        if peaks:
+            entries[item["id"]] = {"sha256": item["sha256"], "peaks": peaks}
+    return entries
+
+
+def remember_peaks(root: Path, project: dict, items=()) -> dict:
+    """Draw the outlines of `items` (recordings whose audio was just placed or replaced) and
+    keep only entries of recordings the project still has; returns the entries kept. The file
+    is a cache: it is written without the project lock, and an entry lost to a concurrent
+    write is drawn again when next asked for."""
+    path = within(root, PEAKS_FILE)
+    known = {item["id"] for item in project["materials"]}
+    stored = read_json(path, {}) or {}
+    kept = {key: value for key, value in stored.items() if key in known}
+    kept.update(_peaks_entries(root, items))
+    if kept != stored:
+        write_json(path, kept)
+    return kept
+
+
+def project_peaks(root: Path, project: dict) -> dict[str, str]:
+    """Every recording's outline; ones missing or drawn from other audio are drawn now. A
+    recording whose current audio cannot be read has none (empty)."""
+
+    def current(stored, item):
+        entry = stored.get(item["id"]) or {}
+        return entry.get("peaks") if entry.get("sha256") == item.get("sha256") else None
+
+    stored = read_json(within(root, PEAKS_FILE), {}) or {}
+    stale = [item for item in project["materials"] if not current(stored, item)]
+    if stale or len(stored) > len(project["materials"]):
+        stored = remember_peaks(root, project, stale)
+    return {item["id"]: current(stored, item) or "" for item in project["materials"]}
 
 
 def clean_field(value) -> str:
@@ -188,6 +264,7 @@ def import_materials(root: Path, folder: Path, csv_path: Path | None = None) -> 
                 mapping[filename] = row
         rows = csv_lookup(mapping)
         imported = []
+        placed = []
         changed = False
         taken = {item["file_name"] for item in project["materials"]}
         candidates = sorted(
@@ -238,6 +315,7 @@ def import_materials(root: Path, folder: Path, csv_path: Path | None = None) -> 
                 shutil.copyfile(original, temporary)
                 temporary.replace(destination)
                 checksum = digest(destination)
+                placed.append(item_id)
                 if existing and existing["path"] != path:
                     previous = within(root, existing["path"])
                     if previous.is_file():
@@ -277,38 +355,181 @@ def import_materials(root: Path, folder: Path, csv_path: Path | None = None) -> 
         if changed:
             project["revision"] += 1
             save_project(root, project)
+        remember_peaks(root, project, [item for item in imported if item["id"] in placed])
         return imported
+
+
+# A transcription writes to the project between batches; another holder of the lock (an
+# export, the startup check) is waited for this long instead of failing the task.
+LOCK_WAIT_SECONDS = 60.0
+
+
+@contextmanager
+def waiting_project_lock(root: Path, timeout: float = LOCK_WAIT_SECONDS):
+    """The project lock, waiting for another holder to let go (up to `timeout` seconds)."""
+    deadline = time.monotonic() + timeout
+    with ExitStack() as stack:
+        while True:
+            try:
+                stack.enter_context(project_lock(root))
+                break
+            except BusinessError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.2)
+        yield
+
+
+def _place_audio(root: Path, item_id: str, audio: Path, move: bool) -> Path:
+    """Copy (or move) a recording's audio to the project's copy for `item_id`."""
+    destination = within(root, f"source/{item_id}{audio.suffix.lower()}")
+    if audio.resolve() != destination.resolve():
+        temporary = destination.with_suffix(destination.suffix + ".tmp")
+        shutil.copyfile(audio, temporary)
+        temporary.replace(destination)
+        if move:
+            audio.unlink(missing_ok=True)
+    return destination
+
+
+def place_transcribing(root: Path, entries: list[dict], task_id: str) -> None:
+    """List the recordings a transcription is about to recognize before their text exists, so
+    they can be seen and played while it runs. A new recording (no `existing`) gets its project
+    copy of the audio, its duration and outline, no text, and stays excluded; its id goes into
+    the entry as `placed`, and `audio` becomes the copy. A recording transcribed again keeps
+    everything. Both carry the task's mark (`transcribing`) until `import_transcribed` takes it
+    off, or `discard_transcribing` takes the new ones away again. The revision stays: nothing
+    included has changed."""
+    copied: list[Path] = []
+    with waiting_project_lock(root):
+        project = load_project(root)
+        by_id = {item["id"]: item for item in project["materials"]}
+        taken = {item["file_name"] for item in project["materials"]}
+        placed = []
+        try:
+            for entry in entries:
+                existing = by_id.get(entry.get("existing"))
+                if existing:
+                    existing["transcribing"] = {"task": task_id, "new": False}
+                    continue
+                item_id, file_name = identity(), _unique_name(entry["name"], taken)
+                taken.add(file_name)
+                destination = within(root, f"source/{item_id}{Path(entry['audio']).suffix.lower()}")
+                copied.append(destination)
+                _place_audio(root, item_id, Path(entry["audio"]), entry.get("move"))
+                duration, error = inspect_audio(destination)
+                item = {
+                    "id": item_id,
+                    "file_name": file_name,
+                    "path": destination.relative_to(root).as_posix(),
+                    "source": entry["source"],
+                    "text": "",
+                    "style_captions": [],
+                    "included": False,
+                    "duration": duration,
+                    "error": error,
+                    "sha256": digest(destination),
+                    "transcribing": {"task": task_id, "new": True},
+                }
+                if entry.get("segment"):
+                    item["segment"] = entry["segment"]
+                project["materials"].append(item)
+                placed.append((entry, item, destination))
+            save_project(root, project)
+        except BaseException:
+            # Nothing was saved: the copies made so far belong to no recording.
+            for path in copied:
+                path.unlink(missing_ok=True)
+            raise
+    for entry, item, destination in placed:
+        entry.update(placed=item["id"], audio=destination, move=False)
+    remember_peaks(root, project, [item for _entry, item, _path in placed])
+
+
+def record_transcripts(root: Path, task_id: str, texts: dict[str, str]) -> None:
+    """Show the first transcripts of new recordings while the task still runs (the cross-check
+    and the final record come with `import_transcribed`)."""
+    with waiting_project_lock(root):
+        project = load_project(root)
+        changed = False
+        for item in project["materials"]:
+            mark = item.get("transcribing") or {}
+            if mark.get("task") == task_id and mark.get("new") and item["id"] in texts:
+                item["text"] = clean_field(texts[item["id"]])
+                changed = True
+        if changed:
+            save_project(root, project)
+
+
+def _drop_marked(project: dict, task_id: str | None) -> list[dict]:
+    """Take the marks of `task_id` (of any task when None) off the project's recordings: new
+    ones are removed and returned, ones transcribed again only lose the mark."""
+    dropped, kept = [], []
+    for item in project["materials"]:
+        mark = item.get("transcribing")
+        if not mark or (task_id is not None and mark.get("task") != task_id):
+            kept.append(item)
+        elif mark.get("new"):
+            dropped.append(item)
+        else:
+            item.pop("transcribing")
+            kept.append(item)
+    project["materials"] = kept
+    return dropped
+
+
+def discard_transcribing(root: Path, task_id: str) -> None:
+    """Undo `place_transcribing` for a task that did not finish: its new recordings and their
+    audio go, the recordings it transcribed again lose the mark and are otherwise untouched."""
+    with waiting_project_lock(root):
+        project = load_project(root)
+        dropped = _drop_marked(project, task_id)
+        save_project(root, project)
+    for item in dropped:
+        within(root, item["path"]).unlink(missing_ok=True)
+    remember_peaks(root, project)
+
+
+def settle_transcribing(root: Path, project: dict) -> bool:
+    """Finish the undo of transcriptions that ended without it (a worker that was killed, or
+    an undo that failed), on a project no task works on; the caller holds the lock and saves.
+    Whether anything changed."""
+    marked = any(item.get("transcribing") for item in project["materials"])
+    for item in _drop_marked(project, None):
+        within(root, item["path"]).unlink(missing_ok=True)
+    return marked
 
 
 def import_transcribed(root: Path, entries: list[dict], replaced=()) -> list[dict]:
     """Add recordings whose transcripts came from speech recognition. Each entry names the
     audio to place (`audio`, moved when `move` else copied), its `source` file and optional
     `segment` (time range in that file), the text and the `asr` record. A recording the project
-    already has (`existing`) is updated in place. Recordings without text are excluded.
-    The recordings named by `replaced` (earlier cuts of the same files) are removed."""
-    with project_lock(root):
+    already has (`existing`) is updated in place; one `place_transcribing` listed (`placed`)
+    is completed as a new recording. Recordings without text are excluded. The recordings named
+    by `replaced` (earlier cuts of the same files) are removed."""
+    with waiting_project_lock(root):
         project = load_project(root)
         dropped = [item for item in project["materials"] if item["id"] in set(replaced)]
         project["materials"] = [item for item in project["materials"] if item not in dropped]
         taken = {item["file_name"] for item in project["materials"]}
         imported = []
+        drawn = []
         for entry in entries:
             existing = next(
                 (item for item in project["materials"] if item["id"] == entry.get("existing")),
                 None,
             )
+            placed = next(
+                (item for item in project["materials"] if item["id"] == entry.get("placed")),
+                None,
+            )
             audio = Path(entry["audio"])
-            if existing:
-                item_id, file_name = existing["id"], existing["file_name"]
+            if existing or placed:
+                item_id, file_name = (existing or placed)["id"], (existing or placed)["file_name"]
             else:
                 item_id, file_name = identity(), _unique_name(entry["name"], taken)
                 taken.add(file_name)
-            destination = within(root, f"source/{item_id}{audio.suffix.lower()}")
-            temporary = destination.with_suffix(destination.suffix + ".tmp")
-            shutil.copyfile(audio, temporary)
-            temporary.replace(destination)
-            if entry.get("move"):
-                audio.unlink(missing_ok=True)
+            destination = _place_audio(root, item_id, audio, entry.get("move"))
             path = destination.relative_to(root).as_posix()
             if existing and existing["path"] != path:
                 previous = within(root, existing["path"])
@@ -316,7 +537,11 @@ def import_transcribed(root: Path, entries: list[dict], replaced=()) -> list[dic
                     previous.unlink()
             duration, error = inspect_audio(destination)
             item = {
-                **{k: v for k, v in (existing or {}).items() if k not in {"auto_excluded", "stat"}},
+                **{
+                    k: v
+                    for k, v in (existing or {}).items()
+                    if k not in {"auto_excluded", "stat", "transcribing"}
+                },
                 "id": item_id,
                 "file_name": file_name,
                 "path": path,
@@ -336,16 +561,19 @@ def import_transcribed(root: Path, entries: list[dict], replaced=()) -> list[dic
             item["included"] = bool(wanted) and problem is None
             if wanted and problem is not None:
                 item["auto_excluded"] = True
-            if existing:
-                project["materials"][project["materials"].index(existing)] = item
+            if existing or placed:
+                project["materials"][project["materials"].index(existing or placed)] = item
             else:
                 project["materials"].append(item)
+            if not placed and (not existing or existing.get("sha256") != item["sha256"]):
+                drawn.append(item)
             imported.append(item)
         if imported or dropped:
             project["revision"] += 1
             save_project(root, project)
     for item in dropped:
         within(root, item["path"]).unlink(missing_ok=True)
+    remember_peaks(root, project, drawn)
     return imported
 
 
@@ -364,6 +592,7 @@ def remove_materials(root: Path, item_ids) -> int:
         save_project(root, project)
     for item in removed:
         within(root, item["path"]).unlink(missing_ok=True)
+    remember_peaks(root, project)
     return len(removed)
 
 
@@ -403,7 +632,8 @@ def edit_material(
             or clean_captions(item.get("style_captions")) != captions
             or item["included"] != included
         )
-        if replacement and digest(replacement) != item.get("sha256"):
+        replaced = replacement is not None and digest(replacement) != item.get("sha256")
+        if replaced:
             destination = within(root, item["path"])
             temporary = destination.with_suffix(".tmp")
             shutil.copyfile(replacement, temporary)
@@ -428,6 +658,8 @@ def edit_material(
             project["revision"] += 1
         if changed or cleared:
             save_project(root, project)
+    if replaced:
+        remember_peaks(root, project, [item])
 
 
 def set_voice_captions(root: Path, captions: list[str]) -> list[str]:
