@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'bun:test'
+import type { AsrResponse, EnvironmentResponse, ResourcesResponse } from '@/api/resources'
+import { chosenDownloads, modelState, overallProgress, summarize } from './logic'
+
+type Item = ResourcesResponse['downloads'][number]
+
+const item = (key: string, extra: Partial<Item> = {}): Item =>
+  ({
+    key,
+    title: key,
+    tier: 'speech',
+    reason: { key: 'models.speech_reason', params: { need: 7 } },
+    backend: null,
+    base: 'v5-small',
+    variant: null,
+    size: 1000,
+    missing_size: extra.installed ? 0 : 1000,
+    installed: false,
+    ...extra,
+  }) as Item
+
+const speech = (installed = false) => item('speech', { installed })
+const low = item('variant:v5-small:low_vram', {
+  variant: 'low_vram',
+  reason: { key: 'models.low_vram_reason', params: { need: 5 } } as unknown as Item['reason'],
+})
+const whisper = (installed = false) =>
+  item('whisper', { tier: 'recommended', backend: 'whisper', base: null, installed })
+
+const resources = (downloads: Item[], extra: Partial<ResourcesResponse> = {}): ResourcesResponse =>
+  ({
+    ready: false,
+    speech_ready: downloads.some((d) => d.tier === 'speech' && d.installed),
+    size_gb: null,
+    bases: [],
+    downloads,
+    disk_free: 1_000_000,
+    ...extra,
+  }) as ResourcesResponse
+
+const asr = {
+  main: 'whisper',
+  check: 'none',
+  backends: [{ key: 'whisper', vram: 5 }],
+} as unknown as AsrResponse
+
+const environment = (card: number | null, gpu: object | null = { name: 'g' }) =>
+  ({ card_memory_gb: card, device: { gpu } }) as unknown as EnvironmentResponse
+
+const summary = (downloads: Item[], extra: Partial<Parameters<typeof summarize>[0]> = {}) =>
+  summarize({
+    resources: resources(downloads),
+    asr,
+    environment: environment(12),
+    downloading: false,
+    failed: new Set(),
+    ...extra,
+  })
+
+describe('what the main button downloads', () => {
+  const keys = (downloads: Item[], card: number) =>
+    chosenDownloads(resources(downloads), asr, card).map((d) => d.key)
+
+  it('takes the standard model and the recommended ones that fit', () => {
+    expect(keys([speech(), low, whisper()], 12)).toEqual(['speech', 'whisper'])
+  })
+
+  it('takes the low memory model on a card the standard one does not fit', () => {
+    expect(keys([speech(), low, whisper()], 6)).toEqual([low.key])
+  })
+
+  it('leaves installed models out', () => {
+    expect(keys([speech(true), low, whisper(true)], 12)).toEqual([])
+  })
+})
+
+describe('summary', () => {
+  it('counts what is missing and offers the download', () => {
+    expect(summary([speech(), whisper()])).toMatchObject({
+      state: 'missing',
+      open: 2,
+      neededBytes: 2000,
+      primary: 'download',
+      keys: ['speech', 'whisper'],
+    })
+  })
+
+  it('counts a missing graphics card and a full disk', () => {
+    const result = summarize({
+      resources: resources([speech()], { disk_free: 10 }),
+      environment: environment(null, null),
+      downloading: false,
+      failed: new Set(),
+    })
+    expect(result.blockers).toEqual(['gpu', 'disk'])
+    expect(result.open).toBe(3)
+  })
+
+  it('shows a running download', () => {
+    expect(summary([speech(), whisper()], { downloading: true }).state).toBe('downloading')
+  })
+
+  it('shows a failed download until it is retried', () => {
+    const failed = new Set(['whisper'])
+    expect(summary([speech(true), whisper()], { failed }).state).toBe('failed')
+    expect(summary([speech(true), whisper(true)], { failed }).state).toBe('ready')
+  })
+
+  it('offers a new model once everything is there', () => {
+    expect(summary([speech(true), whisper(true)])).toMatchObject({
+      state: 'ready',
+      open: 0,
+      primary: 'create',
+    })
+  })
+})
+
+describe('model rows', () => {
+  const state = (extra: Partial<Parameters<typeof modelState>[0]>) =>
+    modelState({
+      item: whisper(),
+      asr,
+      memoryGb: 12,
+      downloading: false,
+      current: null,
+      requested: [],
+      failed: new Set(),
+      paused: new Set(),
+      ...extra,
+    })
+
+  it('says what is happening to a model', () => {
+    expect(state({})).toBe('missing')
+    expect(state({ memoryGb: 4 })).toBe('too-large')
+    expect(state({ item: whisper(true) })).toBe('installed')
+    expect(state({ downloading: true, current: 'whisper' })).toBe('downloading')
+    expect(state({ downloading: true, requested: ['whisper'] })).toBe('queued')
+    expect(state({ failed: new Set(['whisper']) })).toBe('failed')
+    expect(state({ paused: new Set(['whisper']) })).toBe('paused')
+  })
+})
+
+describe('overall progress', () => {
+  it('adds the finished models to the running one', () => {
+    const requested = { a: 2e9, b: 3e9 }
+    expect(overallProgress({ step: 1000, total: 3000 }, requested, new Set(['a']), 'b')).toEqual({
+      doneBytes: 3e9,
+      totalBytes: 5e9,
+    })
+  })
+
+  it('falls back to the task when nothing was asked for here', () => {
+    expect(overallProgress({ step: 5, total: 10 }, {}, new Set(), null)).toEqual({
+      doneBytes: 5e6,
+      totalBytes: 10e6,
+    })
+  })
+})

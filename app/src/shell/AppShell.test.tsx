@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -11,7 +12,11 @@ import { useTaskStore } from '@/stores/tasks'
 
 async function renderAt(path: string) {
   const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }))
-  render(<RouterProvider router={router} />)
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
   await screen.findByRole('navigation')
   return router
 }
@@ -34,9 +39,9 @@ beforeEach(() => {
 
 describe('navigation', () => {
   it('marks only the current page', async () => {
-    await renderAt('/models')
-    expect(currentLink()).toEqual(['Models'])
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Models')
+    await renderAt('/start')
+    expect(currentLink()).toEqual(['Start'])
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Start')
 
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }))
     expect(currentLink()).toEqual(['Settings'])
@@ -49,22 +54,22 @@ describe('navigation', () => {
   })
 })
 
-describe('task bar', () => {
-  it('is shown only while a task runs, and stops it', async () => {
+describe('status bar', () => {
+  it('says ready until a task runs, then stops it', async () => {
     const cancel = vi.spyOn(api, 'cancelTask').mockResolvedValue(undefined)
     await renderAt('/generate')
-    expect(screen.queryByRole('region', { name: 'Running tasks' })).not.toBeInTheDocument()
+    const bar = screen.getByRole('region', { name: 'Status' })
+    expect(bar).toHaveTextContent('Ready')
 
     act(() => {
       useTaskStore
         .getState()
-        .apply({ task_id: 'a', kind: 'train', event: 'progress', step: 50, total: 200 })
+        .apply({ task_id: 'a', kind: 'train', event: 'progress', step: 50, total: 200, loss: 0.4 })
     })
-    const bar = screen.getByRole('region', { name: 'Running tasks' })
     expect(bar).toHaveTextContent('LoRA training')
-    expect(bar).toHaveTextContent('50 / 200 · 25%')
+    expect(bar).toHaveTextContent('50 / 200 steps · loss 0.400')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Stop LoRA training' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save and stop' }))
     expect(cancel).toHaveBeenCalledWith('a')
     expect(bar).toHaveTextContent('Stopping…')
     cancel.mockRestore()

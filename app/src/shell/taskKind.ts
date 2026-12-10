@@ -8,7 +8,7 @@ const KIND_KEYS: Record<string, string> = {
   resources: 'settings_page.prepare_resources',
   transcribe: 'tasks.transcription',
   addon: 'tasks.addon_install',
-  models: 'tasks.model_download',
+  models: 'settings_page.prepare_resources',
   import_models: 'tasks.import_models',
   export_models: 'tasks.export_models',
 }
