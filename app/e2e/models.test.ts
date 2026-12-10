@@ -46,14 +46,6 @@ async function open(search: string, options: Options = {}) {
   return { page, errors }
 }
 
-const stopSeededTraining = (page: Page) =>
-  page.evaluate(() =>
-    fetch('http://127.0.0.1:8765/v1/projects/p-haru/runs/r-haru-3/stop', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer mock-token' },
-    }),
-  )
-
 /** No horizontal scroll anywhere, no scroll of the page as a whole, and `primary` in view. */
 async function expectFits(page: Page, primary: Locator, wholePage = true) {
   const { width } = page.viewportSize()!
@@ -127,16 +119,9 @@ describe('flows', () => {
       await page.waitForTimeout(100)
     expect(requests.filter((url) => url.endsWith('/audio'))).toHaveLength(1)
     await play.click()
-    // A transcription waits for the running task: the training the mock starts with is
-    // stopped first.
-    const importButton = page.getByRole('button', { name: '导入录音' }).first()
-    expect(await importButton.isDisabled()).toBe(true)
-    await page.getByText('等当前任务结束后才能开始。').waitFor()
-    await stopSeededTraining(page)
-    await page.getByText('等当前任务结束后才能开始。').waitFor({ state: 'detached' })
     // A transcription lists its recordings at once and fills in their text as it goes.
     const count = await rows.count()
-    await importButton.click()
+    await page.getByRole('button', { name: '导入录音' }).first().click()
     await list.getByText('转写中…').first().waitFor()
     expect(await rows.count()).toBe(count + 3)
     await shot(page, 'recordings-transcribing')
@@ -167,7 +152,12 @@ describe('flows', () => {
     await issues.getByText('没有发现问题。').waitFor()
 
     // One task runs at a time: the training the mock starts with is stopped first.
-    await stopSeededTraining(page)
+    await page.evaluate(() =>
+      fetch('http://127.0.0.1:8765/v1/projects/p-haru/runs/r-haru-3/stop', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer mock-token' },
+      }),
+    )
     await page.waitForTimeout(1500)
     await start.click()
     await page.getByText('正在预处理').first().waitFor()

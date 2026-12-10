@@ -763,6 +763,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/projects/{project_id}/peaks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Peaks
+     * @description The outline of every recording, for the recordings list. Ones not drawn yet (or drawn
+     *     from audio since replaced) are drawn now.
+     */
+    get: operations['peaks_v1_projects__project_id__peaks_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/projects/{project_id}/voice-captions': {
     parameters: {
       query?: never
@@ -2142,6 +2163,13 @@ export interface components {
        * @default false
        */
       needs_review: boolean
+      /** Sha256 */
+      sha256?: string | null
+      /**
+       * Transcribing
+       * @default false
+       */
+      transcribing: boolean
     } & {
       [key: string]: unknown
     }
@@ -2197,6 +2225,19 @@ export interface components {
             [key: string]: unknown
           }
         | null
+    }
+    /**
+     * Peaks
+     * @description Waveform outlines by recording id: `count` (min, max) pairs of signed bytes (-127 to
+     *     127 for -1 to 1), interleaved, in base64; empty when the audio cannot be read.
+     */
+    Peaks: {
+      /** Count */
+      count: number
+      /** Peaks */
+      peaks: {
+        [key: string]: string
+      }
     }
     /** Project */
     Project: {
@@ -4258,6 +4299,37 @@ export interface operations {
         }
         content: {
           'audio/wav': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  peaks_v1_projects__project_id__peaks_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        project_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Peaks']
         }
       }
       /** @description Validation Error */

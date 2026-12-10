@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { showApiError } from '@/api/messages'
 import { voiceKeys, voiceListQuery } from '@/api/models'
@@ -34,12 +34,28 @@ const PAGE_KINDS = new Set([
 ])
 /** Events after which the page's data is read again. */
 const CHANGES = new Set(['queued', 'saved', 'stopped', 'result', 'error', 'cancelled'])
+/** A transcription lists its recordings and fills in their text as it goes: the projects are
+ * read again on its progress, at most this often. */
+const TRANSCRIPT_REFRESH_MS = 800
 
 /** Reads projects, runs, models and tasks again when a task of the page starts or ends. */
 export function useModelsRefresh(): void {
   const client = useQueryClient()
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (pending.current) clearTimeout(pending.current)
+    },
+    [],
+  )
   useTaskEvents(
     (event) => {
+      if (event.kind === 'transcribe' && event.event === 'progress' && !pending.current) {
+        pending.current = setTimeout(() => {
+          pending.current = null
+          void client.invalidateQueries({ queryKey: projectKeys.all })
+        }, TRANSCRIPT_REFRESH_MS)
+      }
       if (!PAGE_KINDS.has(event.kind) || !CHANGES.has(event.event)) return
       void client.invalidateQueries({ queryKey: taskKeys.list })
       if (event.event === 'queued') return

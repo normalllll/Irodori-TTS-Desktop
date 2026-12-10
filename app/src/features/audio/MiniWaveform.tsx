@@ -54,6 +54,9 @@ function draw(
 export interface MiniWaveformProps {
   /** A backend audio route. */
   path: string
+  /** The outline, when the caller has it (`null` while it is coming): the audio is then only
+   * downloaded to be played. Without it, the audio is downloaded and measured. */
+  peaks?: Float32Array | null
   width?: number
   height?: number
   /** Makes the waveform a button that plays and pauses the audio. */
@@ -68,6 +71,7 @@ export interface MiniWaveformProps {
 /** A small static waveform for table rows and lists. */
 export function MiniWaveform({
   path,
+  peaks: given,
   width = 84,
   height = 20,
   playable,
@@ -85,24 +89,25 @@ export function MiniWaveform({
   const [playing, setPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
 
-  const { data: peaks } = useQuery({
+  const measured = useQuery({
     queryKey: ['audio-peaks', path],
     queryFn: ({ signal }) => loadPeaks(path, signal),
-    enabled: visible,
+    enabled: visible && given === undefined,
     staleTime: Infinity,
     gcTime: 30 * 60_000,
     retry: false,
   })
+  const peaks = given === undefined ? measured.data : given
 
   useEffect(() => {
     const element = canvas.current
-    if (!element || visible) return
+    if (!element || visible || given !== undefined) return
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) setVisible(true)
     })
     observer.observe(element)
     return () => observer.disconnect()
-  }, [visible])
+  }, [visible, given])
 
   useEffect(() => {
     if (canvas.current && peaks) draw(canvas.current, peaks, width, height, progress, color)
@@ -154,7 +159,18 @@ export function MiniWaveform({
     }
   }
 
-  const picture = <canvas ref={canvas} aria-hidden style={{ width, height }} className="block" />
+  const picture = (
+    <span className="relative block" style={{ width, height }}>
+      <canvas ref={canvas} aria-hidden style={{ width, height }} className="block" />
+      {!peaks && (
+        // The outline is still being read: a faint baseline where it will be drawn.
+        <span
+          aria-hidden
+          className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-fill-strong motion-safe:animate-pulse"
+        />
+      )}
+    </span>
+  )
 
   if (!playable) return <span className={cn('inline-flex shrink-0', className)}>{picture}</span>
   return (

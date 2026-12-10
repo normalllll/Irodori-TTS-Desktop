@@ -62,8 +62,27 @@ function materials(prefix: string, lines: string[], count: number, start = 0): M
       duration: Math.round((1.8 + ((number * 37) % 50) / 10) * 10) / 10,
       error: null,
       needs_review: false,
+      sha256: `${prefix}-${number}-audio`,
+      transcribing: false,
     }
   })
+}
+
+/** A recording's outline as the backend sends it: 200 (min, max) int8 pairs in base64, a few
+ * syllable-like swells whose shape depends on the id. */
+function mockPeaks(item: Material): string {
+  const seed = [...item.id].reduce((sum, char) => sum + char.charCodeAt(0), 0)
+  const bytes = new Uint8Array(400)
+  for (let i = 0; i < 200; i += 1) {
+    const swell = Math.abs(Math.sin((i / 200) * Math.PI * (3 + (seed % 4)) + seed))
+    const edge = Math.min(1, i / 12, (199 - i) / 12)
+    const value = Math.round(
+      118 * swell * edge * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.9 + seed))),
+    )
+    bytes[2 * i] = -value & 0xff
+    bytes[2 * i + 1] = value
+  }
+  return btoa(String.fromCharCode(...bytes))
 }
 
 function train(values: TrainValues = {}): TrainValues {
@@ -818,6 +837,18 @@ export const modelsHandlers: HttpHandler[] = [
     }),
   ),
 
+  http.get(
+    mockUrl('/v1/projects/:id/peaks'),
+    guarded(({ params }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      return json({
+        count: 200,
+        peaks: Object.fromEntries(project.materials.map((item) => [item.id, mockPeaks(item)])),
+      })
+    }),
+  ),
+
   http.put(
     mockUrl('/v1/projects/:id/voice-captions'),
     guarded(async ({ params, request }) => {
@@ -847,20 +878,33 @@ export const modelsHandlers: HttpHandler[] = [
       if (!project) return error(404, 'api.unknown_project')
       const body = (await request.json()) as { folder?: string | null; materials?: string[] | null }
       const task = newTask('transcribe', project, { total: 4 })
-      const steps = [1, 2, 3, 4].map((step) => () => {
-        emit({ task_id: task.id, kind: 'transcribe', event: 'progress', step, total: 4 })
-      })
-      steps.push(() => {
-        if (body.folder) {
-          const prefix = project.id.replace(/^p-/, '')
-          const added = materials(prefix, LINES, 3, project.materials.length).map((item) => ({
+      // The recordings are listed (without text) as the task starts, and their text arrives
+      // one by one, as the backend's transcription lists and fills them.
+      const prefix = project.id.replace(/^p-/, '')
+      const added = body.folder
+        ? materials(prefix, LINES, 3, project.materials.length).map((item) => ({
             ...item,
             id: `${item.id}-${Date.now().toString(36)}`,
             needs_review: true,
           }))
-          project.materials.push(...added)
-        }
+        : []
+      const texts = added.map((item) => item.text)
+      project.materials.push(
+        ...added.map((item) => ({ ...item, text: '', included: false, transcribing: true })),
+      )
+      for (const item of project.materials) {
+        if (body.materials?.includes(item.id)) item.transcribing = true
+      }
+      const steps = [1, 2, 3, 4].map((step) => () => {
+        const item = project.materials.find((entry) => entry.id === added[step - 1]?.id)
+        if (item) item.text = texts[step - 1] ?? ''
+        emit({ task_id: task.id, kind: 'transcribe', event: 'progress', step, total: 4 })
+      })
+      steps.push(() => {
         for (const item of project.materials) {
+          if (!item.transcribing) continue
+          item.transcribing = false
+          item.included = true
           if (body.materials?.includes(item.id)) item.needs_review = true
         }
         project.initialized = false
