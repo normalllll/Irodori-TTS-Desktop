@@ -2,6 +2,7 @@ import path from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'bun:test'
 import { chromium, type Browser, type Locator, type Page, type ViewportSize } from 'playwright-core'
 import { serveApp } from './harness'
+import { expectClearOfTitleStrip } from './shellPage'
 
 const OUTPUT = path.join(import.meta.dir, 'output')
 const SMALL = { width: 1280, height: 688 }
@@ -263,6 +264,69 @@ async function expectFits(viewport: ViewportSize, generate: string) {
   expect(box.x + box.width).toBeLessThanOrEqual(footer.x + footer.width)
   expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
 }
+
+/** How far the right column and its two upper cards scroll, and the recent rows in view. */
+const column = () =>
+  main()
+    .locator('aside')
+    .evaluate((aside) => {
+      const hidden = (element: Element) => element.scrollHeight - element.clientHeight
+      const card = (id: string) => aside.querySelector(`[aria-labelledby=${id}]`)!
+      const list = card('generate-recent').querySelector('ul')!
+      const bounds = list.getBoundingClientRect()
+      return {
+        column: hidden(aside),
+        source: hidden(card('generate-source')),
+        guidance: hidden(card('generate-guidance').lastElementChild!),
+        rows: [...list.children].filter((row) => {
+          const box = row.getBoundingClientRect()
+          return box.top >= bounds.top - 1 && box.bottom <= bounds.bottom + 1
+        }).length,
+      }
+    })
+
+describe('the right column', () => {
+  for (const locale of ['zh-CN', 'en'] as const) {
+    for (const viewport of [SMALL, LARGE]) {
+      it(`shows all of itself in ${locale} at ${viewport.width}×${viewport.height}`, async () => {
+        await open({ viewport, locale })
+        await page.waitForTimeout(500)
+        const { rows, ...hidden } = await column()
+        expect(hidden).toEqual({ column: 0, source: 0, guidance: 0 })
+        expect(rows).toBeGreaterThanOrEqual(3)
+        await expectClearOfTitleStrip(page)
+      }, 60_000)
+    }
+  }
+
+  it('keeps three recent rows when a card has more than fits', async () => {
+    await open()
+    await button('选择文件').click()
+    await page.getByText('sample_02.wav').waitFor()
+    await button('更多').click()
+    await page.waitForTimeout(500)
+    // The rows that were asked for are in view, not below the fold of their card.
+    const rows = (await main().getByRole('switch').boundingBox())!
+    const card = (await main().locator('[aria-labelledby=generate-guidance]').boundingBox())!
+    expect(rows.y + rows.height).toBeLessThanOrEqual(card.y + card.height)
+    for (const mode of ['参考音频', '用文字描述']) {
+      await main().getByRole('radio', { name: mode }).click()
+      await page.waitForTimeout(500)
+      const now = await column()
+      expect(now.column).toBe(0)
+      expect(now.rows).toBeGreaterThanOrEqual(3)
+    }
+    await page.screenshot({ path: path.join(OUTPUT, 'generate-column-more-zh-CN.png') })
+  }, 60_000)
+
+  it('keeps the recent card in view in the smallest window', async () => {
+    await open({ viewport: MINIMUM })
+    const heading = (await main().getByRole('heading', { name: '最近生成' }).boundingBox())!
+    const aside = (await main().locator('aside').boundingBox())!
+    expect(heading.y + heading.height).toBeLessThanOrEqual(aside.y + aside.height)
+    expect((await column()).rows).toBeGreaterThanOrEqual(3)
+  }, 60_000)
+})
 
 describe('layout', () => {
   // Three problems and a selection: the editor card at its fullest.

@@ -1,6 +1,6 @@
-export function Logo() {
+export function Logo({ size = 40 }: { size?: number }) {
   return (
-    <svg width="40" height="40" viewBox="0 0 256 256" role="img" aria-label="Irodori TTS">
+    <svg width={size} height={size} viewBox="0 0 256 256" role="img" aria-label="Irodori TTS">
       <path
         fill="#42c8fa"
         d="M234 44 L240 68 V156 A52 52 0 0 1 188 208 H92 L54 244 Q46 248 48 240 L58 207 A52 52 0 0 1 43 201 Z"

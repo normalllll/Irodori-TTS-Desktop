@@ -1,10 +1,10 @@
 import {
+  Cube24Filled,
+  Cube24Regular,
   DeviceEq24Filled,
   DeviceEq24Regular,
   Home24Filled,
   Home24Regular,
-  Person24Filled,
-  Person24Regular,
   Settings24Filled,
   Settings24Regular,
   type FluentIcon,
@@ -12,7 +12,6 @@ import {
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useResources } from '@/api/resources'
-import { Logo } from './Logo'
 
 interface Destination {
   to: '/start' | '/generate' | '/models' | '/settings'
@@ -32,8 +31,8 @@ const PRIMARY: Destination[] = [
   {
     to: '/models',
     label: 'app_shell.nav_models',
-    icon: Person24Regular,
-    activeIcon: Person24Filled,
+    icon: Cube24Regular,
+    activeIcon: Cube24Filled,
   },
 ]
 
@@ -55,6 +54,9 @@ function NavItem({
   return (
     <Link
       to={to}
+      // A click leaves the focus where it was: a link focused by the mouse would show its focus
+      // ring when the window is activated again from the keyboard.
+      onMouseDown={(event) => event.preventDefault()}
       className="flex w-16 flex-col items-center gap-1 rounded-rail py-2 text-center text-[11px] leading-tight font-bold no-underline"
       activeProps={{ className: 'text-accent-text hover:text-accent-text' }}
       inactiveProps={{ className: 'text-muted hover:text-fg' }}
@@ -96,11 +98,8 @@ export function NavRail() {
   return (
     <nav
       aria-label={t('app_shell.nav_label')}
-      className="flex w-[84px] shrink-0 flex-col items-center gap-1.5 border-r border-border bg-surface py-4"
+      className="flex w-[84px] shrink-0 flex-col items-center gap-1.5 bg-surface pt-2 pb-4"
     >
-      <div className="mb-3">
-        <Logo />
-      </div>
       {PRIMARY.map((destination) => (
         <NavItem
           key={destination.to}

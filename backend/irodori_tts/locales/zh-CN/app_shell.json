@@ -35,5 +35,9 @@
   "task_view": "查看",
   "toast_dismiss": "关闭提示",
   "toast_stop_failed": "没能停止任务",
-  "toast_task_failed": "{task}失败"
+  "toast_task_failed": "{task}失败",
+  "window_close": "关闭",
+  "window_maximize": "最大化",
+  "window_minimize": "最小化",
+  "window_restore": "向下还原"
 }

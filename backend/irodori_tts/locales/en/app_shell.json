@@ -35,5 +35,9 @@
   "task_view": "View",
   "toast_dismiss": "Dismiss",
   "toast_stop_failed": "Could not stop the task",
-  "toast_task_failed": "{task} failed"
+  "toast_task_failed": "{task} failed",
+  "window_close": "Close",
+  "window_maximize": "Maximize",
+  "window_minimize": "Minimize",
+  "window_restore": "Restore down"
 }
