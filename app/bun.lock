@@ -11,7 +11,10 @@
         "@codemirror/state": "^6.7.6",
         "@codemirror/view": "^6.44.2",
         "@fluentui/react-icons": "~2.0.347",
-        "@fontsource/noto-sans-jp": "^5.3.2",
+        "@fontsource-variable/jetbrains-mono": "^5.3.1",
+        "@fontsource-variable/noto-sans-jp": "^5.3.2",
+        "@fontsource-variable/noto-sans-sc": "^5.3.2",
+        "@fontsource-variable/sora": "^5.3.1",
         "@hookform/resolvers": "~7.0.12",
         "@tanstack/react-query": "^5.108.7",
         "@tanstack/react-router": "^1.171.0",
@@ -141,7 +144,13 @@
 
     "@fluentui/react-icons": ["@fluentui/react-icons@2.0.347", "", { "dependencies": { "@griffel/react": "1.7.8", "tslib": "2.9.1" }, "peerDependencies": { "react": ">=16.8.0 <20.0.0" } }, "sha512-cu5VrxrdT6ccwhUy2TKOMpIKt0Sm0PRcv7E2Ez9ko4RgiGhveP5CKyZFFhauYz6lpl/BmNlnJepnWETxTFRhHQ=="],
 
-    "@fontsource/noto-sans-jp": ["@fontsource/noto-sans-jp@5.3.2", "", {}, "sha512-u0L7ctzYPVNcNXSgnclPMaf/VTTmT5bE4FucRZFpQKnezCx9Q2HNFBgMGy6U6FfYkxdymu5WWstp3dxicyRsnA=="],
+    "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@5.3.1", "", {}, "sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg=="],
+
+    "@fontsource-variable/noto-sans-jp": ["@fontsource-variable/noto-sans-jp@5.3.2", "", {}, "sha512-cTSTDvPrhRmsn1Ks55chkQ364Tem6a0MVrFhgscMPf62CP6+vK27s3mLSZMyB0hwte7HafZ+g1EBtltPZGaJIA=="],
+
+    "@fontsource-variable/noto-sans-sc": ["@fontsource-variable/noto-sans-sc@5.3.2", "", {}, "sha512-mb8U97YKhpQdxfVJMRQr0jVWtP5yXObNSHzKTQ4NzwOd/A20pi0cOl1UFX1ZffqQ+HkBu/WplAZtMN/yjh4P8A=="],
+
+    "@fontsource-variable/sora": ["@fontsource-variable/sora@5.3.1", "", {}, "sha512-51uJPQjPEb8Laes5+iVksx/Zv4sLPbhkF+/d6W8AlD+bsdsEQIROdCd6o9Blt3RVxwtiUup3BdoJjjVips5LGA=="],
 
     "@griffel/core": ["@griffel/core@1.21.4", "", { "dependencies": { "@emotion/hash": "0.9.2", "@griffel/style-types": "1.4.3", "csstype": "3.2.4", "rtl-css-js": "1.16.1", "stylis": "4.4.0", "tslib": "2.9.1" } }, "sha512-Pt6tjaBCOYYC76L7U5yl3r+UqOGXEbeskvYuqUsUzaVQR2ueoMErA2+bRjvVPFr8NvvhPVU+QNBqd9Deg5st2A=="],
 

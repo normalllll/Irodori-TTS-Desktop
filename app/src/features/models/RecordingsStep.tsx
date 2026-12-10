@@ -9,17 +9,15 @@ import {
   Pause16Filled,
   Search16Regular,
 } from '@fluentui/react-icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { showApiError, translateMessage, isMessage } from '@/api/messages'
 import {
   editRecording,
   importRecordings,
   materialAudioPath,
-  peaksSignature,
   projectKeys,
-  projectPeaksQuery,
   removeRecordings,
   setVoiceCaptions,
   transcribe,
@@ -38,22 +36,36 @@ import { MiniWaveform } from '@/features/audio/MiniWaveform'
 import { CompactTagEditor } from '@/features/tag-editor/CompactTagEditor'
 import { stripTags } from '@/features/tag-editor/tags'
 import { onFileDrop, pickFiles, pickFolder } from '@/platform/files'
-import { useBusy, useProjectTask } from './data'
 import {
   cleanCaptions,
-  draftOf,
   filterRecordings,
   needsAttention,
-  planDrop,
   recordingStatus,
   RECORDING_TONE,
-  sameDraft,
-  type RecordingDraft,
   type RecordingStatus,
 } from './state'
-import { IconButton, PlayButton, SectionLabel, ToneText, WELL } from './ui'
-import { useRowWindow } from './rowWindow'
+import { IconButton, PANEL, PlayButton, SectionLabel, ToneText } from './ui'
 import { usePlayer } from './usePlayer'
+
+interface Draft {
+  text: string
+  style_captions: string[]
+  included: boolean
+}
+
+const draftOf = (item: Material): Draft => ({
+  text: item.text,
+  style_captions: item.style_captions,
+  included: item.included,
+})
+
+const sameDraft = (a: Draft, b: Draft) =>
+  a.text === b.text &&
+  a.included === b.included &&
+  a.style_captions.length === b.style_captions.length &&
+  a.style_captions.every((caption, index) => caption === b.style_captions[index])
+
+const AUDIO = /\.(wav|flac|ogg|mp3|m4a|opus)$/i
 
 export function recordingStatusText(t: (key: string) => string, status: RecordingStatus): string {
   return t(`page_models.recording_${status}`)
@@ -66,41 +78,17 @@ export interface RecordingsStepProps {
   focus?: string | null
 }
 
-/** The height of a recording's row; the list places each row by it. */
-const ROW_HEIGHT = 46
-
 export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
   const { t } = useTranslation()
   const client = useQueryClient()
   const [query, setQuery] = useState('')
-  const [attentionWanted, setAttentionWanted] = useState(false)
+  const [attentionOnly, setAttentionOnly] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(focus ?? null)
-  // A transcription starts only while the backend runs nothing else.
-  const waiting = useBusy()
-  const importing = useProjectTask(project.root)?.kind === 'transcribe'
-  const attention = project.materials.filter(needsAttention).length
-  // With nothing left to review the filter is off and cannot be turned on.
-  const attentionOnly = attentionWanted && attention > 0
   const rows = useMemo(
     () => filterRecordings(project.materials, query, attentionOnly),
     [project.materials, query, attentionOnly],
   )
-  const signature = useMemo(() => peaksSignature(project.materials), [project.materials])
-  const { attach: attachRows, first, end } = useRowWindow(rows.length, ROW_HEIGHT)
-  // The row that plays stays rendered when it scrolls away, so its sound goes on.
-  const [playingId, setPlayingId] = useState<string | null>(null)
-  const reportPlaying = useCallback(
-    (id: string, playing: boolean) =>
-      setPlayingId((current) => (playing ? id : current === id ? null : current)),
-    [],
-  )
-  const playingIndex = playingId ? rows.findIndex((item) => item.id === playingId) : -1
-  const rendered: number[] = []
-  for (let index = first; index < end; index += 1) rendered.push(index)
-  if (playingIndex >= 0 && (playingIndex < first || playingIndex >= end)) {
-    rendered.push(playingIndex)
-  }
-  const { data: peaks } = useQuery(projectPeaksQuery(project.id, signature))
+  const attention = project.materials.filter(needsAttention).length
   const selected =
     project.materials.find((item) => item.id === selectedId) ?? rows[0] ?? project.materials[0]
 
@@ -111,7 +99,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
     if (focus) {
       setSelectedId(focus)
       setQuery('')
-      setAttentionWanted(false)
+      setAttentionOnly(false)
     }
   }
 
@@ -169,17 +157,23 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
   }
 
   // Dropped folders are transcribed like the import button's; a CSV beside them names the text.
-  const drop = (paths: string[]) => {
-    const plan = planDrop(paths, { busy, waiting })
-    if (plan.kind === 'not_a_folder') showError(t('page_models.drop_folder'))
-    if (plan.kind !== 'import') return
-    for (const folder of plan.folders) void importFolder(folder, plan.csv, !!plan.csv)
-  }
-  const dropRef = useRef(drop)
+  const dropRef = useRef(importFolder)
   useEffect(() => {
-    dropRef.current = drop
+    dropRef.current = importFolder
   })
-  useEffect(() => onFileDrop((paths) => dropRef.current(paths)), [])
+  useEffect(
+    () =>
+      onFileDrop((paths) => {
+        const csv = paths.find((path) => /\.csv$/i.test(path))
+        const folders = paths.filter((path) => !/\.[a-z0-9]{2,5}$/i.test(path))
+        if (paths.some((path) => AUDIO.test(path)) && folders.length === 0) {
+          showError(t('page_models.drop_folder'))
+          return
+        }
+        for (const folder of folders) void dropRef.current(folder, csv, !!csv)
+      }),
+    [t],
+  )
 
   const downloadTemplate = async () => {
     try {
@@ -223,16 +217,16 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 gap-[18px]">
+    <div className="flex min-h-0 flex-1 gap-3.5">
       <section
         aria-label={t('page_models.recordings_label')}
-        className="@container flex min-w-0 flex-1 flex-col overflow-hidden"
+        className={cn(PANEL, '@container flex min-w-0 flex-1 flex-col overflow-hidden')}
       >
-        <div className="flex flex-wrap items-center gap-2 pb-3">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3.5">
           <Button
             variant="primary"
             size="pill"
-            disabled={busy || waiting}
+            disabled={busy}
             onClick={() => void importAndTranscribe()}
           >
             <Add16Regular aria-hidden />
@@ -255,7 +249,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             </MenuItem>
             <MenuSeparator />
             <MenuItem
-              disabled={rows.length === 0 || waiting}
+              disabled={rows.length === 0}
               onClick={() => void retranscribe(rows.map((item) => item.id))}
             >
               {t('page_models.retranscribe_listed', { count: rows.length })}
@@ -271,31 +265,24 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           <button
             type="button"
             aria-pressed={attentionOnly}
-            disabled={attention === 0}
-            onClick={() => setAttentionWanted(!attentionOnly)}
+            onClick={() => setAttentionOnly((value) => !value)}
             className={cn(
               'inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-pill border-0 px-3.5 text-[13px] font-bold whitespace-nowrap',
-              attention === 0
-                ? 'bg-fill text-muted'
-                : attentionOnly
-                  ? 'bg-sound-dot text-white'
-                  : 'bg-sound-soft text-sound-fg',
+              attentionOnly ? 'bg-sound-dot text-white' : 'bg-sound-soft text-sound-fg',
             )}
           >
-            {attention > 0 && (
-              <span
-                className={cn(
-                  'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-pill px-1 font-display text-[10.5px] font-extrabold tabular-nums',
-                  attentionOnly ? 'bg-white/30 text-white' : 'bg-sound-dot text-white',
-                )}
-              >
-                {attention}
-              </span>
-            )}
+            <span
+              className={cn(
+                'inline-flex size-[18px] items-center justify-center rounded-pill font-display text-[10.5px] font-extrabold',
+                attentionOnly ? 'bg-white/30 text-white' : 'bg-sound-dot text-white',
+              )}
+            >
+              {attention}
+            </span>
             {t('page_models.needs_review_filter')}
           </button>
           <span className="flex-1" />
-          <label className="flex h-[34px] w-[min(210px,30%)] min-w-[120px] shrink-0 items-center gap-1.5 rounded-pill bg-fill px-3.5 text-muted">
+          <label className="flex h-[34px] w-[150px] shrink-0 items-center gap-1.5 rounded-pill bg-fill px-3 text-muted">
             <Search16Regular aria-hidden className="shrink-0" />
             <input
               value={query}
@@ -306,29 +293,14 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             />
           </label>
         </div>
-        {waiting && (
-          <p className="m-0 -mt-1.5 px-3.5 pb-1.5 text-xs text-muted">
-            {t('page_models.wait_for_task')}
-          </p>
-        )}
 
-        {project.materials.length === 0 && importing ? (
-          <EmptyState
-            className="flex-1"
-            title={t('page_models.importing_recordings')}
-            description={t('page_models.importing_recordings_hint')}
-          />
-        ) : project.materials.length === 0 ? (
+        {project.materials.length === 0 ? (
           <EmptyState
             className="flex-1"
             title={t('page_models.no_recordings')}
             description={t('page_models.no_recordings_hint')}
             action={
-              <Button
-                size="pill"
-                disabled={busy || waiting}
-                onClick={() => void importAndTranscribe()}
-              >
+              <Button size="pill" disabled={busy} onClick={() => void importAndTranscribe()}>
                 {t('page_models.import_recordings')}
               </Button>
             }
@@ -337,52 +309,40 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           <>
             <div
               role="row"
-              className="flex h-[30px] shrink-0 items-center gap-3.5 px-3.5 text-[11.5px] font-bold text-muted"
+              className="flex items-center gap-3 px-4 pt-1.5 pb-2 text-[11.5px] font-bold text-muted"
             >
-              <span className="w-[17px] shrink-0" title={t('page_models.included')}>
-                <span className="sr-only">{t('page_models.column_train')}</span>
+              <span className="w-5 shrink-0 leading-tight" title={t('page_models.included')}>
+                {t('page_models.column_train')}
               </span>
-              <span className="w-7 shrink-0" />
+              <span className="w-[30px] shrink-0" />
               <span className="min-w-0 flex-1">{t('page_models.column_text')}</span>
-              <span className="w-[88px] shrink-0 @max-[520px]:hidden">
+              <span className="w-[84px] shrink-0 @max-[520px]:hidden">
                 {t('page_models.column_wave')}
               </span>
-              <span className="w-[52px] shrink-0">{t('page_models.column_duration')}</span>
-              <span className="w-[84px] shrink-0">{t('page_models.column_status')}</span>
+              <span className="w-14 shrink-0">{t('page_models.column_duration')}</span>
+              <span className="w-[62px] shrink-0">{t('page_models.column_status')}</span>
             </div>
-            <div ref={attachRows} className="min-h-0 flex-1 overflow-y-auto">
+            <div
+              role="list"
+              aria-label={t('page_models.recordings_label')}
+              className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
+            >
               {rows.length === 0 && (
                 <p className="m-0 p-4 text-center text-xs text-muted">
                   {t('page_models.nothing_matches')}
                 </p>
               )}
-              {/* Only the rows near the scroll position are rendered, each at its own place. */}
-              <div
-                role="list"
-                aria-label={t('page_models.recordings_label')}
-                className="relative"
-                style={{ height: rows.length * ROW_HEIGHT }}
-              >
-                {rendered.map((index) => {
-                  const item = rows[index]!
-                  return (
-                    <RecordingRow
-                      key={item.id}
-                      style={{ top: index * ROW_HEIGHT }}
-                      position={index + 1}
-                      total={rows.length}
-                      onPlaying={reportPlaying}
-                      projectId={project.id}
-                      item={item}
-                      peaks={peaks?.get(item.id) ?? null}
-                      active={item.id === selected?.id}
-                      busy={busy}
-                      onSelect={() => setSelectedId(item.id)}
-                      onInclude={(included) => void setIncluded(item, included)}
-                    />
-                  )
-                })}
-              </div>
+              {rows.map((item) => (
+                <RecordingRow
+                  key={item.id}
+                  projectId={project.id}
+                  item={item}
+                  active={item.id === selected?.id}
+                  busy={busy}
+                  onSelect={() => setSelectedId(item.id)}
+                  onInclude={(included) => void setIncluded(item, included)}
+                />
+              ))}
             </div>
           </>
         )}
@@ -393,7 +353,6 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           key={selected.id}
           project={project}
           item={selected}
-          peaks={peaks?.get(selected.id) ?? null}
           busy={busy}
           position={project.materials.indexOf(selected)}
           onMove={(offset) => {
@@ -406,8 +365,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             patchCache(item)
             void refresh()
           }}
-          // Transcribing needs the GPU, so any running task makes it wait.
-          onRetranscribe={waiting ? undefined : () => void retranscribe([selected.id])}
+          onRetranscribe={() => void retranscribe([selected.id])}
           onRemoved={() => {
             setSelectedId(null)
             void refresh()
@@ -416,8 +374,8 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
       ) : (
         <section
           className={cn(
-            WELL,
-            'flex w-[clamp(300px,34.6%,400px)] shrink-0 items-center justify-center p-[18px]',
+            PANEL,
+            'flex w-[clamp(300px,36%,400px)] shrink-0 items-center justify-center p-[18px]',
           )}
         >
           <p className="m-0 text-center text-xs text-muted">{t('page_models.select_recording')}</p>
@@ -428,25 +386,15 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
 }
 
 function RecordingRow({
-  style,
-  position,
-  total,
-  onPlaying,
   projectId,
   item,
-  peaks,
   active,
   busy,
   onSelect,
   onInclude,
 }: {
-  style: CSSProperties
-  position: number
-  total: number
-  onPlaying: (id: string, playing: boolean) => void
   projectId: string
   item: Material
-  peaks: Float32Array | null
   active: boolean
   busy: boolean
   onSelect: () => void
@@ -456,22 +404,15 @@ function RecordingRow({
   const path = materialAudioPath(projectId, item.id)
   const { playing, toggle } = usePlayer(path)
   const status = recordingStatus(item)
-  useEffect(() => {
-    onPlaying(item.id, playing)
-    return () => onPlaying(item.id, false)
-  }, [onPlaying, item.id, playing])
   return (
     <div
       role="listitem"
-      aria-posinset={position}
-      aria-setsize={total}
-      style={style}
       className={cn(
-        'absolute inset-x-0 flex h-11 items-center gap-3.5 rounded-[12px] px-3.5',
+        'flex h-[46px] shrink-0 items-center gap-3 rounded-[14px] px-2',
         active ? 'bg-accent-soft' : 'hover:bg-row-active',
       )}
     >
-      <span className="flex w-[17px] shrink-0 justify-center">
+      <span className="flex w-5 shrink-0 justify-center">
         <Checkbox
           aria-label={t('page_models.include_named', { name: item.file_name })}
           checked={item.included}
@@ -484,7 +425,7 @@ function RecordingRow({
         aria-label={t('page_models.play_named', { name: item.file_name })}
         aria-pressed={playing}
         onClick={() => void toggle()}
-        className="flex size-7 shrink-0 items-center justify-center rounded-[9px] border-0 bg-fill-strong p-0 text-fg"
+        className="flex size-[30px] shrink-0 items-center justify-center rounded-control-sm border-0 bg-fill-strong p-0 text-fg"
       >
         {playing ? <Pause16Filled aria-hidden /> : <Play16Filled aria-hidden className="size-3" />}
       </button>
@@ -493,33 +434,28 @@ function RecordingRow({
         aria-current={active ? 'true' : undefined}
         aria-label={stripTags(item.text) || item.file_name}
         onClick={onSelect}
-        className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3.5 border-0 bg-transparent p-0 text-left text-fg"
+        className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left text-fg"
       >
         <span
           lang="ja"
           title={item.text}
           className={cn(
-            'min-w-0 flex-1 truncate font-ja text-sm font-medium',
+            'min-w-0 flex-1 truncate font-ja text-[13.5px] font-medium',
             !item.included && 'text-muted',
             !item.text && 'text-faint italic',
           )}
         >
-          {stripTags(item.text) ||
-            t(item.transcribing ? 'page_models.transcribing_text' : 'page_models.no_text')}
+          {stripTags(item.text) || t('page_models.no_text')}
         </span>
-        <span className="flex w-[88px] shrink-0 items-center @max-[520px]:hidden">
-          <MiniWaveform
-            path={path}
-            peaks={peaks}
-            color={active ? '--accent-deep' : '--track-strong'}
-          />
+        <span className="flex w-[84px] shrink-0 items-center @max-[520px]:hidden">
+          <MiniWaveform path={path} color={active ? '--accent-deep' : '--track-strong'} />
         </span>
-        <span className="w-[52px] shrink-0 font-display text-[12.5px] font-semibold text-fg-2 tabular-nums">
+        <span className="w-14 shrink-0 font-display text-[12.5px] font-semibold text-fg-2 tabular-nums">
           {item.duration != null
             ? t('page_models.seconds', { value: item.duration.toFixed(1) })
             : '–'}
         </span>
-        <span className="w-[84px] shrink-0 text-xs font-bold">
+        <span className="w-[62px] shrink-0 text-xs font-bold">
           <ToneText tone={RECORDING_TONE[status]}>{recordingStatusText(t, status)}</ToneText>
         </span>
       </button>
@@ -530,7 +466,6 @@ function RecordingRow({
 function RecordingDetail({
   project,
   item,
-  peaks,
   busy,
   position,
   onMove,
@@ -540,19 +475,17 @@ function RecordingDetail({
 }: {
   project: Project
   item: Material
-  peaks: Float32Array | null
   busy: boolean
   position: number
   onMove: (offset: number) => void
   onSaved: (item: Material) => void
-  /** Absent while another task runs. */
-  onRetranscribe?: () => void
+  onRetranscribe: () => void
   onRemoved: () => void
 }) {
   const { t } = useTranslation()
   const path = materialAudioPath(project.id, item.id)
   const player = usePlayer(path)
-  const [draft, setDraft] = useState<RecordingDraft>(() => draftOf(item))
+  const [draft, setDraft] = useState<Draft>(() => draftOf(item))
   const [blocked, setBlocked] = useState(false)
   const [saving, setSaving] = useState(false)
   const [adding, setAdding] = useState<string | null>(null)
@@ -634,34 +567,32 @@ function RecordingDetail({
     <section
       aria-label={t('page_models.detail_label')}
       className={cn(
-        WELL,
-        'flex w-[clamp(300px,34.6%,400px)] shrink-0 flex-col gap-3 overflow-hidden px-[18px] py-4',
+        PANEL,
+        'flex w-[clamp(300px,36%,400px)] shrink-0 flex-col gap-3.5 overflow-hidden p-[18px]',
       )}
     >
       <div className="flex items-center gap-1.5">
-        <span className="min-w-0 truncate font-display text-sm font-bold" title={item.file_name}>
+        <span
+          className="min-w-0 flex-1 truncate font-display text-sm font-bold"
+          title={item.file_name}
+        >
           {item.file_name}
         </span>
-        <span className="mr-auto shrink-0 pl-0.5 text-xs text-muted tabular-nums">
+        <span className="shrink-0 text-xs text-muted tabular-nums">
           {position + 1} / {project.materials.length}
         </span>
         <IconButton
           label={t('page_models.previous')}
-          className="size-7 rounded-[9px] bg-field! enabled:hover:shade"
+          className="bg-fill"
           onClick={() => onMove(-1)}
         >
           <ChevronLeft16Regular aria-hidden />
         </IconButton>
-        <IconButton
-          label={t('page_models.next')}
-          className="size-7 rounded-[9px] bg-field! enabled:hover:shade"
-          onClick={() => onMove(1)}
-        >
+        <IconButton label={t('page_models.next')} className="bg-fill" onClick={() => onMove(1)}>
           <ChevronRight16Regular aria-hidden />
         </IconButton>
         <IconButton
           label={t('page_models.remove_recording')}
-          className="size-7 rounded-[9px] bg-field! enabled:hover:shade"
           disabled={busy}
           onClick={() => void remove()}
         >
@@ -669,8 +600,8 @@ function RecordingDetail({
         </IconButton>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-        <div className="flex shrink-0 items-center gap-3 rounded-[14px] bg-field px-3 py-2.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto">
+        <div className="flex shrink-0 items-center gap-3 rounded-[16px] bg-fill px-3.5 py-3">
           <PlayButton
             size={40}
             playing={player.playing}
@@ -679,35 +610,30 @@ function RecordingDetail({
             className="bg-pink"
           />
           <span className="flex h-11 min-w-0 flex-1 items-center overflow-hidden">
-            <MiniWaveform path={path} peaks={peaks} width={220} height={40} color="--track" />
+            <MiniWaveform path={path} width={220} height={40} color="--track" />
           </span>
-          <span className="shrink-0 font-display text-xs font-bold text-fg tabular-nums">
+          <span className="shrink-0 font-display text-xs font-semibold text-muted tabular-nums">
             {item.duration != null ? `${item.duration.toFixed(1)}s` : ''}
           </span>
         </div>
 
         <div className="flex shrink-0 flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <SectionLabel oneLine>{t('page_models.text')}</SectionLabel>
+            <SectionLabel>{t('page_models.text')}</SectionLabel>
             {status === 'problem' && (
-              <TextBadge className="bg-danger-bg text-danger-text">
+              <span className="rounded-pill bg-danger-bg px-2 py-0.5 text-[11.5px] font-bold text-danger-text">
                 {t('page_models.recording_problem')}
-              </TextBadge>
+              </span>
             )}
             {status === 'review' && (
-              <TextBadge className="bg-sound-soft text-sound-raw">
+              <span className="rounded-pill bg-sound-soft px-2 py-0.5 text-[11.5px] font-bold text-sound-raw">
                 {t('page_models.asr_differs')}
-              </TextBadge>
-            )}
-            {status === 'language' && (
-              <TextBadge className="bg-sound-soft text-sound-raw">
-                {t('page_models.recording_language')}
-              </TextBadge>
+              </span>
             )}
             {status === 'ok' && asr?.check_text && (
-              <TextBadge className="bg-success-bg text-success-fg">
+              <span className="rounded-pill bg-success-bg px-2 py-0.5 text-[11.5px] font-bold text-success-fg">
                 {t('page_models.asr_agrees')}
-              </TextBadge>
+              </span>
             )}
           </div>
           <CompactTagEditor
@@ -721,12 +647,7 @@ function RecordingDetail({
               {errorText}
             </p>
           )}
-          {status === 'language' && (
-            <p className="m-0 text-xs font-bold break-words text-sound-raw">
-              {t('page_models.not_japanese_note')}
-            </p>
-          )}
-          {(status === 'review' || status === 'language') && asr?.check_text && (
+          {status === 'review' && asr?.check_text && (
             <p className="m-0 text-xs break-words text-fg-4">
               {t('page_models.check_reading')}{' '}
               <span lang="ja" className="font-ja select-text">
@@ -741,11 +662,11 @@ function RecordingDetail({
 
         <div className="flex shrink-0 flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <SectionLabel oneLine>{t('page_models.style_caption')}</SectionLabel>
+            <SectionLabel>{t('page_models.style_caption')}</SectionLabel>
             <button
               type="button"
               onClick={() => setAdding('')}
-              className="ml-auto shrink-0 border-0 bg-transparent p-0 text-xs font-bold whitespace-nowrap text-accent-text underline"
+              className="border-0 bg-transparent p-0 text-xs font-bold text-accent-text underline"
             >
               {t('page_models.add_style_caption')}
             </button>
@@ -768,7 +689,7 @@ function RecordingDetail({
                       style_captions: value.style_captions.filter((entry) => entry !== caption),
                     }))
                   }
-                  className="flex size-[22px] shrink-0 items-center justify-center rounded-pill border-0 bg-transparent p-0 text-accent-soft-fg hover:bg-field/50"
+                  className="flex size-[22px] shrink-0 items-center justify-center rounded-pill border-0 bg-transparent p-0 text-accent-soft-fg hover:bg-surface/50"
                 >
                   <Dismiss12Regular aria-hidden />
                 </button>
@@ -786,7 +707,7 @@ function RecordingDetail({
                   if (event.key === 'Enter') addCaption()
                   if (event.key === 'Escape') setAdding(null)
                 }}
-                className="h-[30px] min-w-40 flex-1 rounded-pill border-0 bg-field px-3 text-[12.5px] font-medium text-fg outline-none focus:shadow-[inset_0_0_0_1.5px_var(--accent)]"
+                className="h-[30px] min-w-40 flex-1 rounded-pill border-0 bg-fill px-3 text-[12.5px] font-medium text-fg outline-none focus:shadow-[inset_0_0_0_1.5px_var(--accent)]"
               />
             )}
           </div>
@@ -794,7 +715,7 @@ function RecordingDetail({
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2 pt-1">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-fill-strong pt-3.5">
         {/* The label stays on one line; the buttons move below it when both do not fit. */}
         <Checkbox
           className="flex-auto whitespace-nowrap"
@@ -803,12 +724,7 @@ function RecordingDetail({
           onCheckedChange={(included) => setDraft((value) => ({ ...value, included }))}
         />
         <div className="ml-auto flex gap-2">
-          <Button
-            size="pill"
-            className="bg-field!"
-            disabled={busy || !onRetranscribe}
-            onClick={onRetranscribe}
-          >
+          <Button size="pill" disabled={busy} onClick={onRetranscribe}>
             {t('page_models.retranscribe')}
           </Button>
           <Button
@@ -823,21 +739,6 @@ function RecordingDetail({
         </div>
       </div>
     </section>
-  )
-}
-
-/** The pill beside the text's title; it elides where the title leaves too little room. */
-function TextBadge({ className, children }: { className: string; children: string }) {
-  return (
-    <span
-      className={cn(
-        'ml-auto min-w-0 truncate rounded-pill px-2 py-0.5 text-[11.5px] font-bold',
-        className,
-      )}
-      title={children}
-    >
-      {children}
-    </span>
   )
 }
 
@@ -873,13 +774,8 @@ function VoiceCaption({ project, busy }: { project: Project; busy: boolean }) {
   return (
     <div className="flex shrink-0 flex-col gap-1.5">
       <div className="flex items-center gap-2">
-        <SectionLabel oneLine>{t('page_models.voice_caption')}</SectionLabel>
-        <span
-          className="min-w-0 flex-1 truncate text-right text-xs text-muted"
-          title={t('page_models.voice_caption_shared')}
-        >
-          {t('page_models.voice_caption_shared')}
-        </span>
+        <SectionLabel>{t('page_models.voice_caption')}</SectionLabel>
+        <span className="text-xs text-muted">{t('page_models.voice_caption_shared')}</span>
       </div>
       <input
         value={value}
@@ -889,7 +785,7 @@ function VoiceCaption({ project, busy }: { project: Project; busy: boolean }) {
         onChange={(event) => setValue(event.target.value)}
         onBlur={() => void commit()}
         onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-        className="h-[42px] w-full min-w-0 rounded-[12px] border-0 bg-field px-3 text-[13px] font-medium text-fg outline-none placeholder:text-faint focus:shadow-[inset_0_0_0_1.5px_var(--accent)] disabled:opacity-50"
+        className="h-[38px] w-full min-w-0 rounded-[12px] border-0 bg-fill px-3 text-[13px] font-medium text-fg outline-none placeholder:text-faint focus:shadow-[inset_0_0_0_1.5px_var(--accent)] disabled:opacity-50"
       />
       {project.voice_captions.length > 1 && (
         <span className="text-xs text-muted">

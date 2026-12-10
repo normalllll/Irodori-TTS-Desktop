@@ -1,6 +1,7 @@
-import '@fontsource/noto-sans-jp/400.css'
-import '@fontsource/noto-sans-jp/500.css'
-import '@fontsource/noto-sans-jp/700.css'
+import '@fontsource-variable/jetbrains-mono'
+import '@fontsource-variable/noto-sans-jp'
+import '@fontsource-variable/noto-sans-sc'
+import '@fontsource-variable/sora'
 import './styles/index.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

@@ -65,7 +65,7 @@ export function GenerateButton({
         {running ? (
           <>
             <Ring step={step} total={total} />
-            <span className="text-[11px] font-extrabold">{total ? step : ''}</span>
+            <span className="font-display text-[11px] font-extrabold">{total ? step : ''}</span>
           </>
         ) : (
           <Play20Filled aria-hidden />

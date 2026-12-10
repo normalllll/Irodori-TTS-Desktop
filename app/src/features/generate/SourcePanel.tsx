@@ -40,7 +40,7 @@ function ReferenceRow({ reference, onRemove }: { reference: Reference; onRemove:
       <span className="flex min-w-0 flex-1 flex-col">
         <span
           className={cn(
-            'truncate text-[12.5px] font-semibold',
+            'truncate font-display text-[12.5px] font-semibold',
             reference.missing && 'text-danger-text',
           )}
           title={name}
@@ -63,7 +63,7 @@ function ReferenceRow({ reference, onRemove }: { reference: Reference; onRemove:
         </span>
       </span>
       {!reference.missing && (
-        <span className="shrink-0 text-[11.5px] font-semibold text-muted">
+        <span className="shrink-0 font-display text-[11.5px] font-semibold text-muted">
           {reference.duration.toFixed(1)}s
         </span>
       )}

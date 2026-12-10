@@ -139,7 +139,7 @@ export function Waveform({ path, height = 84, regions, className }: WaveformProp
           </p>
         )}
       </div>
-      <span className="shrink-0 text-xs font-semibold whitespace-nowrap text-muted">
+      <span className="shrink-0 font-display text-xs font-semibold whitespace-nowrap text-muted">
         {formatTime(time)} / {formatTime(loaded?.duration ?? 0)}
       </span>
     </div>
