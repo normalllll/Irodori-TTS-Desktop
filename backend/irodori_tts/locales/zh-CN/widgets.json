@@ -1,0 +1,15 @@
+{
+  "audio_file_missing": "找不到音频文件：{p1}",
+  "audio_player": "音频播放器",
+  "audio_position": "音频播放位置",
+  "choose": "选择",
+  "close": "关闭",
+  "listen": "试听",
+  "no_records_yet": "暂无记录",
+  "pause": "暂停",
+  "play_or_pause": "播放或暂停",
+  "playback_failed": "播放失败：",
+  "save": "保存",
+  "selectable_records": "可选择的条目列表",
+  "volume": "音量"
+}

@@ -1,0 +1,8 @@
+{
+  "checking": "Checking {p1} / {p3}",
+  "download_corrupt": "{file} was downloaded damaged and has been removed. Start the download again.",
+  "download_incomplete": "The download of {file} ended early. Start it again to continue where it stopped.",
+  "resource_verification_failed_prepare_resources_again": "A base model file failed verification: {p1}. Click Download again to replace it.",
+  "resources_are_not_ready_choose_prepare_resources": "The base model is not ready. Download it on Getting started, then retry. ",
+  "verify_found_missing_file": "A base model file is missing: {file}. Download the base model to restore it."
+}

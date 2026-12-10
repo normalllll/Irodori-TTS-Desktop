@@ -1,0 +1,13 @@
+{
+  "a_project_task_is_running_wait_for": "A project task is running. Wait for it to finish.",
+  "directory_is_not_in_the_cleanup_allowlist": "Directory is not in the cleanup allowlist",
+  "enter_a_project_name": "Enter a project name",
+  "links_are_not_allowed": "Links are not allowed: {p1}",
+  "path_escapes_the_project": "Path escapes the project: {p1}",
+  "recording_copy_is_missing_replace_the_recording": "Recording copy is missing. Replace the recording.",
+  "refusing_to_delete_the_root": "Refusing to delete the folder itself: {p1}",
+  "settings_could_not_be_read": "Settings could not be read and were reset to defaults. The old file was kept as {p1} ({reason}).",
+  "some_files_could_not_be_deleted": "{count} item(s) could not be deleted (in use or read-only), for example {p1}. Close any program using them and delete again.",
+  "symbolic_links_and_directory_junctions_are_not": "Symbolic links and directory junctions are not allowed: {p1}",
+  "unsupported_project_format_open_it_with_a": "Unsupported project format. Open it with a compatible application version."
+}

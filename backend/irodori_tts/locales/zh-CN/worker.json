@@ -1,0 +1,18 @@
+{
+  "adapter_for_another_base": "这个声音是在另一个基础模型（{adapter}）上训练的，无法在 {base} 上运行。",
+  "bf16_is_unsupported_on_this_device_using": "设备不支持 BF16，已匹配 FP32",
+  "checking_recordings": "正在检查录音和文本",
+  "cleaning_previous_initialization_data": "清理旧的预处理数据",
+  "data_was_reinitialized_start_a_new_training": "数据已重新预处理，请开始新训练",
+  "encoding_failed": "编码 {file} 时失败：{reason}",
+  "initialization_data_already_exists_confirm_reinitialization": "已有预处理数据，请确认重新预处理",
+  "insufficient_space_keep_at_least_mb_free": "空间不足，请至少保留 {p1} MB",
+  "loading_voice_model": "正在加载语音模型，需要几秒…",
+  "no_nvidia_cuda_device_detected_check_the": "未检测到可用的 NVIDIA CUDA 设备。请检查显卡驱动，并在“设置”中查看运行环境。",
+  "preparing_training_data": "准备训练数据",
+  "task_stopped_at_a_safe_boundary": "任务已保存并停止",
+  "the_current_task_ran_out_of_gpu": "当前任务显存不足。请降低 batch、目标长度或 rank 后开始新训练；完整检查点已保留。\n",
+  "this_device_does_not_support_this_run": "当前设备不支持此运行使用的 BF16 精度。请在支持 BF16 的设备继续，或创建新运行使用 FP32。",
+  "training_did_not_publish_a_complete_checkpoint": "训练未发布完整检查点",
+  "writing_manifest": "正在写入训练清单"
+}

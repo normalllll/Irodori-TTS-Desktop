@@ -1,0 +1,15 @@
+{
+  "audio_file_missing": "Audio file not found: {p1}",
+  "audio_player": "Audio player",
+  "audio_position": "Audio position",
+  "choose": "Choose",
+  "close": "Close",
+  "listen": "Listen",
+  "no_records_yet": "No records yet",
+  "pause": "Pause",
+  "play_or_pause": "Play or pause",
+  "playback_failed": "Playback failed: ",
+  "save": "Save",
+  "selectable_records": "Selectable records",
+  "volume": "Volume"
+}

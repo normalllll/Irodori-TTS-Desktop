@@ -1,0 +1,19 @@
+{
+  "cannot_read_the_recording_replace_it": "录音读取失败，请替换录音：{p1}",
+  "csv_matches_no_recording": "CSV 中没有一行对应这个文件夹里的录音。file_name 请写成所选文件夹内的路径，例如 001.wav 或 wavs/001.wav。",
+  "csv_requires_file_name_and_text_columns": "CSV 需要 file_name、text 列，style_caption 列可选",
+  "duplicate_csv_association_keep_the_correct_entry": "CSV 中有重复关联，请保留正确的一条：{p1}",
+  "import_and_include_at_least_one_recording": "请导入并纳入至少一段录音",
+  "no_supported_recordings_in_the_selected_folder": "所选文件夹没有支持的录音",
+  "preprocess_blocked_other": "{count} 条录音无法使用，例如 {file}（{reason}）",
+  "recording_error": "{file}：{error}",
+  "recording_exceeds_60_seconds": "录音超过 60 秒，请分段并同步修正文本。",
+  "recording_is_empty_silent_or_contains_invalid": "录音为空、静音或包含无效数值，请替换录音",
+  "recording_is_shorter_than_0_3_seconds": "录音短于 0.3 秒，请替换录音",
+  "style_caption_too_long": "有一条风格描述超过 {limit} 字",
+  "text_encoding_unreadable": "无法读取 {file} 的文本。请另存为 UTF-8、Shift-JIS 或 GB18030 后重新导入。",
+  "transcript_exceeds_500_characters_split_both_audio": "{p0}：转写超过 500 字符，请同步分段录音和文字",
+  "transcript_missing_edit_it_in_recording_details": "{p0}：缺少文本，请在下方编辑",
+  "transcript_too_long": "文本超过 500 字",
+  "voice_caption_too_long": "第 {index} 条声音描述超过 {limit} 字"
+}

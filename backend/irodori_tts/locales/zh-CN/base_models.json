@@ -1,0 +1,10 @@
+{
+  "base_not_recorded": "这个声音没有记录它训练时使用的基础模型，因此无法使用。",
+  "generation_base_missing": "这个声音需要的基础模型尚未安装。请下载或导入后重试。",
+  "import_no_architecture": "{file} 不是 Irodori TTS 基础模型：文件头中没有模型结构信息。",
+  "import_no_tokenizer": "基础模型需要在 {file} 旁边带有分词器文件夹（tokenizer/tokenizer_config.json）。",
+  "needs_catalog_base": "需要基础模型 {name}。请在“开始使用”中下载。",
+  "needs_unknown_base": "需要尚未安装的基础模型（{name}）。请在“设置”中导入训练这个声音时使用的基础模型。",
+  "trained_on_other_version": "训练时使用的是这个基础模型的另一个版本。",
+  "unknown_catalog_base": "{name} 不是本应用可以下载的基础模型。"
+}

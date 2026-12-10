@@ -1,0 +1,18 @@
+{
+  "adapter_for_another_base": "This voice was trained on another base model ({adapter}) and cannot run on {base}.",
+  "bf16_is_unsupported_on_this_device_using": "BF16 is unsupported on this device. Using FP32.",
+  "checking_recordings": "Checking recordings and transcripts",
+  "cleaning_previous_initialization_data": "Cleaning previous preprocessed data",
+  "data_was_reinitialized_start_a_new_training": "Data was preprocessed again. Start a new run.",
+  "encoding_failed": "Encoding {file} failed: {reason}",
+  "initialization_data_already_exists_confirm_reinitialization": "Preprocessed data already exists. Confirm to run again.",
+  "insufficient_space_keep_at_least_mb_free": "Insufficient space. Keep at least {p1} MB free.",
+  "loading_voice_model": "Loading the voice model, this takes a few seconds…",
+  "no_nvidia_cuda_device_detected_check_the": "No NVIDIA CUDA device detected. Check the GPU driver and the runtime info in Settings.",
+  "preparing_training_data": "Preparing training data",
+  "task_stopped_at_a_safe_boundary": "Task saved and stopped",
+  "the_current_task_ran_out_of_gpu": "The current task ran out of GPU memory. Reduce batch size, target length or rank for a new run. Complete checkpoints are preserved.\n",
+  "this_device_does_not_support_this_run": "This device does not support this run's BF16 precision. Resume on a BF16 device, or create a new run using FP32.",
+  "training_did_not_publish_a_complete_checkpoint": "Training did not publish a complete checkpoint",
+  "writing_manifest": "Writing the training list"
+}

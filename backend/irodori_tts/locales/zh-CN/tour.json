@@ -1,0 +1,17 @@
+{
+  "done": "完成",
+  "download_content": "选好模型后在这里下载。下载不了时，可以用旁边的“从文件导入”，导入别人导出的模型。",
+  "download_title": "下载模型",
+  "generate_content": "选择模型，输入日语文本即可生成。每个模型会记住自己的参数。",
+  "generate_title": "生成语音",
+  "guide_content": "随时可以回到这里，查看模型和下载进度。",
+  "guide_title": "开始使用",
+  "next": "下一步",
+  "restart": "重新开始引导",
+  "settings_content": "模型管理、转写默认设置都在这里；想再看一遍引导，点“重新开始引导”。",
+  "settings_title": "设置",
+  "skip": "跳过引导",
+  "step": "{index}/{total} · {title}",
+  "train_content": "用自己的录音做一个模型：文本会自动转写，然后开始训练。导入的模型也在这里。",
+  "train_title": "模型"
+}

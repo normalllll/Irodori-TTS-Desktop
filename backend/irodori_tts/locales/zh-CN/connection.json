@@ -1,0 +1,7 @@
+{
+  "certificate": "证书错误",
+  "http_status": "服务器返回 {code}",
+  "no_dns": "域名无法解析",
+  "timeout": "连接超时",
+  "unreachable": "无法连接服务器"
+}

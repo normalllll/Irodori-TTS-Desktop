@@ -1,0 +1,13 @@
+{
+  "a_project_task_is_running_wait_for": "项目正在执行任务，请等待任务结束",
+  "directory_is_not_in_the_cleanup_allowlist": "清理目录不在允许清单",
+  "enter_a_project_name": "请输入项目名称",
+  "links_are_not_allowed": "不允许链接：{p1}",
+  "path_escapes_the_project": "路径越出项目范围：{p1}",
+  "recording_copy_is_missing_replace_the_recording": "录音副本缺失，请替换录音",
+  "refusing_to_delete_the_root": "拒绝删除整个目录：{p1}",
+  "settings_could_not_be_read": "设置文件无法读取，已恢复默认设置。原文件已保留为 {p1}（{reason}）。",
+  "some_files_could_not_be_deleted": "有 {count} 项无法删除（正被占用或只读），例如 {p1}。请关闭占用它们的程序后再删除一次。",
+  "symbolic_links_and_directory_junctions_are_not": "不允许符号链接或目录联接：{p1}",
+  "unsupported_project_format_open_it_with_a": "项目格式不受支持，请使用匹配版本的应用打开"
+}
