@@ -20,8 +20,9 @@ migration-backups/
 .codex/
 .agents/
 
-# Working notes, kept out of the repository
-docs/
+# Working notes, kept out of the repository; architecture decision records are tracked
+/docs/*
+!/docs/adr/
 
 # Agent working notes
 .agent-work/
