@@ -35,7 +35,7 @@ def source_provenance():
     dirty = git_at(
         UPSTREAM_ROOT, "status", "--porcelain=v1", "--untracked-files=all"
     ).stdout.decode()
-    link = git_at(REPO, "ls-files", "--stage", "--", "upstream/Irodori-TTS").stdout.decode().split()
+    link = git_at(REPO, "ls-files", "--stage", "--", "third_party/Irodori-TTS").stdout.decode().split()
     if head != UPSTREAM_COMMIT or dirty or link[:2] != ["160000", UPSTREAM_COMMIT]:
         raise RuntimeError("Build requires the exact clean pinned upstream submodule and gitlink")
     commit = git_at(REPO, "rev-parse", "--verify", "HEAD", check=False)

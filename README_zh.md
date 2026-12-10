@@ -35,6 +35,7 @@ Windows x64、NVIDIA 显卡和较新的驱动。朗读的文本为日语。
 ```powershell
 git submodule update --init --recursive
 uv sync --python 3.10 --extra cu128
+cd backend
 . ./local-env.ps1
 .venv/Scripts/python.exe desktop_app.py
 ```
@@ -128,7 +129,7 @@ uv sync --python 3.10 --extra cu128
 curl -X POST http://127.0.0.1:7863/v1/generate -H "Content-Type: application/json" -d "{\"text\": \"こんにちは\"}"
 ```
 
-`irodori_tts/mcp_server.py` 是 stdio 方式的 [MCP](https://modelcontextprotocol.io) 服务器，只用标准库调用
+`backend/irodori_tts/mcp_server.py` 是 stdio 方式的 [MCP](https://modelcontextprotocol.io) 服务器，只用标准库调用
 上述 API。工具有 `list_voices`、`synthesize`（等待完成并保存 WAV 文件）、`synthesize_batch`
 和 `get_task`。在 MCP 客户端中添加，例如：
 
@@ -146,13 +147,13 @@ curl -X POST http://127.0.0.1:7863/v1/generate -H "Content-Type: application/jso
 
 ## 工程结构
 
-`upstream/Irodori-TTS` 是子模块，指向我们对原项目的 [fork](https://github.com/normalllll/Irodori-TTS)；
+`backend/third_party/Irodori-TTS` 是子模块，指向我们对原项目的 [fork](https://github.com/normalllll/Irodori-TTS)；
 计算代码的修改都在 fork 里。本仓库只包含桌面应用；`irodori_cli.py infer` 与 `irodori_cli.py train`
 运行 fork 中的命令行工具。开发说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 许可
 
 本项目采用 GPL-3.0-only（[LICENSE](LICENSE)），基于 Aratako 的
-[Irodori-TTS](https://github.com/Aratako/Irodori-TTS)（MIT，见 `upstream/Irodori-TTS/LICENSE`）。
+[Irodori-TTS](https://github.com/Aratako/Irodori-TTS)（MIT，见 `backend/third_party/Irodori-TTS/LICENSE`）。
 模型和其他依赖遵循各自的许可。安装包附带 FFmpeg（GPLv3，见 `runtime/ffmpeg/LICENSE.txt`）和
 7-Zip（见 `runtime/7zip/License.txt`）。

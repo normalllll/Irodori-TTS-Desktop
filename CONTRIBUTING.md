@@ -2,19 +2,20 @@
 
 ## Layout
 
-- `upstream/Irodori-TTS`: [our fork](https://github.com/normalllll/Irodori-TTS) of the original
+- `backend/third_party/Irodori-TTS`: [our fork](https://github.com/normalllll/Irodori-TTS) of the original
   project, a pinned submodule. Change computation code there, as commits that could each be a
   pull request to the original project, in its commit style. Do not copy its files here.
-- `irodori_tts/__init__.py` adds the submodule's package and scripts to the import path. Do not
+- `backend/irodori_tts/__init__.py` adds the submodule's package and scripts to the import path. Do not
   add import hooks or monkey patches.
 - To update: rebase the fork's `desktop-support` branch on the original project, then update the
-  submodule and `UPSTREAM_COMMIT` in `irodori_tts/upstream.py`.
-- Entry points: `desktop_app.py` (the app) and `irodori_cli.py infer|train` (command line).
+  submodule and `UPSTREAM_COMMIT` in `backend/irodori_tts/upstream.py`.
+- Entry points: `backend/desktop_app.py` (the app) and `backend/irodori_cli.py infer|train` (command line).
 - The root `.git` also holds the absorbed submodule metadata; keep it when rewriting history.
 
 ## Checks
 
 ```powershell
+cd backend
 . ./local-env.ps1
 .venv/Scripts/python.exe -m tests.run --timeout 180 unittest tests.test_desktop_core tests.test_desktop_qt tests.test_training_binding tests.test_desktop_i18n tests.test_training_preview tests.test_process_cleanup -v
 .venv/Scripts/python.exe -m ruff check desktop_app.py irodori_cli.py irodori_tts scripts tests
@@ -37,11 +38,11 @@ The transcription check needs reference data under `outputs/asr-bench/ref`.
 ## Models and add-ons
 
 The codec, watermark and speech recognition model files are checked against
-`irodori_tts/desktop/model_pins.json`. After changing a pinned revision or file list, run
+`backend/irodori_tts/desktop/model_pins.json`. After changing a pinned revision or file list, run
 `python -m scripts.pin_models`; `python -m scripts.pin_models --check --offline` fails when the
 file is out of date.
 
-Base speech models are not pinned. The catalog in `irodori_tts/desktop/base_models.py` names
+Base speech models are not pinned. The catalog in `backend/irodori_tts/desktop/base_models.py` names
 their repositories, and the app downloads the latest commit and records it in the resource
 folder's `base-models.json`. A base is identified by the architecture in its checkpoint's
 `config_json` metadata, and voices are matched to bases by it. Keep the `tokenizer/` folder
@@ -77,14 +78,14 @@ during the build and shipped, so the first start does not compile. A package kee
 data in `data/` beside the launcher, and downloads in `resources/`; neither goes into the
 manifest or the archive, and a rebuild leaves `data/` alone.
 
-`Irodori-TTS-Desktop.exe` is compiled from `scripts/launcher/launcher.c` with the app icon; it
+`Irodori-TTS-Desktop.exe` is compiled from `backend/scripts/launcher/launcher.c` with the app icon; it
 starts the package's own Python and passes its arguments on. The build finds MSVC and the
 Windows SDK through `vswhere` (Visual Studio's "Desktop development with C++"); the C runtime
 is linked in, so users need nothing installed.
 
 ## Translations
 
-UI text lives in `irodori_tts/desktop/locales/en.ts` and `zh_CN.ts`, under stable keys; every
+UI text lives in `backend/irodori_tts/desktop/locales/en.ts` and `zh_CN.ts`, under stable keys; every
 key needs both languages. Keep user data (names, inputs, model IDs) out of the catalogs, and
 switch language in place with the existing `bind`/`set_text` helpers.
 

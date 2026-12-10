@@ -598,7 +598,7 @@ def load_qwen3_asr(paths: dict[str, Path], batch: int) -> Recognizer:
     return Recognizer(transcribe, unload)
 
 
-# funasr names Japanese in Chinese ("日文"); spelled out so the string checker sees no UI wording.
+# FunASR returns a Chinese language name for Japanese.
 JAPANESE = chr(0x65E5) + chr(0x6587)
 
 

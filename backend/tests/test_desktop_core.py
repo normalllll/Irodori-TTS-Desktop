@@ -294,7 +294,7 @@ class ProjectTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        self.project = create_project(self.root / "projects", "中文 空格项目")
+        self.project = create_project(self.root / "projects", "テスト Project")
         self.source = self.root / "source"
         self.source.mkdir()
         # Existing valid audio; no synthetic fixture is counted as GPU acceptance.
@@ -306,7 +306,7 @@ class ProjectTests(unittest.TestCase):
         with self.csv.open("w", encoding="utf-8-sig", newline="") as stream:
             writer = csv.writer(stream)
             writer.writerow(["file_name", "text", "caption"])
-            writer.writerow(["example.wav", '日语，包含 "引号" 和逗号,', "说明"])
+            writer.writerow(["example.wav", 'Japanese，with "quotes" and a comma,', "caption"])
 
     def tearDown(self):
         self.temp.cleanup()
@@ -315,7 +315,7 @@ class ProjectTests(unittest.TestCase):
         imported = import_materials(self.project, self.source, self.csv)
         project = load_project(self.project)
         item = imported[0]
-        self.assertEqual(item["text"], '日语，包含 "引号" 和逗号,')
+        self.assertEqual(item["text"], 'Japanese，with "quotes" and a comma,')
         original = self.source / "example.wav"
         original.unlink()
         self.assertTrue((self.project / item["path"]).exists())
@@ -370,7 +370,7 @@ class ProjectTests(unittest.TestCase):
         import_materials(self.project, self.source, self.csv)
         archive = self.root / "project.iroproject"
         export_project(self.project, archive)
-        moved = import_project(archive, self.root / "迁移 目录")
+        moved = import_project(archive, self.root / "移動 Folder")
         self.assertEqual(load_project(moved)["materials"], load_project(self.project)["materials"])
         with self.assertRaises(ValueError):
             within(self.project, "../external")

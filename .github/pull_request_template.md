@@ -22,7 +22,7 @@ data formats, files on disk, background workers, behavior users will notice. -->
 <!-- Commands run and their results, and what you checked by hand in the app (steps, base
 model, GPU). Say what was not tested. -->
 
-- [ ] `ruff check desktop_app.py irodori_cli.py irodori_tts scripts tests`
+- [ ] `cd backend; ruff check desktop_app.py irodori_cli.py irodori_tts scripts tests`
 - [ ] Affected unit and Qt tests (see Checks in CONTRIBUTING.md):
 - [ ] Opt-in GPU checks, if generation, transcription or training changed:
 - [ ] Tried in the app:
@@ -34,7 +34,7 @@ the text changed. Delete this section otherwise. -->
 
 ## Checklist
 
-- [ ] Computation code is changed in the `upstream/Irodori-TTS` fork, not copied here.
+- [ ] Computation code is changed in the `backend/third_party/Irodori-TTS` fork, not copied here.
 - [ ] New or changed UI text has keys in both `en.ts` and `zh_CN.ts`, and the `.qm` files are recompiled.
 - [ ] Changes to pinned models come with an updated `model_pins.json` (`python -m scripts.pin_models`).
 - [ ] Documentation describes the new behavior (README, README_zh, CONTRIBUTING).
