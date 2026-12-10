@@ -1,0 +1,133 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* Utilities resolve to the tokens, so the theme attribute switches every colour. */
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  --color-app: var(--app-bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
+  --color-footer: var(--footer);
+  --color-row-active: var(--row-active);
+  --color-border: var(--border);
+  --color-border-dashed: var(--border-dashed);
+  --color-track: var(--track);
+  --color-track-strong: var(--track-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-fg-4: var(--fg-4);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-text: var(--accent-text);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-fg: var(--accent-soft-fg);
+  --color-selection: var(--selection);
+  --color-wave: var(--wave);
+  --color-pink: var(--pink);
+  --color-pink-strong: var(--pink-strong);
+  --color-tone-bg: var(--tone-bg);
+  --color-tone-fg: var(--tone-fg);
+  --color-tone-soft: var(--tone-soft);
+  --color-sound-bg: var(--sound-bg);
+  --color-sound-fg: var(--sound-fg);
+  --color-sound-dot: var(--sound-dot);
+  --color-sound-raw: var(--sound-raw);
+  --color-sound-soft: var(--sound-soft);
+  --color-scope-bg: var(--scope-bg);
+  --color-scope-fg: var(--scope-fg);
+  --color-scope-solid: var(--scope-solid);
+  --color-scope-raw: var(--scope-raw);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-text: var(--danger-text);
+  --color-success-bg: var(--success-bg);
+  --color-success-fg: var(--success-fg);
+  --color-success-solid: var(--success-solid);
+
+  --shadow-panel: var(--elevation-panel);
+  --shadow-pill: var(--elevation-pill);
+  --shadow-control: var(--elevation-control);
+  --shadow-knob: var(--elevation-knob);
+  --shadow-popover: var(--elevation-popover);
+}
+
+@theme {
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+  --font-mono: 'Cascadia Mono', Consolas, monospace;
+  --font-ja: 'Noto Sans JP', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+
+  --radius-tag: 6px;
+  --radius-control-sm: 9px;
+  --radius-control: 10px;
+  --radius-card: 12px;
+  --radius-rail: 14px;
+  --radius-panel: 22px;
+  --radius-pill: 999px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--app-bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable='true'] {
+    user-select: text;
+  }
+
+  :lang(ja) {
+    font-family: var(--font-ja);
+  }
+
+  ::selection {
+    background: var(--selection);
+  }
+
+  a {
+    color: var(--accent-text);
+  }
+
+  a:hover {
+    color: var(--accent-hover);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Set on the root element by the OS preference or the in-app setting. */
+:root[data-reduce-motion='true'] *,
+:root[data-reduce-motion='true'] *::before,
+:root[data-reduce-motion='true'] *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}

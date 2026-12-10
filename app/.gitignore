@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-e2e/
+src-tauri/target/
+src-tauri/gen/
+
+# The application ships a pinned dependency set.
+!src-tauri/Cargo.lock

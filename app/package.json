@@ -1,0 +1,71 @@
+{
+  "name": "irodori-tts-desktop",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "engines": {
+    "bun": ">=1.4.3"
+  },
+  "scripts": {
+    "dev": "bun --bun vite",
+    "dev:mock": "bun --bun vite --mode mock",
+    "build": "bun --bun x tsc --noEmit && bun --bun vite build",
+    "preview": "bun --bun vite preview",
+    "tauri": "bun --bun x tauri",
+    "lint": "bun --bun x eslint . && bun --bun x prettier --check .",
+    "format": "bun --bun x prettier --write .",
+    "typecheck": "bun --bun x tsc --noEmit",
+    "test": "bun test",
+    "e2e": "bun --bun vite build --mode mock --outDir dist-e2e && bun test --config=./bunfig.e2e.toml"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@fluentui/react-icons": "~2.0.347",
+    "@fontsource/noto-sans-jp": "^5.3.2",
+    "@hookform/resolvers": "~7.0.12",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "^1.171.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-log": "^2.10.2",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "i18next": "^27.2.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0",
+    "react-i18next": "^18.0.3",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/bun": "^1.4.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "msw": "^2.15.0",
+    "playwright-core": "^1.64.0",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2"
+  },
+  "msw": {
+    "workerDirectory": [
+      "mock-public"
+    ]
+  }
+}

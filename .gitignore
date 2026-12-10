@@ -12,6 +12,7 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 *.lock
+!/app/bun.lock
 migration-backups/
 # Local editor/credential files
 .env
