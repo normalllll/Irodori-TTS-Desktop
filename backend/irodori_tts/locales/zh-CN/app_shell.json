@@ -1,0 +1,19 @@
+{
+  "backend_exited": "后台服务已退出（代码 {code}）",
+  "backend_not_running": "后台服务没有运行",
+  "backend_restart": "重新启动",
+  "nav_generate": "生成",
+  "nav_label": "主导航",
+  "nav_models": "模型",
+  "nav_settings": "设置",
+  "nav_start": "开始使用",
+  "task_bar_label": "正在进行的任务",
+  "task_saving": "正在保存…",
+  "task_stop": "停止",
+  "task_stop_name": "停止{task}",
+  "task_stopping": "正在停止…",
+  "task_unknown": "任务",
+  "toast_dismiss": "关闭提示",
+  "toast_stop_failed": "没能停止任务",
+  "toast_task_failed": "{task}失败"
+}

@@ -1,0 +1,16 @@
+{
+  "application_temporary_files": "应用临时文件",
+  "choose_one_voice_in_package": "这个包里有多个 LoRA，请选择要导入的一个。",
+  "current_recovery_checkpoint": "当前续训检查点",
+  "historical_checkpoints": "历史检查点",
+  "model_resources": "基础模型",
+  "no_voice_adapter_in_package": "{name} 里没有找到 LoRA。LoRA 是一个包含 adapter_config.json 和 adapter_model.safetensors 的文件夹。",
+  "partial_downloads": "未完成的下载",
+  "project_package_contains_symbolic_links": "项目包包含符号链接",
+  "select_a_complete_checkpoint_and_enter_a": "请选择完整检查点并输入名称",
+  "unable_to_resolve_the_base_model": "基础模型关联无法解析",
+  "unable_to_resolve_the_checkpoint_base_model": "检查点的基础模型关联无法解析",
+  "unsupported_project_package_format": "项目包格式不受支持",
+  "voice_base_model_unknown": "无法判断这个 LoRA 是为哪个基础模型训练的：缺少 config.json。",
+  "voice_package_unreadable": "无法读取 {name}：{reason}"
+}

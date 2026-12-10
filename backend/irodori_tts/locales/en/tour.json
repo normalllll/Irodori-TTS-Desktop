@@ -1,0 +1,17 @@
+{
+  "done": "Done",
+  "download_content": "Choose the models, then download them here. If downloading does not work, import model files someone else exported.",
+  "download_title": "Get the models",
+  "generate_content": "Choose a model, type Japanese text and generate. Each model remembers its own settings.",
+  "generate_title": "Generate speech",
+  "guide_content": "Come back here any time to see the models and their download progress.",
+  "guide_title": "Getting started",
+  "next": "Next",
+  "restart": "Start the tour again",
+  "settings_content": "Models, transcription defaults and this tour (\"Start the tour again\") are here.",
+  "settings_title": "Settings",
+  "skip": "Skip the tour",
+  "step": "{index}/{total} · {title}",
+  "train_content": "Make a model from your recordings: their transcripts are written automatically, then start training. Imported models are listed here too.",
+  "train_title": "Models"
+}

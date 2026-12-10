@@ -1,0 +1,19 @@
+{
+  "backend_exited": "The background service exited (code {code})",
+  "backend_not_running": "The background service is not running",
+  "backend_restart": "Restart",
+  "nav_generate": "Generate",
+  "nav_label": "Main",
+  "nav_models": "Models",
+  "nav_settings": "Settings",
+  "nav_start": "Start",
+  "task_bar_label": "Running tasks",
+  "task_saving": "Saving…",
+  "task_stop": "Stop",
+  "task_stop_name": "Stop {task}",
+  "task_stopping": "Stopping…",
+  "task_unknown": "Task",
+  "toast_dismiss": "Dismiss",
+  "toast_stop_failed": "Could not stop the task",
+  "toast_task_failed": "{task} failed"
+}

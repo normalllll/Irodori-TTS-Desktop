@@ -1,0 +1,20 @@
+{
+  "cannot_read_the_recording_replace_it": "Cannot read the recording. Replace it: {p1}",
+  "csv_matches_no_recording": "No row of the CSV names a recording in this folder. Write file_name as the path inside the chosen folder, for example 001.wav or wavs/001.wav.",
+  "csv_requires_file_name_and_text_columns": "CSV requires file_name and text columns; style_caption is optional",
+  "duplicate_csv_association_keep_the_correct_entry": "Duplicate CSV association. Keep the correct entry: {p1}",
+  "import_and_include_at_least_one_recording": "Import and include at least one recording",
+  "no_supported_recordings_in_the_selected_folder": "No supported recordings in the selected folder",
+  "preprocess_blocked_one": "{count} recording cannot be used: {file} ({reason})",
+  "preprocess_blocked_other": "{count} recordings cannot be used, such as {file} ({reason})",
+  "recording_error": "{file}: {error}",
+  "recording_exceeds_60_seconds": "Recording exceeds 60 seconds. Split the audio and its transcript.",
+  "recording_is_empty_silent_or_contains_invalid": "Recording is empty, silent or contains invalid values. Replace it.",
+  "recording_is_shorter_than_0_3_seconds": "Recording is shorter than 0.3 seconds. Replace it.",
+  "style_caption_too_long": "A style description is longer than {limit} characters",
+  "text_encoding_unreadable": "Cannot read the text of {file}. Save it as UTF-8, Shift-JIS or GB18030 and import again.",
+  "transcript_exceeds_500_characters_split_both_audio": "{p0}: transcript exceeds 500 characters. Split both audio and text.",
+  "transcript_missing_edit_it_in_recording_details": "{p0}: transcript missing. Edit it below.",
+  "transcript_too_long": "Transcript longer than 500 characters",
+  "voice_caption_too_long": "Voice description {index} is longer than {limit} characters"
+}

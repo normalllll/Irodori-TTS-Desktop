@@ -1,0 +1,11 @@
+{
+  "change_folder": "Change folder",
+  "checkmark": "✓",
+  "concatenate": "{p0}{p1}",
+  "date": "{value}",
+  "gigabytes": "{value} GB",
+  "lines": "{p0}\n{p1}",
+  "megabytes": "{value} MB",
+  "open_folder": "Open folder",
+  "task_state": "{name} · {state}"
+}

@@ -10,9 +10,10 @@ from functools import lru_cache
 from pathlib import Path
 
 LANGUAGES = ("en", "zh_CN")
-# The translations shared with the web frontend, nested by the dots of their keys.
+# The translations shared with the web frontend: one folder per language and one file per
+# namespace (the first part of a key), nested by the remaining dots of the key.
 LOCALES = Path(__file__).resolve().parents[1] / "locales"
-_FILES = {"en": "en.json", "zh_CN": "zh-CN.json"}
+_FOLDERS = {"en": "en", "zh_CN": "zh-CN"}
 # The server sets the language from its settings; the workers it starts inherit it.
 LANGUAGE_VARIABLE = "IRODORI_LANGUAGE"
 _language = (
@@ -37,7 +38,8 @@ def catalog(language) -> dict[str, str]:
             else:
                 messages[prefix + name] = value
 
-    add("", json.loads((LOCALES / _FILES[language]).read_text(encoding="utf-8")))
+    for path in sorted((LOCALES / _FOLDERS[language]).glob("*.json")):
+        add(f"{path.stem}.", json.loads(path.read_text(encoding="utf-8")))
     return messages
 
 

@@ -1,0 +1,16 @@
+{
+  "application_temporary_files": "Application temporary files",
+  "choose_one_voice_in_package": "This package holds several LoRAs; choose one to import.",
+  "current_recovery_checkpoint": "Current resume checkpoint",
+  "historical_checkpoints": "Historical checkpoints",
+  "model_resources": "Base model",
+  "no_voice_adapter_in_package": "No LoRA found in {name}. A LoRA is a folder holding adapter_config.json and adapter_model.safetensors.",
+  "partial_downloads": "Partial downloads",
+  "project_package_contains_symbolic_links": "Project package contains symbolic links",
+  "select_a_complete_checkpoint_and_enter_a": "Select a complete checkpoint and enter a name",
+  "unable_to_resolve_the_base_model": "Unable to resolve the base model",
+  "unable_to_resolve_the_checkpoint_base_model": "Unable to resolve the checkpoint base model",
+  "unsupported_project_package_format": "Unsupported project package format",
+  "voice_base_model_unknown": "Cannot tell which base model this LoRA was trained for: its config.json is missing.",
+  "voice_package_unreadable": "Could not read {name}: {reason}"
+}

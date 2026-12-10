@@ -1,12 +1,14 @@
-import en from '@locales/en.json'
-import zhCN from '@locales/zh-CN.json'
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { useSettingsStore } from '@/stores/settings'
 
+import { catalogues } from './catalogues'
+
+// Shared with the backend: one folder per language, one file per namespace (the first part
+// of a key).
 export const resources = {
-  en: { translation: en },
-  'zh-CN': { translation: zhCN },
+  en: { translation: catalogues.en },
+  'zh-CN': { translation: catalogues['zh-CN'] },
 }
 
 /** Initialises i18next and keeps its language equal to the setting. */

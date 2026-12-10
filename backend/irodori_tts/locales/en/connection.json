@@ -1,0 +1,7 @@
+{
+  "certificate": "the certificate was refused",
+  "http_status": "the server answered {code}",
+  "no_dns": "the address could not be resolved",
+  "timeout": "the connection timed out",
+  "unreachable": "the server could not be reached"
+}

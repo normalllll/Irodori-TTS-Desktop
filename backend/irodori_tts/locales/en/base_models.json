@@ -1,0 +1,10 @@
+{
+  "base_not_recorded": "This voice does not say which base model it was trained on, so it cannot be used.",
+  "generation_base_missing": "The base model this voice needs is not installed. Download or import it, then retry.",
+  "import_no_architecture": "{file} is not an Irodori TTS base model: its header does not describe the model.",
+  "import_no_tokenizer": "A base model needs its tokenizer folder (tokenizer/tokenizer_config.json) next to {file}.",
+  "needs_catalog_base": "Needs the base model {name}. Download it in Getting started.",
+  "needs_unknown_base": "Needs a base model that is not installed ({name}). Import the base model this voice was trained on in Settings.",
+  "trained_on_other_version": "Trained on another version of this base model.",
+  "unknown_catalog_base": "{name} is not a base model this application can download."
+}

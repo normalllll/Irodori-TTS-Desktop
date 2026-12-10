@@ -1,0 +1,8 @@
+{
+  "checking": "核对{p1} / {p3}",
+  "download_corrupt": "{file} 下载后校验不通过，已删除。请重新开始下载。",
+  "download_incomplete": "{file} 下载中途结束。再次开始即可从中断处继续。",
+  "resource_verification_failed_prepare_resources_again": "基础模型文件校验失败：{p1}。请点击“重新下载”替换。",
+  "resources_are_not_ready_choose_prepare_resources": "基础模型未就绪。请在“开始使用”中下载，然后重试。",
+  "verify_found_missing_file": "基础模型缺少文件：{file}。请重新下载基础模型补全。"
+}
