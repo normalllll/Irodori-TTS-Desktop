@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import copy
 import csv
 import json
@@ -8,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import types
 import unittest
@@ -30,10 +32,14 @@ from irodori_tts.desktop.materials import (
     import_materials,
     mark_reviewed,
     materials_fingerprint,
+    project_peaks,
+    waveform_peaks,
 )
 from irodori_tts.desktop.messages import BusinessError
+from irodori_tts.desktop.recovery import recover_records
 from irodori_tts.desktop.splitting import split_points
 from irodori_tts.desktop.storage import (
+    AppStore,
     clean_project,
     create_project,
     default_settings,
@@ -1487,29 +1493,62 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             window = self.long[round((cut - 0.05) * 16000) : round((cut + 0.05) * 16000)]
             self.assertLess(float(np.abs(window).max()), 0.01)
 
-    def test_whisper_writes_no_more_tokens_than_its_longest_clip_needs(self):
-        calls = []
+    def test_whisper_decodes_greedily_and_writes_no_more_tokens_than_its_clips_need(self):
+        self.assertEqual(asr.WHISPER_LARGE_V3_SETTINGS["num_beams"], 1)
+        generated, chunked = [], []
+
+        class Features:
+            def __init__(self, count):
+                self.count = count
+
+            def to(self, *_args):
+                return self
+
+        class Model:
+            def to(self, _device):
+                return self
+
+            def eval(self):
+                return self
+
+            def generate(self, features, **kwargs):
+                generated.append((features.count, kwargs))
+                return [[0]] * features.count
+
+        processor = SimpleNamespace(
+            feature_extractor=lambda clips, **_: SimpleNamespace(
+                input_features=Features(len(clips))
+            ),
+            batch_decode=lambda tokens, **_: [" short "] * len(tokens),
+            tokenizer=None,
+        )
 
         def pipeline(*_args, **_kwargs):
             def run(clips, batch_size, generate_kwargs):
-                calls.append(generate_kwargs)
-                return [{"text": "x"} for _ in clips]
+                chunked.append((len(clips), generate_kwargs))
+                return [{"text": " long"} for _ in clips]
 
             return run
 
         fake = types.ModuleType("transformers")
         fake.pipeline = pipeline
+        fake.WhisperForConditionalGeneration = SimpleNamespace(
+            from_pretrained=lambda *_args, **_kwargs: Model()
+        )
+        fake.WhisperProcessor = SimpleNamespace(from_pretrained=lambda *_args: processor)
         with (
             patch.dict(sys.modules, {"transformers": fake}),
             patch.object(asr, "_half", return_value=None),
             patch.object(asr, "_device", return_value="cpu"),
         ):
-            recognizer = asr.load_whisper({"m": Path("m")}, 4, {"num_beams": 5})
-            recognizer.transcribe([tone(2), tone(7)])
-            recognizer.transcribe([tone(90)])
+            recognizer = asr.load_whisper({"m": Path("m")}, 4, {"num_beams": 1})
+            texts = recognizer.transcribe([tone(2), tone(90), tone(7)])
+        # Clips that fit Whisper's 30 s window are decoded together; a longer one is cut into
+        # windows by the pipeline. The order of the texts is the order of the clips.
+        self.assertEqual(texts, ["short", "long", "short"])
         # 7 s at 20 tokens a second and a margin; a long recording is capped by the model.
-        self.assertEqual(calls[0], {"num_beams": 5, "max_new_tokens": 156})
-        self.assertEqual(calls[1]["max_new_tokens"], 440)
+        self.assertEqual(generated, [(2, {"num_beams": 1, "max_new_tokens": 156})])
+        self.assertEqual(chunked, [(1, {"num_beams": 1, "max_new_tokens": 440})])
 
     def test_short_recording_is_not_cut_and_no_silence_cuts_at_the_quietest_point(self):
         self.assertEqual(split_points(tone(11.9), 16000), [(0.0, 11.9 - 0.0)])
@@ -1550,7 +1589,10 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             self.assertAlmostEqual(unit["segment"]["end"], end, places=3)
             self.assertTrue(unit["move"])
             self.assertAlmostEqual(sf.info(unit["audio"]).duration, end - start, delta=0.002)
-            self.assertAlmostEqual(len(unit["clip"]) / 16000, end - start, delta=0.002)
+            self.assertAlmostEqual(unit["length"] / 16000, end - start, delta=0.002)
+            self.assertAlmostEqual(
+                len(asr.load_clip(unit["audio"])) / 16000, end - start, delta=0.002
+            )
             self.assertEqual(unit["source"], str((self.folder / "long.wav").resolve()))
         whole = {u["name"]: u for u in units if not u["segment"]}
         self.assertEqual(set(whole), {"short.wav", "sub/clip.wav"})
@@ -1787,11 +1829,13 @@ class AutomaticTranscriptionTests(unittest.TestCase):
 
         clips = [np.zeros(n, dtype=np.float32) for n in (5, 9, 1, 7, 3, 8, 2)]
         card = SimpleNamespace(cuda=Card())
+        # At most four at a time.
+        backend = replace(asr.backend_for("whisper-large-v3"), batch=4)
         with (
             patch.object(asr, "_cuda", return_value=card),
             patch.dict(asr.LOADERS, {"whisper-large-v3": load}),
         ):
-            texts = asr.run_backend(asr.backend_for("whisper-large-v3"), {}, clips)
+            texts = asr.run_backend(backend, {}, clips)
         self.assertEqual(texts, [str(len(clip)) for clip in clips])
         # One clip, a failed four, then two at a time: no batch grows past the half again.
         self.assertEqual(sizes, [1, 4, 2, 2, 2])
@@ -1917,6 +1961,126 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertEqual(final[1]["id"], again[1]["id"])
         self.assertTrue(final[1]["text"])
         self.assertTrue(final[1]["included"])
+
+    def test_peaks_hold_each_slices_lowest_and_highest_sample(self):
+        path = self.base / "peaks.wav"
+        # One second of silence, then one second of a tone at 0.5, in stereo.
+        samples = np.zeros((32000, 2), dtype=np.float32)
+        samples[16000:, 0] = 0.5 * np.sin(2 * np.pi * 50 * np.arange(16000) / 16000)
+        sf.write(path, samples, 16000)
+        pairs = np.frombuffer(base64.b64decode(waveform_peaks(path, 4)), dtype=np.int8)
+        self.assertEqual(pairs.reshape(4, 2).tolist(), [[0, 0], [0, 0], [-64, 64], [-64, 64]])
+        # Fewer samples than slices: each slice still has one.
+        sf.write(path, np.full(3, 0.25, dtype=np.float32), 16000)
+        self.assertEqual(len(base64.b64decode(waveform_peaks(path, 8))), 16)
+        self.assertEqual(waveform_peaks(self.base / "missing.wav"), "")
+
+    def test_recordings_are_listed_while_they_are_transcribed(self):
+        seen = []
+
+        def load(paths, batch):
+            def transcribe(clips):
+                seen.append(
+                    sorted(
+                        (item["text"], item["included"], item.get("transcribing", {}).get("new"))
+                        for item in load_project(self.root)["materials"]
+                    )
+                )
+                return ["あ"] * len(clips)
+
+            return asr.Recognizer(transcribe, lambda: None)
+
+        with (
+            patch.object(asr, "_cuda", return_value=None),
+            patch.dict(asr.LOADERS, {"qwen3-asr": load, "whisper-large-v3": load}),
+        ):
+            self.run_import(split=False)
+        # Listed before the first clip: excluded, without text, marked as new.
+        self.assertEqual(seen[0], [("", False, True)] * 3)
+        # The main backend's texts appear as its batches finish; the check sees them all.
+        self.assertEqual(seen[-1], [("あ", False, True)] * 3)
+        items = load_project(self.root)["materials"]
+        self.assertTrue(all(i["included"] and "transcribing" not in i for i in items))
+        self.assertEqual(len(list((self.root / "source").iterdir())), 3)
+        # Their outlines were drawn when they were listed.
+        with patch("irodori_tts.desktop.materials.waveform_peaks") as draw:
+            peaks = project_peaks(self.root, load_project(self.root))
+            draw.assert_not_called()
+        self.assertEqual(len(peaks), 3)
+        self.assertTrue(all(peaks.values()))
+
+    def test_recordings_a_killed_transcription_listed_leave_with_their_audio(self):
+        store = AppStore(self.base / "data")
+        store.register(self.root)
+        before = load_project(self.root)
+        units, _stats = asr.prepare_units(
+            self.root, self.folder, self.base / "staging", split=False
+        )
+        asr.place_transcribing(self.root, units, "killed")
+        self.assertEqual(len(load_project(self.root)["materials"]), 3)
+        # Left alone while the project's task still runs.
+        recover_records(store, busy_project=str(self.root))
+        self.assertEqual(len(load_project(self.root)["materials"]), 3)
+        recover_records(store)
+        self.assertEqual(load_project(self.root)["materials"], before["materials"])
+        self.assertEqual(list((self.root / "source").iterdir()), [])
+
+    def test_a_listing_that_fails_partway_leaves_no_audio_behind(self):
+        before = (self.root / "project.json").read_bytes()
+        units, _stats = asr.prepare_units(
+            self.root, self.folder, self.base / "staging", split=False
+        )
+        calls = []
+
+        def inspect(path):
+            calls.append(path)
+            if len(calls) == 2:
+                raise OSError("disk full")
+            return 1.0, ""
+
+        with (
+            patch("irodori_tts.desktop.materials.inspect_audio", side_effect=inspect),
+            self.assertRaises(OSError),
+        ):
+            asr.place_transcribing(self.root, units, "partial")
+        self.assertEqual((self.root / "project.json").read_bytes(), before)
+        self.assertEqual(list((self.root / "source").iterdir()), [])
+
+    def test_transcription_waits_for_another_holder_of_the_project_lock(self):
+        units, _stats = asr.prepare_units(
+            self.root, self.folder, self.base / "staging", split=False
+        )
+        asr.place_transcribing(self.root, units, "waiting")
+        held, release = threading.Event(), threading.Event()
+
+        def hold():
+            with project_lock(self.root):
+                held.set()
+                release.wait(10)
+
+        holder = threading.Thread(target=hold)
+        holder.start()
+        held.wait(10)
+        threading.Timer(0.5, release.set).start()
+        asr.record_transcripts(self.root, "waiting", {units[0]["placed"]: "待った"})
+        holder.join()
+        texts = [item["text"] for item in load_project(self.root)["materials"]]
+        self.assertIn("待った", texts)
+
+    def test_an_unreadable_recording_gets_its_outline_once_it_can_be_read(self):
+        import_materials(self.root, self.folder)
+        item = next(
+            i for i in load_project(self.root)["materials"] if i["file_name"] == "short.wav"
+        )
+        audio = self.root / item["path"]
+        good = audio.read_bytes()
+        audio.write_bytes(b"not audio")
+        project = load_project(self.root)
+        item_now = next(i for i in project["materials"] if i["id"] == item["id"])
+        item_now["sha256"] = "changed"
+        self.assertEqual(project_peaks(self.root, project)[item["id"]], "")
+        audio.write_bytes(good)
+        self.assertTrue(project_peaks(self.root, project)[item["id"]])
 
     def test_stop_during_recognition_leaves_the_project_untouched(self):
         channel = RecordingChannel()

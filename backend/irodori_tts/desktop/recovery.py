@@ -6,6 +6,7 @@ from pathlib import Path
 
 from irodori_tts.desktop.messages import t
 
+from .materials import remember_peaks, settle_transcribing
 from .storage import (
     AppStore,
     load_project,
@@ -31,6 +32,10 @@ def recover_records(store: AppStore, *, busy_project: str | None = None, only: P
             # A project another job holds (an import in progress) is checked next time.
             with project_lock(root):
                 project = load_project(root)
+                # Recordings a transcription listed and never finished leave with their audio.
+                if settle_transcribing(root, project):
+                    save_project(root, project)
+                    remember_peaks(root, project)
                 reconcile_sources(root, project)
                 init = project.get("initialization")
                 if init and init["status"] == "running":

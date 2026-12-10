@@ -3,6 +3,7 @@ from a fake worker, and starting the server on a free port."""
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -286,6 +287,26 @@ class ProjectTests(ServerCase):
         self.assertEqual(self.client.delete(f"/v1/projects/{pid}", headers=AUTH).status_code, 200)
         self.assertEqual(self.get("/v1/projects").json()["projects"], [])
 
+    def test_peaks_of_every_recording_are_drawn_once_and_follow_the_audio(self):
+        pid = self.create()["id"]
+        self.post(f"/v1/projects/{pid}/materials/import", {"folder": str(EXAMPLES)})
+        root = Path(self.get(f"/v1/projects/{pid}").json()["root"])
+        materials = self.get(f"/v1/projects/{pid}").json()["materials"]
+        self.assertTrue(all(m["sha256"] and m["transcribing"] is False for m in materials))
+        answer = self.get(f"/v1/projects/{pid}/peaks").json()
+        self.assertEqual(answer["count"], 200)
+        self.assertEqual(set(answer["peaks"]), {m["id"] for m in materials})
+        for encoded in answer["peaks"].values():
+            self.assertEqual(len(base64.b64decode(encoded)), 400)
+        # Drawn at import: asking again reads no audio.
+        with patch("irodori_tts.desktop.materials.waveform_peaks") as draw:
+            self.assertEqual(self.get(f"/v1/projects/{pid}/peaks").json(), answer)
+            draw.assert_not_called()
+        # A project from before keeps no outlines; they are drawn on the first request.
+        (root / "temp/cache/peaks.json").unlink()
+        self.assertEqual(self.get(f"/v1/projects/{pid}/peaks").json(), answer)
+        self.assertTrue((root / "temp/cache/peaks.json").is_file())
+
     def test_material_issues_list_every_problem_and_initialize_starts_the_task(self):
         pid = self.create()["id"]
         self.post(f"/v1/projects/{pid}/materials/import", {"folder": str(EXAMPLES)})
@@ -303,9 +324,13 @@ class ProjectTests(ServerCase):
         self.assertEqual(payload["kind"], "initialize")
         self.assertEqual(payload["train"]["name"], "A")
         self.assertTrue(self.get(f"/v1/projects/{pid}").json()["busy"])
-        # Recordings do not change under a task that reads them.
+        # Recordings do not change under a task that reads them, nor is the project packed
+        # (which holds its lock) while the task writes it.
         busy = self.post(f"/v1/projects/{pid}/materials/remove", {"ids": []})
         self.assertEqual(busy.status_code, 400)
+        export = self.post(f"/v1/projects/{pid}/export", {"destination": str(root / "p.zip")})
+        self.assertEqual(export.status_code, 400)
+        self.assertEqual(export.json()["error"]["key"], "asr.wait_for_the_running_task")
 
     def test_transcription_installs_what_it_needs_first(self):
         pid = self.create()["id"]
