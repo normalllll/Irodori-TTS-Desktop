@@ -1,0 +1,409 @@
+/*
+ * The tag editor. Selectors start with `.cm-editor.tag-editor` so they outrank CodeMirror's own
+ * theme, which is injected after this sheet. A long line wraps into rows of one height; chips,
+ * scope labels and bands are centred in a row.
+ */
+
+.cm-editor.tag-editor {
+  flex: 1;
+  min-height: 0;
+  color: var(--fg);
+  font: 500 19px var(--font-ja);
+  background: transparent;
+}
+
+.cm-editor.tag-editor.cm-focused {
+  outline: none;
+}
+
+.cm-editor.tag-editor .cm-scroller {
+  font-family: inherit;
+  line-height: 44px;
+  padding-top: 12px;
+  overflow: auto;
+}
+
+.cm-editor.tag-editor .cm-content {
+  padding: 0 0 12px;
+  caret-color: var(--accent);
+}
+
+/* The space at the end sits inside each line, so the current line's band reaches the edge. */
+.cm-editor.tag-editor .cm-line {
+  min-height: 44px;
+  padding: 0 20px 0 2px;
+}
+
+.cm-editor.tag-editor .cm-activeLine,
+.cm-editor.tag-editor .cm-activeLineGutter {
+  background: var(--row-active);
+}
+
+.cm-editor.tag-editor .cm-gutters {
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+}
+
+.cm-editor.tag-editor .cm-lineNumbers .cm-gutterElement {
+  box-sizing: border-box;
+  min-width: 44px;
+  padding: 0 14px 0 0;
+  font: 500 12px/44px var(--font-mono);
+  text-align: right;
+}
+
+.cm-editor.tag-editor .cm-lineNumbers .cm-activeLineGutter {
+  color: var(--fg-2);
+}
+
+/* The raw view: the model's text in a monospace face, tags coloured by kind. */
+.cm-editor.tag-editor-raw {
+  font:
+    400 14.5px var(--font-mono),
+    var(--font-ja);
+}
+
+.cm-editor.tag-editor .cm-raw-tone {
+  color: var(--tone-fg);
+}
+
+.cm-editor.tag-editor .cm-raw-sound {
+  color: var(--sound-raw);
+}
+
+.cm-editor.tag-editor .cm-raw-pause {
+  color: var(--muted);
+}
+
+.cm-editor.tag-editor .cm-raw-raw {
+  color: var(--fg-4);
+}
+
+.cm-editor.tag-editor .cm-raw-scope {
+  color: var(--scope-raw);
+}
+
+/* Chips: [...] tags. */
+.cm-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 26px;
+  margin: 0 3px;
+  padding: 0 9px;
+  border-radius: var(--radius-tag);
+  font: 700 12.5px/1 var(--font-sans);
+  white-space: nowrap;
+  vertical-align: middle;
+  position: relative;
+  top: -2px;
+  cursor: pointer;
+  animation: tag-pop 0.2s ease-out both;
+}
+
+.cm-tag-chip i {
+  display: block;
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+}
+
+.cm-tag-tone {
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+}
+
+.cm-tag-tone i {
+  background: var(--pink-strong);
+}
+
+.cm-tag-sound {
+  background: var(--sound-bg);
+  color: var(--sound-fg);
+}
+
+.cm-tag-sound i {
+  border-radius: 2px;
+  background: var(--sound-dot);
+}
+
+.cm-tag-pause {
+  background: var(--fill-strong);
+  color: var(--fg-3);
+}
+
+.cm-tag-raw {
+  background: var(--surface);
+  color: var(--fg-2);
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.cm-tag-chip.cm-tag-active {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--accent);
+}
+
+.cm-tag-chip.cm-tag-error {
+  box-shadow: inset 0 -2px 0 var(--danger-fg);
+}
+
+.cm-tag-chip.cm-tag-warning {
+  box-shadow: inset 0 -2px 0 var(--sound-dot);
+}
+
+.cm-tag-chip.cm-tag-info {
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 3px;
+}
+
+.cm-tag-raw.cm-tag-info {
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+}
+
+/*
+ * Scopes: a band from the opener's label to the closer's bar. The opener, the text and the closer
+ * are inline boxes in the line's font with the same vertical padding, so their backgrounds have one
+ * top and one bottom whatever the font's metrics; the label and the bar sit inside them.
+ */
+.cm-scope-open,
+.cm-scope-close,
+.cm-editor.tag-editor .cm-scope-band {
+  padding-top: 4px;
+  padding-bottom: 5px;
+  background: var(--scope-bg);
+}
+
+.cm-scope-open,
+.cm-scope-close {
+  white-space: nowrap;
+}
+
+.cm-scope-open {
+  margin-left: 2px;
+  padding-left: 4px;
+  border-radius: 7px 0 0 7px;
+}
+
+.cm-scope-close {
+  margin-right: 2px;
+  padding-right: 4px;
+  border-radius: 0 7px 7px 0;
+}
+
+.cm-scope-label {
+  display: inline-flex;
+  vertical-align: middle;
+  position: relative;
+  top: -2px;
+  align-items: center;
+  height: 22px;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--scope-solid);
+  color: #ffffff;
+  font: 700 11.5px/1 var(--font-sans);
+  white-space: nowrap;
+}
+
+.cm-scope-close span {
+  display: inline-block;
+  vertical-align: middle;
+  position: relative;
+  top: -2px;
+  width: 4px;
+  height: 22px;
+  margin-left: 6px;
+  border-radius: 2px;
+  background: var(--scope-solid);
+}
+
+.cm-editor.tag-editor .cm-scope-band-unclosed,
+.cm-scope-open.cm-scope-unclosed {
+  background: var(--danger-bg);
+}
+
+.cm-scope-unclosed .cm-scope-label {
+  background: var(--danger-fg);
+}
+
+.cm-scope-close.cm-scope-unpaired {
+  margin-left: 2px;
+  border-radius: 7px;
+  background: var(--danger-bg);
+}
+
+.cm-scope-unpaired span {
+  margin-left: 4px;
+  background: var(--danger-fg);
+}
+
+.cm-scope-missing-end {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1.5px dashed var(--danger-fg);
+  border-radius: 5px;
+  color: var(--danger-strong);
+  font: 700 11px/1 var(--font-sans);
+  vertical-align: middle;
+  position: relative;
+  top: -2px;
+  white-space: nowrap;
+}
+
+/* Issues in text that is not a tag. */
+.cm-editor.tag-editor .cm-issue {
+  text-decoration-skip-ink: none;
+  text-underline-offset: 5px;
+}
+
+.cm-editor.tag-editor .cm-issue-error {
+  background: var(--danger-bg);
+  color: var(--danger-strong);
+  text-decoration: underline wavy var(--danger-fg) 1.5px;
+}
+
+.cm-editor.tag-editor .cm-issue-warning {
+  text-decoration: underline wavy var(--sound-dot) 1.5px;
+}
+
+.cm-editor.tag-editor .cm-issue-info {
+  text-decoration: underline dotted var(--muted) 2px;
+}
+
+.cm-wobble {
+  position: relative;
+  animation: tag-wobble 0.3s ease-in-out 2;
+}
+
+.cm-tag-chip.cm-wobble,
+.cm-scope-open.cm-wobble .cm-scope-label {
+  animation: tag-wobble 0.3s ease-in-out 2;
+}
+
+@keyframes tag-pop {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* `left` moves inline text, which a transform cannot. */
+@keyframes tag-wobble {
+  0%,
+  100% {
+    left: 0;
+  }
+  25% {
+    left: -2px;
+  }
+  75% {
+    left: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-tag-chip,
+  .cm-wobble,
+  .cm-wobble .cm-scope-label {
+    animation: none;
+  }
+}
+
+/* The [ completion list. */
+.cm-editor.tag-editor .cm-tooltip.cm-tag-completion {
+  box-sizing: border-box;
+  width: 380px;
+  padding: 5px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--raised);
+  box-shadow: var(--elevation-popover);
+  font: 500 12.5px var(--font-sans);
+  animation: tag-rise 0.2s ease-out both;
+}
+
+.cm-editor.tag-editor .cm-tooltip.cm-tag-completion > ul {
+  max-height: 238px;
+  font-family: inherit;
+}
+
+.cm-editor.tag-editor .cm-tooltip.cm-tag-completion > ul > li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--fg);
+  line-height: 34px;
+}
+
+.cm-editor.tag-editor .cm-tooltip.cm-tag-completion > ul > li[aria-selected] {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+
+.cm-tag-completion .cm-tag-chip {
+  justify-self: start;
+  max-width: 112px;
+  margin: 0;
+  top: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: none;
+}
+
+.cm-editor.tag-editor .cm-tag-completion .cm-completionLabel {
+  overflow: hidden;
+  color: var(--fg-4);
+  font: 400 12.5px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-editor.tag-editor .cm-tag-completion .cm-completionDetail {
+  margin: 0;
+  color: var(--accent-text);
+  font: 700 11px var(--font-sans);
+  font-style: normal;
+  text-align: right;
+}
+
+.cm-tag-completion::after {
+  content: var(--tag-completion-hint, '');
+  display: flex;
+  align-items: center;
+  height: 28px;
+  margin-top: 4px;
+  padding: 0 8px;
+  border-top: 1px solid var(--fill-strong);
+  color: var(--muted);
+  font: 500 11.5px var(--font-sans);
+}
+
+@keyframes tag-rise {
+  from {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
