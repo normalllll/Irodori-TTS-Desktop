@@ -12,6 +12,7 @@
     "build": "bun --bun x tsc --noEmit && bun --bun vite build",
     "preview": "bun --bun vite preview",
     "tauri": "bun --bun x tauri",
+    "tauri:mock": "IRODORI_BACKEND_URL=http://127.0.0.1:8765 IRODORI_BACKEND_TOKEN=mock-token bun --bun x tauri dev --config '{\"build\":{\"beforeDevCommand\":\"bun run dev:mock\"}}'",
     "lint": "bun scripts/gen-locales.ts --check && bun --bun x eslint . && bun --bun x prettier --check .",
     "gen:locales": "bun scripts/gen-locales.ts",
     "format": "bun --bun x prettier --write .",
