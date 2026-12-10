@@ -103,8 +103,8 @@
   "log_empty": "No log yet.",
   "log_title": "Task log",
   "loss_chart_empty": "Loss curve, no data yet",
-  "loss_chart_label": "Loss curve, from {from} to {to}",
-  "loss_from": "Loss from {from} to",
+  "loss_chart_label": "Loss curve, from {from} down to {to}",
+  "loss_from": "Loss from {from} down to",
   "loss_raw": "Loss",
   "loss_smooth": "Smoothed",
   "make_sample": "Make sample",
@@ -130,8 +130,6 @@
   "no_recordings_hint": "Choose the folder with this person's recordings; they are transcribed automatically. You can also drop the folder here.",
   "no_sample": "No sample yet",
   "no_text": "(no text)",
-  "state_base_missing": "Unusable · no base model",
-  "state_older_model": "Unusable · older model",
   "transcribing_text": "Transcribing…",
   "not_set": "Not set",
   "nothing_matches": "No recordings match.",
@@ -223,7 +221,6 @@
   "run_training": "Training",
   "runs_label": "Runs",
   "sample": "Sample",
-  "sample_wait_for_task": "Samples can be made once the current task ends.",
   "sample_failed": "Could not make a sample",
   "samples": "Compare samples",
   "samples_hint": "The same sentence; pick a checkpoint dot above",
@@ -289,7 +286,5 @@
   "voice_caption_placeholder": "For example: a woman in her twenties, bright voice, slightly nasal",
   "voice_caption_shared": "Shared by the whole model",
   "wait_for_task": "Starts once the current task ends.",
-  "waiting_for_loss": "Waiting for the first loss…",
-  "importing_recordings": "Importing recordings",
-  "importing_recordings_hint": "They appear here once transcribed."
+  "waiting_for_loss": "Waiting for the first loss…"
 }

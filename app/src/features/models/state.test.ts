@@ -37,6 +37,7 @@ const material = (fields: Partial<Material> = {}): Material => ({
   duration: 2,
   error: null,
   needs_review: false,
+  transcribing: false,
   ...fields,
 })
 
@@ -162,10 +163,19 @@ describe('dropping on the recordings', () => {
 })
 
 describe('recordings', () => {
-  it('has only three states: ok, review and problem', () => {
+  it('is ok, review or problem, or transcribing while a transcription lists it', () => {
     expect(recordingStatus(material())).toBe('ok')
     expect(recordingStatus(material({ needs_review: true }))).toBe('review')
     expect(recordingStatus(material({ needs_review: true, error: 'broken' }))).toBe('problem')
+    expect(recordingStatus(material({ transcribing: true, error: 'broken' }))).toBe('transcribing')
+  })
+
+  it('leaves recordings being transcribed out of the review filter', () => {
+    const items = [
+      material({ id: '1', transcribing: true, text: '' }),
+      material({ id: '2', needs_review: true }),
+    ]
+    expect(filterRecordings(items, '', true).map((item) => item.id)).toEqual(['2'])
   })
 
   it('filters by text or file name and by attention', () => {

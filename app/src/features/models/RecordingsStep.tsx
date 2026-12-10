@@ -9,7 +9,7 @@ import {
   Pause16Filled,
   Search16Regular,
 } from '@fluentui/react-icons'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { showApiError, translateMessage, isMessage } from '@/api/messages'
@@ -17,7 +17,9 @@ import {
   editRecording,
   importRecordings,
   materialAudioPath,
+  peaksSignature,
   projectKeys,
+  projectPeaksQuery,
   removeRecordings,
   setVoiceCaptions,
   transcribe,
@@ -89,6 +91,8 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
     [project.materials, query, attentionOnly],
   )
   const attention = project.materials.filter(needsAttention).length
+  const signature = useMemo(() => peaksSignature(project.materials), [project.materials])
+  const { data: peaks } = useQuery(projectPeaksQuery(project.id, signature))
   const selected =
     project.materials.find((item) => item.id === selectedId) ?? rows[0] ?? project.materials[0]
 
@@ -337,6 +341,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
                   key={item.id}
                   projectId={project.id}
                   item={item}
+                  peaks={peaks?.get(item.id) ?? null}
                   active={item.id === selected?.id}
                   busy={busy}
                   onSelect={() => setSelectedId(item.id)}
@@ -353,6 +358,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           key={selected.id}
           project={project}
           item={selected}
+          peaks={peaks?.get(selected.id) ?? null}
           busy={busy}
           position={project.materials.indexOf(selected)}
           onMove={(offset) => {
@@ -388,6 +394,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
 function RecordingRow({
   projectId,
   item,
+  peaks,
   active,
   busy,
   onSelect,
@@ -395,6 +402,7 @@ function RecordingRow({
 }: {
   projectId: string
   item: Material
+  peaks: Float32Array | null
   active: boolean
   busy: boolean
   onSelect: () => void
@@ -445,10 +453,15 @@ function RecordingRow({
             !item.text && 'text-faint italic',
           )}
         >
-          {stripTags(item.text) || t('page_models.no_text')}
+          {stripTags(item.text) ||
+            t(item.transcribing ? 'page_models.transcribing_text' : 'page_models.no_text')}
         </span>
         <span className="flex w-[84px] shrink-0 items-center @max-[520px]:hidden">
-          <MiniWaveform path={path} color={active ? '--accent-deep' : '--track-strong'} />
+          <MiniWaveform
+            path={path}
+            peaks={peaks}
+            color={active ? '--accent-deep' : '--track-strong'}
+          />
         </span>
         <span className="w-14 shrink-0 font-display text-[12.5px] font-semibold text-fg-2 tabular-nums">
           {item.duration != null
@@ -466,6 +479,7 @@ function RecordingRow({
 function RecordingDetail({
   project,
   item,
+  peaks,
   busy,
   position,
   onMove,
@@ -475,6 +489,7 @@ function RecordingDetail({
 }: {
   project: Project
   item: Material
+  peaks: Float32Array | null
   busy: boolean
   position: number
   onMove: (offset: number) => void
@@ -610,7 +625,7 @@ function RecordingDetail({
             className="bg-pink"
           />
           <span className="flex h-11 min-w-0 flex-1 items-center overflow-hidden">
-            <MiniWaveform path={path} width={220} height={40} color="--track" />
+            <MiniWaveform path={path} peaks={peaks} width={220} height={40} color="--track" />
           </span>
           <span className="shrink-0 font-display text-xs font-semibold text-muted tabular-nums">
             {item.duration != null ? `${item.duration.toFixed(1)}s` : ''}

@@ -66,6 +66,53 @@ export const materialIssuesQuery = (id: string) =>
     select: (data) => data.issues,
   })
 
+/** Identifies the audio of every recording: the outlines are read again when it changes. */
+export function peaksSignature(materials: readonly Pick<Material, 'id' | 'sha256'>[]): string {
+  // FNV-1a over the ids and content hashes keeps the query key short.
+  let hash = 0x811c9dc5
+  for (const { id, sha256 } of materials) {
+    const text = `${id}:${sha256 ?? ''};`
+    for (let i = 0; i < text.length; i += 1) {
+      hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193)
+    }
+  }
+  return `${materials.length}-${(hash >>> 0).toString(16)}`
+}
+
+/** The waveform outline of every recording, by id, as the largest absolute value of each
+ * (min, max) pair the backend sends, from 0 to 1. */
+export const projectPeaksQuery = (id: string, signature: string) =>
+  queryOptions({
+    queryKey: ['peaks', id, signature] as const,
+    queryFn: ({ signal }) => api.get<Schema<'Peaks'>>(`${project(id)}/peaks`, signal),
+    select: (data) => decodePeakSet(data.peaks),
+    // The key changes with the audio; a request that failed is tried again a while later.
+    staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
+    refetchInterval: (query) => (query.state.status === 'error' ? 10_000 : false),
+  })
+
+/** Outlines by id; a recording whose audio could not be read (an empty outline) has none. */
+export function decodePeakSet(peaks: Record<string, string>): Map<string, Float32Array> {
+  return new Map(
+    Object.entries(peaks)
+      .filter(([, value]) => value)
+      .map(([key, value]) => [key, decodePeaks(value)]),
+  )
+}
+
+/** Interleaved (min, max) signed bytes in base64 → one magnitude per pair. */
+export function decodePeaks(encoded: string): Float32Array {
+  const bytes = atob(encoded)
+  const values = new Float32Array(bytes.length >> 1)
+  for (let i = 0; i < values.length; i += 1) {
+    const low = (bytes.charCodeAt(2 * i) << 24) >> 24
+    const high = (bytes.charCodeAt(2 * i + 1) << 24) >> 24
+    values[i] = Math.max(Math.abs(low), Math.abs(high)) / 127
+  }
+  return values
+}
+
 /** The route a recording's audio is played from. */
 export const materialAudioPath = (projectId: string, materialId: string) =>
   `${material(projectId, materialId)}/audio`

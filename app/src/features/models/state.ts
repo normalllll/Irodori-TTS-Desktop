@@ -110,11 +110,12 @@ export const PROJECT_STATE_TONE: Record<ProjectState['kind'], Tone> = {
 
 // Recordings.
 
-export type RecordingStatus = 'ok' | 'review' | 'problem'
+export type RecordingStatus = 'ok' | 'review' | 'problem' | 'transcribing'
 
 export function recordingStatus(
-  material: Pick<Material, 'error' | 'needs_review'>,
+  material: Pick<Material, 'error' | 'needs_review'> & Partial<Pick<Material, 'transcribing'>>,
 ): RecordingStatus {
+  if (material.transcribing) return 'transcribing'
   if (material.error) return 'problem'
   if (material.needs_review) return 'review'
   return 'ok'
@@ -124,11 +125,16 @@ export const RECORDING_TONE: Record<RecordingStatus, Tone> = {
   ok: 'ok',
   review: 'warn',
   problem: 'danger',
+  transcribing: 'neutral',
 }
 
-/** Recordings the review filter shows: those that need review or have a problem. */
-export function needsAttention(material: Pick<Material, 'error' | 'needs_review'>): boolean {
-  return recordingStatus(material) !== 'ok'
+/** Recordings the review filter shows: those that need review or have a problem. A recording
+ * still being transcribed is not yet either. */
+export function needsAttention(
+  material: Pick<Material, 'error' | 'needs_review'> & Partial<Pick<Material, 'transcribing'>>,
+): boolean {
+  const status = recordingStatus(material)
+  return status === 'review' || status === 'problem'
 }
 
 export function filterRecordings(
