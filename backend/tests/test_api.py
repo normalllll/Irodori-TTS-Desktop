@@ -1,5 +1,5 @@
-"""The local HTTP API: request building, routing and validation without sockets, and one
-real-socket round trip through the GUI-thread bridge."""
+"""The external local API: request building, routing and validation, and real-socket round
+trips on its own port without a token."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ import json
 import shutil
 import socket
 import tempfile
-import threading
 import unittest
 import urllib.error
 import urllib.request
@@ -15,12 +14,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from PySide6.QtCore import QObject
-from PySide6.QtWidgets import QApplication
+from fastapi.testclient import TestClient
 
-from irodori_tts.desktop import api, generation_request, model_files
-from irodori_tts.desktop.messages import BusinessError, render
-from irodori_tts.desktop.storage import write_json
+from irodori_tts.desktop import generation_request, model_files
+from irodori_tts.desktop.messages import BusinessError, english, t
+from irodori_tts.desktop.storage import read_json, write_json
+from irodori_tts.server.app import allowed_host, create_app, create_external_app
+from irodori_tts.server.state import ServerState
 
 
 def base(identifier="base", variants=(), has_standard=True):
@@ -228,100 +228,74 @@ class RequestBuildingTests(unittest.TestCase):
         self.assertEqual((batch["batch"], batch["items"]), ("b1", [{"text": "a"}]))
 
 
-class FakeTasks:
-    def __init__(self, root):
-        self.root = root
-        self.tasks = []
-        self.current = None
-        self.started = []
-        self.stopped = 0
-
-    @property
-    def busy(self):
-        return self.current is not None and self.current["status"] in api.ACTIVE_STATES
-
-    def start(self, payload):
-        task = {
-            "id": f"task-{len(self.tasks) + 1}",
-            "kind": payload["kind"],
-            "status": "preparing",
-            "step": 0,
-            "total": 0,
-            "message": "Preparing",
-        }
-        self.started.append(payload)
-        self.tasks.insert(0, task)
-        self.current = task
-        return task
-
-    def stop(self):
-        self.stopped += 1
+VOICES = {
+    "voice-1": {"id": "voice-1", "name": "Voice One", "adapter": "adapter-1", "base_id": "base"},
+    "voice-2": {
+        "id": "voice-2",
+        "name": "No base",
+        "adapter": "adapter-2",
+        "base_id": None,
+        "base_problem": t("api.unknown_voice", voice="no base"),
+    },
+}
 
 
-class FakeGeneration:
-    def __init__(self, saved):
-        self.saved = saved
+class ExternalCase(unittest.TestCase):
+    """The external app on the address scripts use, with launches recorded instead of run."""
 
-    def save_parameters(self):
-        pass
-
-    def saved_parameters(self, voice_id):
-        return self.saved.get(voice_id)
-
-    def located_references(self, items):
-        return [{**item, "path": item["path"]} for item in items]
-
-
-class FakeHost(QObject):
-    def __init__(self, root, saved=None):
-        super().__init__()
-        self.store = SimpleNamespace(root=root, settings={"generation_base": "base"})
-        self.resource_root = root / "resources"
-        self.tasks = FakeTasks(root)
-        self.generation = FakeGeneration(saved or {})
-        self.voices = {
-            "voice-1": {"name": "Voice One", "adapter": "adapter-1", "base_id": "base"},
-            "voice-2": {
-                "name": "No base",
-                "adapter": "adapter-2",
-                "base_id": None,
-                "base_problem": "No base",
-            },
-        }
-
-    def bases(self):
-        return [base("base", [model_files.FAST])]
-
-    def card_memory(self):
-        return None
-
-    def voice_entries(self):
-        return self.voices
-
-
-def direct(function):
-    return function()
-
-
-class HandlerTests(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.folder, True)
-        patcher = patch.object(model_files, "speech_ready", return_value=True)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        self.host = FakeHost(self.folder)
-        self.handlers = api.Handlers(api.Service(self.host), direct)
+        for target, value in (
+            ("irodori_tts.desktop.model_files.speech_ready", True),
+            ("irodori_tts.server.state.ServerState.bases", [base("base", [model_files.FAST])]),
+        ):
+            patcher = patch(target, return_value=value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.state = ServerState(self.folder)
+        self.state.store.settings["generation_base"] = "base"
+        self.voices = {
+            key: {**value, "folder": str(self.folder / key)} for key, value in VOICES.items()
+        }
+        for key in self.voices:
+            (self.folder / key).mkdir()
+        voices = patch.object(self.state, "voice_entries", side_effect=lambda: self.voices)
+        voices.start()
+        self.addCleanup(voices.stop)
+        self.launch = patch.object(self.state.tasks, "_launch").start()
+        self.addCleanup(patch.stopall)
+        self.client = TestClient(
+            create_external_app(self.state, 7863), base_url="http://127.0.0.1:7863"
+        )
 
     def call(self, method, path, body=None):
-        return self.handlers.dispatch(method, path, body)
+        # Scripts send JSON; a POST without a body still says so.
+        answer = self.client.request(
+            method, path, json=body, headers={"Content-Type": "application/json"}
+        )
+        return answer.status_code, answer.json() if answer.headers.get(
+            "content-type", ""
+        ).startswith("application/json") else answer
 
+    def started(self):
+        return [
+            read_json(self.state.tasks.task_dir(task) / "request.json")
+            for task in reversed(self.state.tasks.tasks)
+        ]
+
+    def save(self, voice_id, values):
+        write_json(self.folder / voice_id / "inference_settings.json", values)
+
+
+class HandlerTests(ExternalCase):
     def test_status_and_voices(self):
         status, body = self.call("GET", "/v1/status")
         self.assertEqual(status, 200)
         self.assertEqual((body["busy"], body["task"], body["speech_ready"]), (False, None, True))
         status, body = self.call("GET", "/v1/voices")
         self.assertEqual([voice["id"] for voice in body["voices"]], [None, "voice-1", "voice-2"])
+        self.assertEqual(body["voices"][0]["name"], "Base model")
         self.assertEqual(body["voices"][1]["base"], "Base")
         self.assertFalse(body["voices"][2]["ready"])
 
@@ -329,19 +303,18 @@ class HandlerTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "/nope")[0], 404)
         self.assertEqual(self.call("POST", "/v1/status")[0], 405)
         self.assertEqual(self.call("GET", "/v1/generate")[0], 405)
-        self.assertIn("error", self.call("GET", "/nope")[1])
+        self.assertIsInstance(self.call("GET", "/nope")[1]["error"], str)
 
     def test_generate_starts_a_task_with_the_voices_saved_settings(self):
-        self.host.generation.saved = {
-            "voice-1": {"steps": 20, "style_caption": "saved", "cfg_text": 2.5}
-        }
+        self.save("voice-1", {"steps": 20, "style_caption": "saved", "cfg_text": 2.5})
         status, body = self.call(
             "POST",
             "/v1/generate",
             {"text": " こんにちは ", "voice_id": "voice-1", "seed": 3, "num_steps": 10},
         )
-        self.assertEqual((status, body), (200, {"task_id": "task-1"}))
-        payload = self.host.tasks.started[0]
+        self.assertEqual(status, 200)
+        self.assertEqual(body, {"task_id": self.state.tasks.current["id"]})
+        payload = self.started()[0]
         request = payload["request"]
         self.assertEqual(payload["kind"], "generate")
         self.assertEqual(payload["voice_id"], "voice-1")
@@ -352,12 +325,12 @@ class HandlerTests(unittest.TestCase):
         self.assertEqual(request["cfg_scale_text"], 2.5)
         self.assertEqual(request["seed"], 3)
         self.assertEqual(request["lora_adapter"], "adapter-1")
-        self.assertEqual(Path(payload["output"]).parent, self.folder / "generations")
+        self.assertEqual(Path(payload["output"]).parent, self.state.root / "generations")
 
     def test_generate_uses_the_default_voice_without_a_voice_id(self):
         status, _ = self.call("POST", "/v1/generate", {"text": "はい"})
         self.assertEqual(status, 200)
-        payload = self.host.tasks.started[0]
+        payload = self.started()[0]
         self.assertIsNone(payload["voice_id"])
         self.assertIsNone(payload["request"]["lora_adapter"])
 
@@ -379,8 +352,9 @@ class HandlerTests(unittest.TestCase):
             with self.subTest(body=body):
                 status, answer = self.call("POST", "/v1/generate", body)
                 self.assertEqual(status, 400)
+                self.assertIsInstance(answer["error"], str)
                 self.assertTrue(answer["error"])
-        self.assertEqual(self.host.tasks.started, [])
+        self.assertEqual(self.started(), [])
 
     def test_numeric_settings_follow_the_pages_ranges(self):
         bad = [
@@ -397,15 +371,22 @@ class HandlerTests(unittest.TestCase):
             ("cfg_voice", -1),
             ("cfg_style", 16),
             ("cfg_tag", -1),
-            ("cfg_speaker", float("inf")),
             ("speaker_strength", 2),
-            ("speaker_strength", float("nan")),
         ]
         for field, value in bad:
             with self.subTest(field=field, value=value):
                 status, _ = self.call("POST", "/v1/generate", {"text": "a", field: value})
                 self.assertEqual(status, 400)
-        self.assertEqual(self.host.tasks.started, [])
+        # JSON has no infinity or NaN; Python's encoder writes them as bare words.
+        for raw in (
+            '{"text": "a", "cfg_speaker": Infinity}',
+            '{"text": "a", "speaker_strength": NaN}',
+        ):
+            answer = self.client.post(
+                "/v1/generate", content=raw, headers={"Content-Type": "application/json"}
+            )
+            self.assertEqual(answer.status_code, 400)
+        self.assertEqual(self.started(), [])
         good = {
             "seed": 2147483647,
             "steps": 200,
@@ -419,10 +400,12 @@ class HandlerTests(unittest.TestCase):
 
     def test_generate_while_busy_answers_409_with_the_current_task(self):
         self.call("POST", "/v1/generate", {"text": "a"})
+        first = self.state.tasks.current["id"]
         status, body = self.call("POST", "/v1/generate", {"text": "b"})
         self.assertEqual(status, 409)
-        self.assertEqual(body["task_id"], "task-1")
-        self.assertEqual(len(self.host.tasks.started), 1)
+        self.assertEqual(body["task_id"], first)
+        self.assertEqual(body["error"], "Another task is running.")
+        self.assertEqual(len(self.started()), 1)
 
     def test_speech_models_must_be_installed(self):
         with patch.object(model_files, "speech_ready", return_value=False):
@@ -430,7 +413,7 @@ class HandlerTests(unittest.TestCase):
         self.assertEqual(status, 400)
 
     def test_batch_builds_items_and_forces_one_candidate(self):
-        status, body = self.call(
+        status, _body = self.call(
             "POST",
             "/v1/batch",
             {
@@ -440,7 +423,7 @@ class HandlerTests(unittest.TestCase):
             },
         )
         self.assertEqual(status, 200)
-        payload = self.host.tasks.started[0]
+        payload = self.started()[0]
         self.assertEqual(payload["kind"], "batch")
         self.assertEqual(
             payload["items"],
@@ -454,13 +437,7 @@ class HandlerTests(unittest.TestCase):
         self.assertEqual(Path(payload["output"]).name, payload["batch"])
 
     def test_batch_validation_names_the_item(self):
-        for items in (
-            None,
-            [],
-            [5],
-            [{"text": 1}],
-            [{"text": "a", "file_name": 3}],
-        ):
+        for items in (None, [], [5], [{"text": 1}], [{"text": "a", "file_name": 3}]):
             with self.subTest(items=items):
                 self.assertEqual(self.call("POST", "/v1/batch", {"items": items})[0], 400)
         status, body = self.call(
@@ -477,7 +454,7 @@ class HandlerTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(
             body["error"],
-            render(api.t("api.item_problem", index=2, problem=api.t("batch.text_is_empty"))),
+            english(t("api.item_problem", index=2, problem=t("batch.text_is_empty"))),
         )
         status, body = self.call(
             "POST",
@@ -485,14 +462,15 @@ class HandlerTests(unittest.TestCase):
             {"items": [{"text": "a", "file_name": "x"}, {"text": "b", "file_name": "x"}]},
         )
         self.assertEqual(status, 400)
-        self.assertEqual(self.host.tasks.started, [])
+        self.assertEqual(self.started(), [])
 
     def test_task_reports_progress_and_records(self):
         self.call("POST", "/v1/generate", {"text": "a"})
-        task = self.host.tasks.current
+        task = self.state.tasks.current
         task.update(step=5, total=20, message="Working", status="running")
-        status, body = self.call("GET", "/v1/tasks/task-1")
+        status, body = self.call("GET", f"/v1/tasks/{task['id']}")
         self.assertEqual((status, body["status"], body["progress"]), (200, "running", 0.25))
+        self.assertEqual(body["message"], "Working")
         self.assertNotIn("records", body)
         record = {
             "id": "20260101-000000-abcd",
@@ -501,57 +479,66 @@ class HandlerTests(unittest.TestCase):
             "seed": 1,
         }
         task.update(status="completed", result=record)
-        body = self.call("GET", "/v1/tasks/task-1")[1]
+        body = self.call("GET", f"/v1/tasks/{task['id']}")[1]
         self.assertEqual(body["records"][0]["audio_url"], "/v1/audio/20260101-000000-abcd")
         self.assertEqual(body["records"][0]["duration"], 1.5)
         task["result"] = {"records": [record, {**record, "id": "x-002", "batch": {"index": 2}}]}
-        records = self.call("GET", "/v1/tasks/task-1")[1]["records"]
+        records = self.call("GET", f"/v1/tasks/{task['id']}")[1]["records"]
         self.assertEqual([entry["id"] for entry in records], [record["id"], "x-002"])
         self.assertEqual(records[1]["batch"], {"index": 2})
         self.assertEqual(self.call("GET", "/v1/tasks/unknown")[0], 404)
 
     def test_a_stopped_batch_reports_the_items_it_finished(self):
         self.call("POST", "/v1/batch", {"items": [{"text": "a"}, {"text": "b"}, {"text": "c"}]})
-        task = self.host.tasks.current
+        task = self.state.tasks.current
         task.update(status="stopped", batch="b1")
         history = [
             {"id": "r2", "request": {"text": "b"}, "batch": {"id": "b1", "index": 2}},
             {"id": "other", "request": {"text": "x"}, "batch": {"id": "b0", "index": 1}},
             {"id": "r1", "request": {"text": "a"}, "batch": {"id": "b1", "index": 1}},
         ]
-        self.host.store.history = lambda: history
-        records = self.call("GET", "/v1/tasks/task-1")[1]["records"]
+        with patch.object(self.state.store, "history", return_value=history):
+            records = self.call("GET", f"/v1/tasks/{task['id']}")[1]["records"]
         self.assertEqual([record["id"] for record in records], ["r1", "r2"])
 
     def test_cancel(self):
         self.assertEqual(self.call("POST", "/v1/tasks/task-1/cancel")[0], 404)
         self.call("POST", "/v1/generate", {"text": "a"})
-        status, body = self.call("POST", "/v1/tasks/task-1/cancel")
+        task = self.state.tasks.current
+        status, body = self.call("POST", f"/v1/tasks/{task['id']}/cancel")
         self.assertEqual(status, 200)
-        self.assertEqual(self.host.tasks.stopped, 1)
-        self.host.tasks.current["status"] = "completed"
-        self.assertEqual(self.call("POST", "/v1/tasks/task-1/cancel")[0], 409)
+        self.assertEqual(body["status"], "stop_requested")
+        self.assertTrue((self.state.tasks.task_dir(task) / "stop").exists())
+        task["status"] = "completed"
+        self.assertEqual(self.call("POST", f"/v1/tasks/{task['id']}/cancel")[0], 409)
 
     def test_audio_is_served_only_from_generations(self):
-        folder = self.folder / "generations" / "rec-1"
+        folder = self.state.root / "generations" / "rec-1"
         folder.mkdir(parents=True)
         (folder / "audio.wav").write_bytes(b"RIFF")
         (self.folder / "secret.wav").write_bytes(b"no")
-        status, body = self.call("GET", "/v1/audio/rec-1")
-        self.assertEqual(status, 200)
-        self.assertEqual(body.path.resolve(), (folder / "audio.wav").resolve())
-        self.assertEqual(self.call("GET", "/v1/audio/missing")[0], 404)
+        answer = self.client.get("/v1/audio/rec-1")
+        self.assertEqual((answer.status_code, answer.content), (200, b"RIFF"))
+        self.assertEqual(answer.headers["content-type"], "audio/wav")
+        self.assertEqual(self.client.get("/v1/audio/missing").status_code, 404)
         # Separators and dots never reach the file system: the route does not match them.
-        self.assertEqual(self.call("GET", "/v1/audio/..%2Fsecret")[0], 404)
-        self.assertEqual(self.call("GET", "/v1/audio/../secret")[0], 404)
+        self.assertEqual(self.client.get("/v1/audio/..%2Fsecret").status_code, 404)
+        self.assertEqual(self.client.get("/v1/audio/../secret").status_code, 404)
 
-    def test_host_header_must_be_loopback(self):
-        self.assertTrue(api.allowed_host("127.0.0.1:7863", 7863))
-        self.assertTrue(api.allowed_host("localhost:7863", 7863))
-        self.assertTrue(api.allowed_host("[::1]:7863", 7863))
-        self.assertFalse(api.allowed_host("evil.example:7863", 7863))
-        self.assertFalse(api.allowed_host("127.0.0.1:80", 7863))
-        self.assertFalse(api.allowed_host(None, 7863))
+    def test_host_header_must_be_loopback_and_posts_must_be_json(self):
+        self.assertTrue(allowed_host("127.0.0.1:7863", 7863))
+        self.assertTrue(allowed_host("localhost:7863", 7863))
+        self.assertTrue(allowed_host("[::1]:7863", 7863))
+        self.assertFalse(allowed_host("evil.example:7863", 7863))
+        self.assertFalse(allowed_host("127.0.0.1:80", 7863))
+        self.assertFalse(allowed_host(None, 7863))
+        evil = self.client.get("/v1/status", headers={"Host": "evil.example"})
+        self.assertEqual(evil.status_code, 403)
+        plain = self.client.post(
+            "/v1/generate", content=b'{"text": "a"}', headers={"Content-Type": "text/plain"}
+        )
+        self.assertEqual(plain.status_code, 400)
+        self.assertEqual(self.started(), [])
 
 
 def free_port():
@@ -561,12 +548,7 @@ def free_port():
 
 
 class SocketTests(unittest.TestCase):
-    """A real server answering through the GUI thread: the test pumps Qt events while a
-    helper thread plays the client."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+    """The external API's own server, started by the backend while the setting is on."""
 
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
@@ -574,49 +556,36 @@ class SocketTests(unittest.TestCase):
         patcher = patch.object(model_files, "speech_ready", return_value=True)
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.host = FakeHost(self.folder)
-        self.server = api.ApiServer(self.host)
-        self.addCleanup(self.server.stop)
         self.port = free_port()
-        self.server.start(self.port)
+        write_json(self.folder / "settings.json", {"api_enabled": True, "api_port": self.port})
+        self.state = ServerState(self.folder)
+        patch.object(self.state.tasks, "_launch").start()
+        self.addCleanup(patch.stopall)
+        self.app = TestClient(create_app(self.state, "token", poll=False))
+        self.app.__enter__()
+        self.addCleanup(self.app.__exit__, None, None, None)
 
     def request(self, method, path, body=None, headers=None):
-        outcome = {}
-
-        def work():
-            data = None if body is None else json.dumps(body).encode()
-            request = urllib.request.Request(
-                f"http://127.0.0.1:{self.port}{path}",
-                data=data,
-                method=method,
-                headers={"Content-Type": "application/json", **(headers or {})},
-            )
-            try:
-                with urllib.request.urlopen(request, timeout=10) as response:
-                    outcome["answer"] = (response.status, response.headers, response.read())
-            except urllib.error.HTTPError as exc:
-                outcome["answer"] = (exc.code, exc.headers, exc.read())
-            except Exception as exc:
-                outcome["error"] = exc
-
-        thread = threading.Thread(target=work)
-        thread.start()
-        while thread.is_alive():
-            self.app.processEvents()
-            thread.join(0.01)
-        if "error" in outcome:
-            raise outcome["error"]
-        return outcome["answer"]
+        data = None if body is None else json.dumps(body).encode()
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}{path}",
+            data=data,
+            method=method,
+            headers={"Content-Type": "application/json", **(headers or {})},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status, response.headers, response.read()
+        except urllib.error.HTTPError as exc:
+            return exc.code, exc.headers, exc.read()
 
     def test_status_and_voices_over_a_socket(self):
         status, headers, raw = self.request("GET", "/v1/status")
         self.assertEqual(status, 200)
-        self.assertEqual(headers["Content-Type"], "application/json; charset=utf-8")
+        self.assertTrue(headers["Content-Type"].startswith("application/json"))
         self.assertEqual(json.loads(raw)["speech_ready"], True)
         status, _, raw = self.request("GET", "/v1/voices")
-        self.assertEqual(
-            [voice["id"] for voice in json.loads(raw)["voices"]], [None, "voice-1", "voice-2"]
-        )
+        self.assertEqual([voice["id"] for voice in json.loads(raw)["voices"]], [None])
 
     def test_post_needs_json_and_a_loopback_host(self):
         status, _, _ = self.request(
@@ -626,7 +595,9 @@ class SocketTests(unittest.TestCase):
         status, _, _ = self.request("GET", "/v1/status", headers={"Host": "evil.example"})
         self.assertEqual(status, 403)
         status, _, raw = self.request("POST", "/v1/generate", {"text": "a"})
-        self.assertEqual((status, json.loads(raw)), (200, {"task_id": "task-1"}))
+        self.assertEqual(
+            (status, json.loads(raw)), (200, {"task_id": self.state.tasks.current["id"]})
+        )
 
     def test_audio_is_sent_as_wav(self):
         write_json(self.folder / "generations" / "r1" / "generation.json", {})
@@ -634,47 +605,20 @@ class SocketTests(unittest.TestCase):
         status, headers, raw = self.request("GET", "/v1/audio/r1")
         self.assertEqual((status, headers["Content-Type"], raw), (200, "audio/wav", b"RIFFdata"))
 
-    def test_stopping_ends_open_keep_alive_connections(self):
-        import http.client
-
-        outcome = {}
-
-        def work():
-            connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-            connection.request("GET", "/v1/status")
-            outcome["first"] = connection.getresponse().read()
-            outcome["connection"] = connection
-
-        thread = threading.Thread(target=work)
-        thread.start()
-        while thread.is_alive():
-            self.app.processEvents()
-            thread.join(0.01)
-        self.assertIn(b"speech_ready", outcome["first"])
-        self.server.stop()
-
-        def again():
-            try:
-                outcome["connection"].request("GET", "/v1/status")
-                outcome["status"] = outcome["connection"].getresponse().status
-            except (OSError, http.client.HTTPException):
-                outcome["status"] = None
-
-        thread = threading.Thread(target=again)
-        thread.start()
-        while thread.is_alive():
-            self.app.processEvents()
-            thread.join(0.01)
-        self.assertIsNone(outcome["status"])
-
-    def test_a_port_in_use_is_reported_and_stopping_frees_it(self):
-        other = api.ApiServer(self.host)
-        self.addCleanup(other.stop)
+    def test_switching_off_stops_listening_and_a_port_in_use_is_reported(self):
+        auth = {"Authorization": "Bearer token"}
+        self.app.patch("/v1/settings", json={"api_enabled": False}, headers=auth)
         with self.assertRaises(OSError):
-            other.start(self.port)
-        self.server.stop()
-        other.start(self.port)
-        self.assertTrue(other.running)
+            urllib.request.urlopen(f"http://127.0.0.1:{self.port}/v1/status", timeout=3)
+        with socket.socket() as taken:
+            taken.bind(("127.0.0.1", self.port))
+            taken.listen(1)
+            answer = self.app.patch("/v1/settings", json={"api_enabled": True}, headers=auth).json()
+            self.assertFalse(answer["api_running"])
+            self.assertEqual(answer["api_problem"]["key"], "settings_page.api_unavailable")
+        answer = self.app.patch("/v1/settings", json={"api_port": self.port}, headers=auth).json()
+        self.assertTrue(answer["api_running"])
+        self.assertEqual(self.request("GET", "/v1/status")[0], 200)
 
 
 if __name__ == "__main__":

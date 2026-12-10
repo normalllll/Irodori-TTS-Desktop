@@ -1,0 +1,293 @@
+"""Model downloads: the codec and shared files, base models and their variants, speech
+recognition add-ons and models, and model packs for machines without a connection."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import APIRouter
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel
+
+from irodori_tts.desktop import asr, base_models, model_files
+from irodori_tts.desktop.messages import BusinessError, t
+from irodori_tts.desktop.resources import remove_snapshot, resource_state
+
+from ..common import Accepted, State, TaskStarted, json_value, started
+from ..errors import ApiError
+
+router = APIRouter(tags=["resources"])
+
+
+class InstalledBaseView(BaseModel):
+    id: str
+    name: str
+    source: str
+    repo: str | None
+    revision: str | None
+    has_standard: bool
+    variants: list[str]
+
+
+class DownloadView(BaseModel):
+    key: str
+    title: str | dict
+    tier: str
+    reason: str | dict
+    backend: str | None
+    base: str | None
+    variant: str | None
+    size: int
+    missing_size: int
+    installed: bool
+
+
+class ResourcesResponse(BaseModel):
+    ready: bool
+    speech_ready: bool
+    size_gb: float | None
+    bases: list[InstalledBaseView]
+    downloads: list[DownloadView]
+    disk_free: int
+
+
+def base_view(base) -> dict:
+    return {
+        "id": base.id,
+        "name": base.name,
+        "source": base.source,
+        "repo": base.repo,
+        "revision": base.revision,
+        "has_standard": base.has_standard,
+        "variants": sorted(base.variants),
+    }
+
+
+@router.get("/v1/resources", response_model=ResourcesResponse)
+def resources(state: State):
+    root = state.resource_root
+    ready, size = resource_state(root)
+    items = model_files.downloads(root)
+    return {
+        "ready": ready,
+        "speech_ready": model_files.speech_ready(root),
+        "size_gb": size,
+        "bases": [base_view(base) for base in state.bases()],
+        "downloads": [
+            {
+                "key": item.key,
+                "title": json_value(item.title),
+                "tier": item.tier,
+                "reason": json_value(item.reason),
+                "backend": item.backend,
+                "base": item.base,
+                "variant": item.variant,
+                "size": item.size,
+                "missing_size": item.missing_size(),
+                "installed": item.installed(),
+            }
+            for item in items
+        ],
+        "disk_free": model_files.disk_free(state.root),
+    }
+
+
+class DownloadRequest(BaseModel):
+    """Keys of `downloads`: bases, variants and speech recognition backends."""
+
+    keys: list[str]
+
+
+def download_payload(keys: list[str], root: Path) -> dict | None:
+    """The chain of tasks that brings these downloads: add-ons first, then the shared files
+    and bases, then models and variants."""
+    known = {item.key: item for item in model_files.downloads(root)}
+    items = []
+    for key in keys:
+        if key not in known:
+            raise ApiError(404, t("api.unknown_download", download=key))
+        items.append(known[key])
+    backends = [asr.backend_for(item.backend) for item in items if item.backend]
+    payload = None
+    model_keys = [backend.key for backend in backends]
+    # An installed variant chosen to bring back the shared files is not fetched again.
+    model_keys += [item.key for item in items if item.variant and not item.base_installed()]
+    if model_keys:
+        payload = {"kind": "models", "backends": model_keys}
+    # A variant installs with or without its base; the resources task brings the shared
+    # files every base needs, before any base or variant.
+    bases = []
+    for item in items:
+        if item.base and not item.variant and item.base not in bases:
+            bases.append(item.base)
+    if bases or (any(item.variant for item in items) and not model_files.shared_ready()):
+        payload = {"kind": "resources", "bases": bases, **({"then": payload} if payload else {})}
+    if missing := asr.missing_addons(backends):
+        payload = {"kind": "addon", "keys": missing, **({"then": payload} if payload else {})}
+    return payload
+
+
+@router.post("/v1/resources/downloads", response_model=TaskStarted)
+def download(state: State, body: DownloadRequest):
+    payload = download_payload(body.keys, state.resource_root)
+    if payload is None:
+        raise BusinessError(t("api.nothing_to_download"))
+    return started(state.start(payload))
+
+
+@router.post("/v1/resources/verify", response_model=TaskStarted)
+def verify(state: State):
+    """Check every downloaded file against its recorded hash."""
+    return started(state.start({"kind": "resources", "verify": True}))
+
+
+@router.post("/v1/resources/repair", response_model=TaskStarted)
+def repair(state: State):
+    """Download again what the check found damaged."""
+    return started(state.start({"kind": "resources", "repair": True}))
+
+
+@router.post("/v1/resources/bases/{base_id}/update", response_model=TaskStarted)
+def update_base(state: State, base_id: str):
+    """Move a catalog base to the newest revision of its repository."""
+    return started(state.start({"kind": "resources", "bases": [base_id], "update": True}))
+
+
+class ImportBaseRequest(BaseModel):
+    path: str
+
+
+@router.post("/v1/resources/bases/import", response_model=InstalledBaseView)
+def import_base(state: State, body: ImportBaseRequest):
+    """Install a base model from a checkpoint file or folder on this machine."""
+    state.require_idle()
+    base = base_models.import_base(Path(body.path), state.resource_root)
+    return base_view(base)
+
+
+@router.delete("/v1/resources/bases/{base_id}", response_model=Accepted)
+async def remove_base(state: State, base_id: str):
+    base = next((b for b in state.bases() if b.id == base_id), None)
+    if base is None:
+        raise ApiError(404, t("api.unknown_base"))
+    root = state.resource_root
+
+    def remove():
+        if base.source == "imported":
+            base_models.delete_imported(root, base)
+        else:
+            base_models.remove_catalog_files(root, base)
+
+    # No task starts until the files are gone; the resident worker lets go of the checkpoint.
+    async with state.tasks.exclusive() as released:
+        if not released:
+            raise BusinessError(t("library_page.compute_process_still_holds_the_files"))
+        await run_in_threadpool(remove)
+    return {}
+
+
+class AddonView(BaseModel):
+    key: str
+    ready: bool
+    size: int
+    download_size: int
+    replaces: bool
+
+
+class AsrBackendView(BaseModel):
+    key: str
+    title: str
+    addon: str | None
+    vram: float
+    size: int
+    models_ready: bool
+    recommended: bool
+    hint: str | dict
+
+
+class AsrResponse(BaseModel):
+    main: str
+    check: str
+    addons: list[AddonView]
+    backends: list[AsrBackendView]
+
+
+@router.get("/v1/asr", response_model=AsrResponse)
+def speech_recognition(state: State):
+    main, check = asr.choice(state.store.settings)
+    return {
+        "main": main,
+        "check": check,
+        "addons": [
+            {
+                "key": key,
+                **asr.addon_state(key),
+                "download_size": spec.size,
+                "replaces": spec.replaces,
+            }
+            for key, spec in asr.ADDONS.items()
+        ],
+        "backends": [
+            {
+                "key": backend.key,
+                "title": backend.title,
+                "addon": backend.addon,
+                "vram": backend.vram,
+                "size": backend.size,
+                "models_ready": not asr.missing_models([backend]),
+                "recommended": backend.recommended,
+                "hint": json_value(backend.hint),
+            }
+            for backend in asr.BACKENDS
+        ],
+    }
+
+
+@router.delete("/v1/asr/addons/{key}", response_model=Accepted)
+def remove_addon(state: State, key: str):
+    state.require_idle()
+    if key not in asr.ADDONS:
+        raise ApiError(404, t("api.not_found"))
+    asr.remove_addon(key)
+    return {}
+
+
+@router.delete("/v1/asr/models/{key}", response_model=Accepted)
+def remove_asr_models(state: State, key: str):
+    state.require_idle()
+    if key not in asr.BACKEND_BY_KEY:
+        raise ApiError(404, t("api.not_found"))
+    for model in asr.backend_for(key).models:
+        remove_snapshot(model)
+    return {}
+
+
+class PackImportRequest(BaseModel):
+    source: str
+
+
+@router.post("/v1/model-packs/import", response_model=TaskStarted)
+def import_pack(state: State, body: PackImportRequest):
+    """Install the models in a pack (a folder, zip or 7z) exported on another machine."""
+    return started(state.start({"kind": "import_models", "source": body.source}))
+
+
+class PackExportRequest(BaseModel):
+    destination: str
+
+
+@router.post("/v1/model-packs/export", response_model=TaskStarted)
+def export_pack(state: State, body: PackExportRequest):
+    """Every downloaded model into one zip, for someone who cannot download."""
+    items = [item for item in model_files.downloads(state.resource_root) if item.installed()]
+    imported = [
+        base
+        for base in state.bases()
+        if base.source == "imported" and base.checkpoint and Path(base.checkpoint).is_file()
+    ]
+    if not items and not imported:
+        raise BusinessError(t("models.nothing_to_export"))
+    keys = [item.key for item in items] + [f"imported:{base.id}" for base in imported]
+    return started(
+        state.start({"kind": "export_models", "keys": keys, "destination": body.destination})
+    )

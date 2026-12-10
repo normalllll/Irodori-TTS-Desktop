@@ -8,7 +8,7 @@
 - 桌面界面现在是 PySide6 Qt Widgets 加 PySide6-Fluent-Widgets，界面、QtMultimedia 播放和任务调度都在同一个进程里。界面进程一旦在原生层崩溃，整个应用直接退出。
 - 接入 Irodori-TTS v5 后，生成页需要一个能编辑 tag 的文本编辑器：用中文标签显示英文 tag，提供补全、插入面板、成对标记包裹和实时检查，同时保证文本原文就是模型输入的格式。
 - 界面要按设计稿还原，而且看起来要像为这个产品设计的桌面软件，而不是套用组件库默认样式的后台系统。
-- 计算部分（codec、推理运行时、训练、worker 子进程）已经和界面分开运行，通过任务事件通信。`backend/irodori_tts/desktop/api.py` 已经提供了本地 HTTP 接口。
+- 计算部分（codec、推理运行时、训练、worker 子进程）已经和界面分开运行，通过任务事件通信，并提供本地 HTTP 接口。
 
 ## 决策
 
@@ -80,7 +80,7 @@
 ## 影响
 
 - 现有约 1.3 万行 Qt 界面代码要用 TypeScript 重写，相应的 Qt 界面测试改为 `bun test` 和 Playwright 测试。
-- `backend/irodori_tts/desktop/api.py` 扩展成覆盖所有界面操作的 FastAPI 服务，任务事件通过 WebSocket 推送。
+- 后端是覆盖所有界面操作的 FastAPI 服务（`backend/irodori_tts/server/`），任务事件通过 WebSocket 推送。
 - 翻译从 Qt 的 `.ts`/`.qm` 文件迁移到 i18next 的 JSON 文件。
 - 构建需要 Rust 和 Bun 工具链，再加上 Python runtime。
 - 界面布局要随窗口大小自适应：任何尺寸下都不出现横向滚动，按钮和单行文字不被截断；中文、英文和超长名称下都要检查。

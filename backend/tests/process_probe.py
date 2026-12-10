@@ -62,32 +62,33 @@ def main():
     elif args.mode == "failure":
         raise AssertionError("Deliberate assertion failure with live descendants")
     elif args.mode == "native-crash":
-        from PySide6.QtWidgets import QApplication, QWidget
-
-        app = QApplication([])
-        window = QWidget()
-        window.show()
-        app.processEvents()
         os.abort()
-    elif args.mode == "qt-failure":
-        from PySide6.QtWidgets import QApplication
-
-        from irodori_tts.desktop.app import MainWindow
+    elif args.mode == "server-failure":
         from irodori_tts.desktop.storage import AppStore
+        from irodori_tts.server.tasks import TaskManager
 
-        app = QApplication([])
-        app.setQuitOnLastWindowClosed(False)
-        window = MainWindow(AppStore(args.state / "data"))
-        window.show()
-        window.tasks.start({"kind": "resources"})
-        assert window.tasks.process.waitForStarted(2000)
-        worker = psutil.Process(window.tasks.process.processId())
-        (args.state / f"{worker.pid}.json").write_text(
-            json.dumps({"pid": worker.pid, "created": worker.create_time(), "role": "Qt worker"}),
-            encoding="utf-8",
+        repo = Path(__file__).resolve().parents[1]
+        manager = TaskManager(
+            AppStore(args.state / "data"), repo, worker_module="tests.fake_worker"
         )
-        app.processEvents()
-        raise AssertionError("Deliberate failure with a live Qt window and worker")
+        task = manager.start({"kind": "resources", "fake": {"child": True, "hang": True}})
+        child_file = manager.task_dir(task) / "child.pid"
+        deadline = time.monotonic() + 20
+        while not child_file.exists():
+            if time.monotonic() >= deadline:
+                raise RuntimeError("The task worker did not start")
+            manager.tick()
+            time.sleep(0.05)
+        for pid, role in (
+            (manager.process.pid, "task worker"),
+            (int(child_file.read_text()), "worker child"),
+        ):
+            worker = psutil.Process(pid)
+            (args.state / f"{worker.pid}.json").write_text(
+                json.dumps({"pid": worker.pid, "created": worker.create_time(), "role": role}),
+                encoding="utf-8",
+            )
+        raise AssertionError("Deliberate failure with a live task worker")
     elif args.mode == "hang":
         while True:
             time.sleep(1)

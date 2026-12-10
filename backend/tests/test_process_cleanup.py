@@ -98,12 +98,11 @@ class TestProcessCleanup(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertGreater(report["active_processes"], 0)
 
-    def test_qt_failure_closes_window_and_resource_worker(self):
-        result, _, log = self.run_probe("qt-failure", timeout=25)
+    def test_failure_with_a_live_task_worker_ends_the_worker_and_its_children(self):
+        result, _, log = self.run_probe("server-failure", timeout=40)
         self.assertNotEqual(result.returncode, 0)
         self.assertNotEqual(result.returncode, 124, log)
-        self.assertIn("Deliberate failure with a live Qt window", log)
-        self.assertNotIn("QProcess: Destroyed while process", log)
+        self.assertIn("Deliberate failure with a live task worker", log)
 
     def test_supervisor_crash_still_kills_its_job(self):
         report = self.root / "supervisor.json"
@@ -139,18 +138,16 @@ class TestProcessCleanup(unittest.TestCase):
                 time.sleep(0.02)
             self.assert_tree_exited(state)
 
-    def test_native_error_mode_remains_set_after_qt_initialization(self):
+    def test_native_error_mode_remains_set_after_the_server_starts_up(self):
         code = (
-            "import ctypes; import tests; from PySide6.QtWidgets import QApplication; "
-            "app=QApplication([]); "
+            "import ctypes, tempfile; from pathlib import Path; "
+            "from tests.processes import configure_error_reporting; configure_error_reporting(); "
+            "from irodori_tts.server.app import create_app; "
+            "from irodori_tts.server.state import ServerState; "
+            "create_app(ServerState(Path(tempfile.mkdtemp())), 't'); "
             "assert ctypes.windll.kernel32.GetErrorMode() & 0x8003 == 0x8003"
         )
-        result = run_process(
-            [sys.executable, "-c", code],
-            timeout=10,
-            capture_output=True,
-            env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
-        )
+        result = run_process([sys.executable, "-c", code], timeout=60, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_failed_job_assignment_never_runs_or_leaves_a_suspended_child(self):

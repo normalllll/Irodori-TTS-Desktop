@@ -14,6 +14,7 @@ import traceback
 from contextlib import contextmanager
 from pathlib import Path
 
+from irodori_tts import diagnostics
 from irodori_tts.desktop.messages import BusinessError, error_message, fmt, t
 from irodori_tts.task_control import TaskCancelled, TaskChannel, check_cancel
 from irodori_tts.upstream import runtime_sources
@@ -952,6 +953,8 @@ def main():
     parser.add_argument("task", type=Path)
     parser.add_argument("--serve", action="store_true")
     args = parser.parse_args()
+    # Task folders are <data>/tasks/<id>; the crash log goes to <data>/logs.
+    diagnostics.install(args.task.resolve().parents[1] / "logs", "worker")
     configure_environment(REPO)
     hide_child_consoles()
     runtime = None

@@ -1,0 +1,833 @@
+"""The backend server: authentication, CORS, error shape, each route group, the event stream
+from a fake worker, and starting the server on a free port."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from irodori_tts.desktop import messages, model_files
+from irodori_tts.desktop.base_models import base_record
+from irodori_tts.desktop.storage import load_project, read_json, save_project, write_json
+from irodori_tts.server.app import create_app
+from irodori_tts.server.state import ServerState
+from irodori_tts.server.tasks import TaskState
+from tests.base_fixtures import install_base
+from tests.processes import managed_process, run_process
+from tests.test_task_manager import checkpoint
+
+REPO = Path(__file__).resolve().parents[1]
+EXAMPLES = REPO / "examples/desktop"
+TOKEN = "test-token"
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+DEVICE = {
+    "gpu": {"name": "Card", "driver": "1", "total_mib": 8192, "used_mib": 0, "compute_cap": 8.9},
+    "gpu_error": None,
+    "torch": "2.11.0+cu128",
+    "python": "3.12",
+    "system": "Windows 11",
+    "cpu": "CPU",
+    "memory": 1,
+}
+
+
+class ServerCase(unittest.TestCase):
+    fake_worker = False
+    poll = False
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "data"
+        device = patch("irodori_tts.server.state.device_report", return_value=DEVICE)
+        device.start()
+        self.addCleanup(patch.stopall)
+        options = {"worker_module": "tests.fake_worker"} if self.fake_worker else {}
+        self.state = ServerState(self.root, **options)
+        if not self.fake_worker:
+            self.launch = patch.object(self.state.tasks, "_launch").start()
+        self.client = TestClient(create_app(self.state, TOKEN, poll=self.poll))
+        self.client.__enter__()
+        self.addCleanup(self.client.__exit__, None, None, None)
+
+    def get(self, path, **options):
+        return self.client.get(path, headers=AUTH, **options)
+
+    def post(self, path, body=None, **options):
+        return self.client.post(
+            path, json=body if body is not None else {}, headers=AUTH, **options
+        )
+
+    def payload(self, task_id=None):
+        task = self.state.tasks.find(task_id) if task_id else self.state.tasks.current
+        return read_json(self.state.tasks.task_dir(task) / "request.json")
+
+    def finish_current(self, status=TaskState.COMPLETED):
+        self.state.tasks.current["status"] = status
+
+
+class AccessTests(ServerCase):
+    def test_every_route_needs_the_token(self):
+        for path in ("/v1/status", "/v1/projects", "/v1/tasks", "/v1/settings"):
+            with self.subTest(path=path):
+                answer = self.client.get(path)
+                self.assertEqual(answer.status_code, 401)
+                self.assertEqual(
+                    answer.json(), {"error": {"key": "api.unauthorized", "params": {}}}
+                )
+                wrong = self.client.get(path, headers={"Authorization": "Bearer other"})
+                self.assertEqual(wrong.status_code, 401)
+        self.assertEqual(self.get("/v1/status").status_code, 200)
+        self.assertEqual(self.client.get("/openapi.json").status_code, 404)
+
+    def test_cors_preflight_allows_the_app_and_its_headers(self):
+        for origin in ("http://tauri.localhost", "tauri://localhost", "http://localhost:1420"):
+            with self.subTest(origin=origin):
+                answer = self.client.options(
+                    "/v1/projects",
+                    headers={
+                        "Origin": origin,
+                        "Access-Control-Request-Method": "POST",
+                        "Access-Control-Request-Headers": "authorization,content-type",
+                    },
+                )
+                self.assertEqual(answer.status_code, 200)
+                self.assertEqual(answer.headers["access-control-allow-origin"], origin)
+                allowed = answer.headers["access-control-allow-headers"].lower()
+                self.assertIn("authorization", allowed)
+                self.assertIn("content-type", allowed)
+        refused = self.client.options(
+            "/v1/projects",
+            headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"},
+        )
+        self.assertNotIn("access-control-allow-origin", refused.headers)
+
+    def test_business_errors_carry_a_key_and_params(self):
+        answer = self.post("/v1/projects", {"name": "   "})
+        self.assertEqual(answer.status_code, 400)
+        self.assertEqual(answer.json()["error"]["key"], "storage.enter_a_project_name")
+        missing = self.get("/v1/projects/nope")
+        self.assertEqual(missing.status_code, 404)
+        self.assertEqual(missing.json(), {"error": {"key": "api.unknown_project", "params": {}}})
+        invalid = self.post("/v1/tags/check", {"text": 5})
+        self.assertEqual(invalid.status_code, 422)
+        self.assertEqual(invalid.json()["error"]["key"], "api.invalid_field")
+        self.assertEqual(invalid.json()["error"]["params"], {"field": "text"})
+
+    def test_the_event_stream_refuses_a_wrong_token(self):
+        from starlette.websockets import WebSocketDisconnect
+
+        with self.assertRaises(WebSocketDisconnect) as refused:
+            with self.client.websocket_connect("/events?token=nope") as socket:
+                socket.receive_text()
+        self.assertEqual(refused.exception.code, 4401)
+
+
+class StatusAndSettingsTests(ServerCase):
+    def test_status_environment_and_storage(self):
+        status = self.get("/v1/status").json()
+        self.assertEqual((status["ready"], status["busy"], status["task"]), (True, False, None))
+        environment = self.get("/v1/environment").json()
+        self.assertEqual(environment["device"]["gpu"]["name"], "Card")
+        self.assertEqual(environment["device"]["cuda"], "12.8")
+        self.assertEqual(environment["card_memory_gb"], 8)
+        self.assertEqual(environment["data_root"], str(self.root.resolve()))
+        self.assertIn("entries", self.get("/v1/storage").json())
+
+    def test_settings_patch_keeps_other_values_and_refuses_unknown_choices(self):
+        answer = self.client.patch(
+            "/v1/settings", json={"theme": "dark", "watermark": True}, headers=AUTH
+        )
+        self.assertEqual(answer.status_code, 200)
+        settings = answer.json()["settings"]
+        self.assertEqual((settings["theme"], settings["watermark"]), ("dark", True))
+        self.assertEqual(settings["accent"], "aqua")
+        self.assertNotIn("projects", settings)
+        self.assertEqual(read_json(self.root / "settings.json")["theme"], "dark")
+        bad = self.client.patch("/v1/settings", json={"theme": "neon"}, headers=AUTH)
+        self.assertEqual(bad.status_code, 422)
+
+    def test_the_language_setting_sets_the_language_of_messages_and_workers(self):
+        self.addCleanup(messages.set_language, messages.language())
+        for language in ("en", "zh_CN"):
+            answer = self.client.patch("/v1/settings", json={"language": language}, headers=AUTH)
+            self.assertEqual(answer.status_code, 200)
+            self.assertEqual(messages.language(), language)
+            message = messages.t("tasks.preview_wait_for_task")
+            self.assertEqual(messages.render(message), messages.render(message, language))
+            env = self.state.tasks.worker_environment({"id": "x"}, {"kind": "generate"})
+            self.assertEqual(env[messages.LANGUAGE_VARIABLE], language)
+
+    def test_tags_dictionary_and_check(self):
+        dictionary = self.get("/v1/tags/dictionary").json()
+        self.assertTrue(dictionary["phrases"])
+        issues = self.post("/v1/tags/check", {"text": "<angry>はい"}).json()["issues"]
+        self.assertEqual(issues[0]["code"], "unknown_scope")
+        self.assertEqual(issues[0]["fix"]["text"], "[angry]")
+
+    def test_diagnostics_bundle_carries_crash_evidence_and_client_errors_are_logged(self):
+        logs = self.root / "logs"
+        (logs / "dumps").mkdir(parents=True)
+        (logs / "crash-backend-1.log").write_text("Fatal Python error", encoding="utf-8")
+        (logs / "panic-1.log").write_text("panic token=abc", encoding="utf-8")
+        (logs / "dumps/app.dmp").write_bytes(b"MDMP")
+        (logs / "app.log").write_text("running", encoding="utf-8")
+        answer = self.post(
+            "/v1/diagnostics/client-error",
+            {"message": "boom", "stack": "at x", "url": "app://", "kind": "unhandled"},
+        )
+        self.assertEqual(answer.status_code, 200)
+        entry = json.loads((logs / "client-errors.log").read_text(encoding="utf-8"))
+        self.assertEqual((entry["message"], entry["kind"]), ("boom", "unhandled"))
+        destination = Path(self.temp.name) / "diagnostics.zip"
+        self.post("/v1/diagnostics/export", {"destination": str(destination)})
+        with zipfile.ZipFile(destination) as archive:
+            names = set(archive.namelist())
+            self.assertIn("app-logs/crash-backend-1.log", names)
+            self.assertIn("app-logs/dumps/app.dmp", names)
+            self.assertNotIn("app-logs/app.log", names)
+            self.assertNotIn("abc", archive.read("app-logs/panic-1.log").decode())
+        self.post("/v1/diagnostics/export", {"destination": str(destination), "include_logs": True})
+        with zipfile.ZipFile(destination) as archive:
+            self.assertIn("app-logs/client-errors.log", archive.namelist())
+
+
+class ResourceTests(ServerCase):
+    def test_downloads_chain_the_tasks_they_need(self):
+        listing = self.get("/v1/resources").json()
+        keys = {item["key"] for item in listing["downloads"]}
+        self.assertIn(model_files.SPEECH, keys)
+        with (
+            patch("irodori_tts.desktop.asr.missing_addons", return_value=["qwen3-asr"]),
+            patch("irodori_tts.desktop.model_files.shared_ready", return_value=False),
+        ):
+            answer = self.post("/v1/resources/downloads", {"keys": ["speech", "qwen3-asr"]})
+        self.assertEqual(answer.status_code, 200)
+        payload = self.payload(answer.json()["task_id"])
+        self.assertEqual(payload["kind"], "addon")
+        self.assertEqual(payload["then"]["kind"], "resources")
+        self.assertEqual(payload["then"]["then"], {"kind": "models", "backends": ["qwen3-asr"]})
+        self.finish_current()
+        self.assertEqual(self.post("/v1/resources/downloads", {"keys": ["nope"]}).status_code, 404)
+        self.assertEqual(
+            self.payload(self.post("/v1/resources/verify").json()["task_id"])["verify"], True
+        )
+        busy = self.post("/v1/resources/repair")
+        self.assertEqual(busy.status_code, 409)
+        self.assertEqual(busy.json()["error"]["key"], "api.busy")
+        self.assertIn("task_id", busy.json())
+
+    def test_speech_recognition_and_model_packs(self):
+        listing = self.get("/v1/asr").json()
+        self.assertTrue(listing["backends"])
+        answer = self.post("/v1/model-packs/import", {"source": "pack.zip"})
+        self.assertEqual(self.payload(answer.json()["task_id"])["source"], "pack.zip")
+
+
+class ProjectTests(ServerCase):
+    def create(self, name="Voice"):
+        answer = self.post("/v1/projects", {"name": name})
+        self.assertEqual(answer.status_code, 200)
+        return answer.json()
+
+    def test_projects_and_recordings(self):
+        project = self.create()
+        pid = project["id"]
+        self.assertEqual([p["id"] for p in self.get("/v1/projects").json()["projects"]], [pid])
+        renamed = self.client.patch(f"/v1/projects/{pid}", json={"name": "Renamed"}, headers=AUTH)
+        self.assertEqual(renamed.json()["name"], "Renamed")
+        imported = self.post(
+            f"/v1/projects/{pid}/materials/import",
+            {"folder": str(EXAMPLES), "csv": str(EXAMPLES / "transcripts.csv")},
+        ).json()
+        self.assertEqual(len(imported["imported"]), 2)
+        item = next(m for m in imported["materials"] if m["file_name"] == "voice_design.wav")
+        self.assertEqual(len(item["style_captions"]), 1)
+        edited = self.client.patch(
+            f"/v1/projects/{pid}/materials/{item['id']}",
+            json={"text": "はい。", "style_captions": ["静かに", "ゆっくり"], "included": False},
+            headers=AUTH,
+        ).json()
+        self.assertEqual(
+            (edited["text"], edited["style_captions"], edited["included"]),
+            ("はい。", ["静かに", "ゆっくり"], False),
+        )
+        audio = self.get(f"/v1/projects/{pid}/materials/{item['id']}/audio")
+        self.assertEqual(audio.status_code, 200)
+        self.assertEqual(audio.content[:4], b"RIFF")
+        captions = self.client.put(
+            f"/v1/projects/{pid}/voice-captions",
+            json={"captions": [" 若い女性 ", ""]},
+            headers=AUTH,
+        )
+        self.assertEqual(captions.json(), {"captions": ["若い女性"]})
+        long = self.client.put(
+            f"/v1/projects/{pid}/voice-captions", json={"captions": ["あ" * 201]}, headers=AUTH
+        )
+        self.assertEqual(long.status_code, 400)
+        removed = self.post(f"/v1/projects/{pid}/materials/remove", {"ids": [item["id"]]})
+        self.assertEqual(removed.json(), {"count": 1})
+        self.assertEqual(len(self.get(f"/v1/projects/{pid}").json()["materials"]), 1)
+        template = self.get("/v1/transcript-template")
+        self.assertTrue(
+            template.content.startswith(b"\xef\xbb\xbffile_name,text,style_caption\r\n")
+        )
+        self.assertEqual(self.client.delete(f"/v1/projects/{pid}", headers=AUTH).status_code, 200)
+        self.assertEqual(self.get("/v1/projects").json()["projects"], [])
+
+    def test_material_issues_list_every_problem_and_initialize_starts_the_task(self):
+        pid = self.create()["id"]
+        self.post(f"/v1/projects/{pid}/materials/import", {"folder": str(EXAMPLES)})
+        root = Path(self.get(f"/v1/projects/{pid}").json()["root"])
+        project = load_project(root)
+        for item in project["materials"]:
+            item["text"] = "あ" * 501
+        save_project(root, project)
+        issues = self.get(f"/v1/projects/{pid}/material-issues").json()["issues"]
+        self.assertEqual(len(issues), 2)
+        self.assertTrue(all(issue["material_id"] for issue in issues))
+        self.assertIn("key", issues[0]["reason"])
+        answer = self.post(f"/v1/projects/{pid}/initialize", {"train": {"name": "A", "values": {}}})
+        payload = self.payload(answer.json()["task_id"])
+        self.assertEqual(payload["kind"], "initialize")
+        self.assertEqual(payload["train"]["name"], "A")
+        self.assertTrue(self.get(f"/v1/projects/{pid}").json()["busy"])
+        # Recordings do not change under a task that reads them.
+        busy = self.post(f"/v1/projects/{pid}/materials/remove", {"ids": []})
+        self.assertEqual(busy.status_code, 400)
+
+    def test_transcription_installs_what_it_needs_first(self):
+        pid = self.create()["id"]
+        with (
+            patch("irodori_tts.desktop.asr.missing_addons", return_value=["qwen3-asr"]),
+            patch("irodori_tts.desktop.asr.missing_models", return_value=[]),
+        ):
+            answer = self.post(
+                f"/v1/projects/{pid}/transcribe",
+                {"folder": str(EXAMPLES), "main": "whisper-large-v3", "check": "qwen3-asr"},
+            )
+        payload = self.payload(answer.json()["task_id"])
+        self.assertEqual(payload["kind"], "addon")
+        self.assertEqual(payload["then"]["kind"], "transcribe")
+        self.assertEqual(payload["then"]["folder"], str(EXAMPLES))
+
+
+class TrainingTests(ServerCase):
+    def setUp(self):
+        super().setUp()
+        self.base = install_base(self.root / "resources", "v5-small")
+        pid = self.post("/v1/projects", {"name": "Voice"}).json()["id"]
+        self.pid = pid
+        self.project = Path(self.get(f"/v1/projects/{pid}").json()["root"])
+        self.run_root = self.project / "runs/run"
+        self.latest = self.run_root / "checkpoints/checkpoint_0000004"
+        self.older = self.run_root / "checkpoints/checkpoint_0000002"
+        checkpoint(self.older, 2)
+        checkpoint(self.latest, 4)
+        checkpoint(self.run_root / "checkpoints/.checkpoint_0000004.previous", 4)
+        self.run = {
+            "id": "run-1",
+            "name": "Run",
+            "created": "2026-12-01T00:00:00+00:00",
+            "status": "stopped",
+            "config": {"train": {"max_steps": 10, "save_every": 2}},
+            "step": 4,
+            "checkpoint": self.latest.relative_to(self.project).as_posix(),
+            "registered": True,
+            "base": base_record(self.base),
+        }
+        write_json(self.run_root / "run.json", self.run)
+
+    def test_runs_checkpoints_series_and_voices(self):
+        runs = self.get(f"/v1/projects/{self.pid}/runs").json()["runs"]
+        self.assertEqual([run["id"] for run in runs], ["run-1"])
+        self.assertEqual(runs[0]["base_id"], "v5-small")
+        listed = self.get(f"/v1/projects/{self.pid}/runs/run-1/checkpoints").json()["checkpoints"]
+        self.assertEqual([entry["step"] for entry in listed], [4, 2])
+        voices = self.get("/v1/models").json()["voices"]
+        self.assertEqual(
+            [(v["id"], v["source"], v["step"]) for v in voices], [("run-1", "trained", 4)]
+        )
+        self.assertNotIn("adapter", voices[0])
+        series = self.get(f"/v1/projects/{self.pid}/runs/run-1/series").json()
+        self.assertEqual(series["points"], [])
+        self.assertEqual(self.get(f"/v1/projects/{self.pid}/runs/nope").status_code, 404)
+
+    def test_a_sample_during_training_pauses_it_once(self):
+        manager = self.state.tasks
+        task = manager.start(
+            {"kind": "train", "project": str(self.project), "run": str(self.run_root)}
+        )
+        task.update(status=TaskState.RUNNING, step=4, total=10)
+        answer = self.post(
+            f"/v1/projects/{self.pid}/runs/run-1/sample", {"checkpoint": str(self.older)}
+        )
+        self.assertEqual(answer.status_code, 200)
+        self.assertEqual(answer.json()["task_id"], task["id"])
+        self.assertIsNotNone(manager.training_preview)
+        self.assertTrue((manager.task_dir(task) / "stop").exists())
+        again = self.post(f"/v1/projects/{self.pid}/runs/run-1/sample", {})
+        self.assertEqual(again.status_code, 400)
+        outside = self.post(
+            f"/v1/projects/{self.pid}/runs/run-1/sample", {"checkpoint": str(self.root)}
+        )
+        self.assertEqual(outside.status_code, 400)
+        # The paused run ends without its ordinary final sample; the interlude's sample starts.
+        task["result"] = {"status": "stopped", "checkpoint": self.run["checkpoint"]}
+        manager._finish(TaskState.STOPPED, "Saved")
+        manager._deliver_finished()
+        self.assertEqual(manager.current["kind"], "preview")
+        self.assertEqual(len(manager.tasks), 2)
+        self.assertEqual(self.payload()["request"]["lora_adapter"], str(self.older.resolve()))
+
+    def test_a_run_that_ends_gets_a_sample_of_its_last_checkpoint(self):
+        manager = self.state.tasks
+        task = manager.start(
+            {"kind": "train", "project": str(self.project), "run": str(self.run_root)}
+        )
+        task.update(status=TaskState.RUNNING, step=4, total=10)
+        manager._finish(TaskState.STOPPED, "Saved")
+        manager._deliver_finished()
+        self.assertEqual(manager.current["kind"], "preview")
+        self.assertEqual(
+            self.payload()["request"]["lora_adapter"], str(self.project / self.run["checkpoint"])
+        )
+
+    def test_register_a_checkpoint_as_a_voice_and_delete_the_run(self):
+        answer = self.post(
+            f"/v1/projects/{self.pid}/runs/run-1/register",
+            {"checkpoint": str(self.older), "name": "Kept"},
+        )
+        self.assertEqual(answer.status_code, 200, answer.json())
+        voice_id = answer.json()["voice_id"]
+        voices = {v["id"]: v for v in self.get("/v1/models").json()["voices"]}
+        self.assertEqual(voices[voice_id]["source"], "imported")
+        renamed = self.client.patch(
+            f"/v1/models/{voice_id}", json={"name": "Renamed"}, headers=AUTH
+        )
+        self.assertEqual(renamed.json()["name"], "Renamed")
+        deleted = self.client.delete(f"/v1/projects/{self.pid}/runs/run-1", headers=AUTH)
+        self.assertEqual(deleted.status_code, 200)
+        self.assertFalse(self.run_root.exists())
+        self.assertEqual(
+            self.client.delete(f"/v1/models/{voice_id}", headers=AUTH).status_code, 200
+        )
+        self.assertEqual(self.get("/v1/models").json()["voices"], [])
+
+
+class GenerationTests(ServerCase):
+    def setUp(self):
+        super().setUp()
+        install_base(self.root / "resources", "v5-small")
+        ready = patch.object(model_files, "speech_ready", return_value=True)
+        ready.start()
+
+    def test_parameters_are_saved_per_voice_and_references_are_copied(self):
+        reference = self.post("/v1/generation/references", {"path": str(EXAMPLES / "basic.wav")})
+        self.assertEqual(reference.status_code, 200)
+        copy = Path(reference.json()["path"])
+        self.assertTrue(copy.is_relative_to(self.root.resolve() / "references"))
+        settings = self.get("/v1/generation/parameters").json()
+        settings.update(steps=12, style_caption="静かに", references=[reference.json()])
+        saved = self.client.put("/v1/generation/parameters", json=settings, headers=AUTH)
+        self.assertEqual(saved.json()["steps"], 12)
+        stored = read_json(self.root / "inference_settings.json")
+        self.assertEqual(stored["references"][0]["path"], f"references/{copy.name}")
+        self.assertEqual(self.get("/v1/generation/parameters").json()["style_caption"], "静かに")
+        self.assertEqual(self.get("/v1/generation/parameters?voice_id=nope").status_code, 404)
+
+    def test_generate_builds_the_request_from_the_page_settings(self):
+        settings = self.get("/v1/generation/parameters").json()
+        settings.update(seed=7, voice_caption="若い女性の声", cfg_tag=2)
+        answer = self.post("/v1/generation", {"text": " こんにちは ", "settings": settings})
+        self.assertEqual(answer.status_code, 200)
+        payload = self.payload(answer.json()["task_id"])
+        request = payload["request"]
+        self.assertEqual((request["text"], request["seed"]), ("こんにちは", 7))
+        self.assertEqual((request["voice_caption"], request["cfg_scale_tag"]), ("若い女性の声", 2))
+        self.assertEqual(payload["base"], "v5-small")
+        self.finish_current()
+        references = [{"path": str(EXAMPLES / "basic.wav")}]
+        both = self.post(
+            "/v1/generation",
+            {"text": "a", "settings": {**settings, "references": references}},
+        )
+        self.assertEqual(both.status_code, 400)
+        self.assertEqual(
+            both.json()["error"]["key"], "generation_page.voice_caption_with_reference"
+        )
+        self.assertEqual(
+            self.post("/v1/generation", {"text": " ", "settings": settings}).status_code, 400
+        )
+
+    def test_batch_input_is_checked_and_started(self):
+        parsed = self.post(
+            "/v1/batch/parse",
+            {"text": "text,file_name\nこんにちは,a\n,b\nはい,a", "format": "csv"},
+        ).json()
+        self.assertFalse(parsed["valid"])
+        self.assertEqual(
+            [item["problem"] is None for item in parsed["items"]], [True, False, False]
+        )
+        from_file = self.post("/v1/batch/parse", {"path": str(EXAMPLES / "batch.csv")}).json()
+        self.assertTrue(from_file["valid"], from_file)
+        settings = self.get("/v1/generation/parameters").json()
+        answer = self.post(
+            "/v1/generation/batch",
+            {"settings": settings, "items": [{"text": "一"}, {"text": "二", "file_name": "b"}]},
+        )
+        payload = self.payload(answer.json()["task_id"])
+        self.assertEqual(payload["kind"], "batch")
+        self.assertEqual(payload["request"]["num_candidates"], 1)
+        self.assertEqual([item["text"] for item in payload["items"]], ["一", "二"])
+
+    def test_reference_audio_is_served_by_file_name_from_the_references_folder(self):
+        reference = self.post(
+            "/v1/generation/references", {"path": str(EXAMPLES / "basic.wav")}
+        ).json()
+        name = Path(reference["path"]).name
+        whole = self.get(f"/v1/generation/references/{name}/audio")
+        self.assertEqual(whole.status_code, 200)
+        self.assertEqual(whole.headers["content-type"], "audio/wav")
+        part = self.client.get(
+            f"/v1/generation/references/{name}/audio", headers={**AUTH, "Range": "bytes=0-3"}
+        )
+        self.assertEqual(part.status_code, 206)
+        self.assertEqual(part.content, b"RIFF")
+        shutil.copyfile(EXAMPLES / "basic.wav", self.root / "outside.wav")
+        shutil.copyfile(EXAMPLES / "basic.wav", self.root / "references" / "notes.txt")
+        for unknown in ("missing.wav", "notes.txt", "..%2Foutside.wav", "..%5Coutside.wav"):
+            with self.subTest(unknown):
+                answer = self.get(f"/v1/generation/references/{unknown}/audio")
+                self.assertEqual(answer.status_code, 404)
+
+    def test_history_audio_supports_ranges_and_deleting(self):
+        folder = self.root / "generations/rec-1"
+        folder.mkdir(parents=True)
+        shutil.copyfile(EXAMPLES / "basic.wav", folder / "audio.wav")
+        shutil.copyfile(EXAMPLES / "basic.wav", folder / "candidate-1.wav")
+        write_json(
+            folder / "generation.json",
+            {
+                "created": "2026-12-01T00:00:00+00:00",
+                "request": {"text": "こんにちは"},
+                "audio": "audio.wav",
+                "candidates": ["audio.wav", "candidate-1.wav"],
+                "duration": 1.5,
+                "voice_id": None,
+            },
+        )
+        records = self.get("/v1/history").json()["records"]
+        self.assertEqual([record["id"] for record in records], ["rec-1"])
+        whole = self.get("/v1/history/rec-1/audio")
+        self.assertEqual(whole.status_code, 200)
+        part = self.client.get("/v1/history/rec-1/audio", headers={**AUTH, "Range": "bytes=0-3"})
+        self.assertEqual(part.status_code, 206)
+        self.assertEqual(part.content, b"RIFF")
+        self.assertEqual(self.get("/v1/history/rec-1/audio?candidate=1").status_code, 200)
+        self.assertEqual(self.get("/v1/history/rec-1/audio?candidate=5").status_code, 404)
+        self.assertEqual(self.get("/v1/history/..%2Fsettings.json/audio").status_code, 404)
+        exported = Path(self.temp.name) / "out.wav"
+        self.post("/v1/history/rec-1/export", {"destination": str(exported)})
+        self.assertTrue(exported.is_file())
+        self.assertEqual(self.client.delete("/v1/history/rec-1", headers=AUTH).status_code, 200)
+        self.assertFalse(folder.exists())
+
+
+class FollowUpTests(ServerCase):
+    def setUp(self):
+        super().setUp()
+        install_base(self.root / "resources", "v5-small")
+        pid = self.post("/v1/projects", {"name": "Voice"}).json()["id"]
+        self.pid = pid
+        self.project = Path(self.get(f"/v1/projects/{pid}").json()["root"])
+        self.events = []
+        self.state.tasks.event_listeners.append(
+            lambda task, event, fields: self.events.append((task["id"], event, fields))
+        )
+
+    def finish_preprocessing(self):
+        answer = self.post(
+            f"/v1/projects/{self.pid}/initialize", {"train": {"name": "Run", "values": {}}}
+        )
+        task = self.state.tasks.find(answer.json()["task_id"])
+        self.state.tasks._finish(TaskState.COMPLETED, "done")
+        return task
+
+    def test_deleting_files_is_refused_while_a_task_runs(self):
+        voice = self.root / "voices/kept"
+        voice.mkdir(parents=True)
+        write_json(voice / "voice.json", {"name": "Kept"})
+        running = self.state.tasks.start({"kind": "generate"})
+        answer = self.client.delete("/v1/models/kept", headers=AUTH)
+        self.assertEqual(answer.status_code, 409)
+        self.assertEqual(answer.json()["error"]["key"], "api.busy")
+        self.assertEqual(answer.json()["task_id"], running["id"])
+        self.assertTrue(voice.is_dir())
+        self.finish_current()
+        self.assertEqual(self.client.delete("/v1/models/kept", headers=AUTH).status_code, 200)
+        self.assertFalse(voice.exists())
+
+    def test_training_after_preprocessing_waits_for_a_held_project(self):
+        import threading
+
+        from irodori_tts.desktop.storage import project_lock
+
+        created = self.project / "runs/run"
+        released = threading.Event()
+
+        def hold():
+            with project_lock(self.project):
+                released.wait(5)
+
+        holder = threading.Thread(target=hold)
+        holder.start()
+        time.sleep(0.1)
+        threading.Timer(0.5, released.set).start()
+        task = self.finish_preprocessing()
+        with patch("irodori_tts.server.state.create_run", return_value=created):
+            self.state.tasks._deliver_finished()
+        holder.join()
+        self.assertEqual(self.state.tasks.current["kind"], "train")
+        self.assertEqual(self.payload()["run"], str(created))
+        self.assertNotIn(
+            "error", [event for task_id, event, _ in self.events if task_id == task["id"]]
+        )
+
+    def test_training_that_cannot_start_after_preprocessing_says_why(self):
+        import threading
+
+        from irodori_tts.desktop.storage import project_lock
+
+        released = threading.Event()
+
+        def hold():
+            with project_lock(self.project):
+                released.wait(5)
+
+        holder = threading.Thread(target=hold)
+        holder.start()
+        time.sleep(0.1)
+        task = self.finish_preprocessing()
+        try:
+            with patch("irodori_tts.server.state.PROJECT_LOCK_WAIT", 0.3):
+                self.state.tasks._deliver_finished()
+        finally:
+            released.set()
+            holder.join()
+        errors = [
+            fields
+            for task_id, event, fields in self.events
+            if (task_id, event) == (task["id"], "error")
+        ]
+        self.assertEqual(len(errors), 1)
+        message = errors[0]["message"]
+        self.assertEqual(message.key, "tasks.training_did_not_start")
+        self.assertEqual(message.params["reason"].key, "storage.a_project_task_is_running_wait_for")
+        self.assertIs(self.state.tasks.current, task)
+
+    def training_errors(self, task):
+        return [
+            fields["message"]
+            for task_id, event, fields in self.events
+            if (task_id, event) == (task["id"], "error")
+        ]
+
+    def test_training_that_another_task_overtook_says_so_and_leaves_no_run(self):
+        run = self.project / "runs/run"
+        started = []
+
+        def create(*_args):
+            run.mkdir(parents=True)
+            write_json(run / "run.json", {"checkpoint": None})
+            # Another request starts a task while the run is being created.
+            started.append(self.state.tasks.start({"kind": "generate"}))
+            return run
+
+        task = self.finish_preprocessing()
+        with patch("irodori_tts.server.state.create_run", side_effect=create):
+            self.state.tasks._deliver_finished()
+        self.assertEqual(len(started), 1)
+        self.assertIs(self.state.tasks.current, started[0])
+        self.assertFalse(run.exists())
+        errors = self.training_errors(task)
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(errors[0].key, "tasks.training_did_not_start")
+        self.assertEqual(errors[0].params["reason"].key, "api.busy")
+
+    def test_training_after_preprocessing_says_why_when_a_task_already_runs(self):
+        task = self.finish_preprocessing()
+        other = self.state.tasks.start({"kind": "generate"})
+        with patch("irodori_tts.server.state.create_run") as create:
+            self.state.tasks._deliver_finished()
+        create.assert_not_called()
+        self.assertIs(self.state.tasks.current, other)
+        errors = self.training_errors(task)
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(errors[0].params["reason"].key, "api.busy")
+
+
+class TaskRouteTests(ServerCase):
+    def test_list_busy_cancel_force_stop_and_retry(self):
+        manager = self.state.tasks
+        task = manager.start({"kind": "generate", "output": "x"})
+        task["status"] = TaskState.RUNNING
+        busy = self.get("/v1/tasks/busy").json()
+        self.assertTrue(busy["busy"])
+        self.assertEqual(busy["task"]["id"], task["id"])
+        self.assertEqual(self.get("/v1/tasks").json()["tasks"][0]["id"], task["id"])
+        detail = self.get(f"/v1/tasks/{task['id']}/detail").json()
+        self.assertEqual(detail["message"], {"key": "tasks.preparing", "params": {}})
+        cancelled = self.post(f"/v1/tasks/{task['id']}/cancel")
+        self.assertEqual(cancelled.status_code, 200)
+        self.assertEqual(task["status"], TaskState.STOP_REQUESTED)
+        with patch.object(manager, "_owned_process", return_value=None):
+            self.assertEqual(self.post(f"/v1/tasks/{task['id']}/force-stop").status_code, 200)
+            manager.poll()
+        self.assertEqual(task["status"], TaskState.INTERRUPTED)
+        self.assertEqual(self.post(f"/v1/tasks/{task['id']}/cancel").status_code, 409)
+        self.assertEqual(self.post("/v1/tasks/nope/cancel").status_code, 404)
+        retried = self.post(f"/v1/tasks/{task['id']}/retry").json()
+        payload = self.payload(retried["task_id"])
+        self.assertNotEqual(payload["output"], "x")
+        self.assertEqual(self.get(f"/v1/tasks/{task['id']}/log").json(), {"text": ""})
+
+
+class EventStreamTests(ServerCase):
+    fake_worker = True
+    poll = True
+
+    def test_events_of_a_fake_worker_reach_the_stream(self):
+        with self.client.websocket_connect(f"/events?token={TOKEN}") as socket:
+            task = self.state.tasks.start(
+                {
+                    "kind": "initialize",
+                    "fake": {
+                        "events": [
+                            ["progress", {"step": 1, "total": 2, "phase": "encode"}],
+                            ["error", {"message": "plain failure"}],
+                        ]
+                    },
+                }
+            )
+            seen = []
+            while not seen or seen[-1]["event"] != "error":
+                seen.append(json.loads(socket.receive_text()))
+        self.assertEqual(
+            [event["event"] for event in seen], ["queued", "running", "progress", "error"]
+        )
+        for event in seen:
+            self.assertEqual((event["task_id"], event["kind"]), (task["id"], "initialize"))
+        self.assertEqual(seen[0]["message"], {"key": "tasks.preparing", "params": {}})
+        self.assertEqual((seen[2]["step"], seen[2]["total"]), (1, 2))
+        self.assertEqual(seen[3]["message"], "plain failure")
+        deadline = time.monotonic() + 10
+        while self.state.tasks.process is not None and time.monotonic() < deadline:
+            time.sleep(0.05)
+
+
+class ExternalPortTests(ServerCase):
+    def setUp(self):
+        import socket
+
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            self.port = probe.getsockname()[1]
+        super().setUp()
+
+    def test_the_external_api_answers_without_a_token_on_its_own_port(self):
+        import urllib.error
+        import urllib.request
+
+        # The settings switch it on: the backend started it with its own server.
+        self.client.patch(
+            "/v1/settings", json={"api_enabled": True, "api_port": self.port}, headers=AUTH
+        )
+        base = f"http://127.0.0.1:{self.port}"
+        with urllib.request.urlopen(f"{base}/v1/status", timeout=10) as response:
+            body = json.loads(response.read())
+        self.assertEqual((body["app"], body["busy"]), ("Irodori TTS Desktop", False))
+        request = urllib.request.Request(
+            f"{base}/v1/generate", data=b"{}", method="POST", headers={"Content-Type": "text/plain"}
+        )
+        with self.assertRaises(urllib.error.HTTPError) as refused:
+            urllib.request.urlopen(request, timeout=10)
+        self.assertEqual(refused.exception.code, 400)
+        self.assertIsInstance(json.loads(refused.exception.read())["error"], str)
+        # Switched off, it stops listening.
+        self.client.patch("/v1/settings", json={"api_enabled": False}, headers=AUTH)
+        with self.assertRaises(OSError):
+            urllib.request.urlopen(f"{base}/v1/status", timeout=3)
+
+
+class StartupTests(unittest.TestCase):
+    def test_the_server_prints_its_port_when_it_listens(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = Path(folder) / "data"
+            command = [
+                sys.executable,
+                "-m",
+                "irodori_tts.server",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "0",
+                "--token",
+                TOKEN,
+                "--data-dir",
+                str(data),
+            ]
+            with managed_process(
+                command,
+                cwd=REPO,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                env={**os.environ, "PYTHONUNBUFFERED": "1"},
+            ) as process:
+                line = process.stdout.readline()
+                ready = json.loads(line)
+                self.assertEqual(ready["event"], "ready")
+                self.assertGreater(ready["port"], 0)
+                import urllib.request
+
+                request = urllib.request.Request(
+                    f"http://127.0.0.1:{ready['port']}/v1/status", headers=AUTH
+                )
+                with urllib.request.urlopen(request, timeout=10) as response:
+                    self.assertTrue(json.loads(response.read())["ready"])
+            self.assertTrue((data / "logs").is_dir())
+            # The ended process lets go of its crash log a moment later.
+            deadline = time.monotonic() + 10
+            while True:
+                try:
+                    shutil.rmtree(data)
+                    break
+                except PermissionError:
+                    if time.monotonic() > deadline:
+                        raise
+                    time.sleep(0.1)
+
+    def test_the_token_is_required(self):
+        result = run_process(
+            [sys.executable, "-m", "irodori_tts.server", "--port", "0"],
+            timeout=60,
+            capture_output=True,
+            cwd=REPO,
+            env={key: value for key, value in os.environ.items() if key != "IRODORI_BACKEND_TOKEN"},
+        )
+        self.assertNotEqual(result.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

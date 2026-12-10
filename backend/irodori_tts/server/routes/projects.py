@@ -1,0 +1,444 @@
+"""Projects (a model being trained) and their recordings, transcription and preprocessing."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import APIRouter
+from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel, Field
+
+from irodori_tts.desktop import asr
+from irodori_tts.desktop.exports import export_project, import_project
+from irodori_tts.desktop.materials import (
+    edit_material,
+    import_materials,
+    mark_reviewed,
+    material_issues,
+    needs_review,
+    remove_materials,
+    set_voice_captions,
+    transcript_template,
+)
+from irodori_tts.desktop.messages import BusinessError, t
+from irodori_tts.desktop.storage import (
+    create_project,
+    load_project,
+    project_lock,
+    remove_tree,
+    save_project,
+    within,
+)
+from irodori_tts.desktop.training import initialization_current
+
+from ..common import Accepted, Record, State, TaskStarted, json_value, project_root, started
+from ..errors import ApiError
+from ..state import ServerState
+
+router = APIRouter(tags=["projects"])
+
+
+class Material(Record):
+    id: str
+    file_name: str
+    path: str
+    text: str
+    style_captions: list[str]
+    included: bool
+    duration: float | None = None
+    error: str | dict | None = None
+    needs_review: bool = False
+
+
+class ProjectSummary(BaseModel):
+    id: str
+    name: str
+    root: str
+    created: str
+    count: int
+    included: int
+    duration: float
+    needs_review: int
+    initialized: bool
+    busy: bool
+
+
+class Project(Record):
+    id: str
+    name: str
+    root: str
+    created: str
+    revision: int
+    voice_captions: list[str]
+    materials: list[Material]
+    initialization: dict | None = None
+    initialized: bool
+    busy: bool
+
+
+class ProjectList(BaseModel):
+    projects: list[ProjectSummary]
+
+
+def is_busy(state: ServerState, root: Path) -> bool:
+    busy = state.busy_project()
+    return busy is not None and Path(busy).resolve() == root.resolve()
+
+
+def summary(state: ServerState, root: Path, project: dict) -> dict:
+    materials = project.get("materials") or []
+    included = [item for item in materials if item.get("included")]
+    return {
+        "id": project["id"],
+        "name": project["name"],
+        "root": str(root),
+        "created": project.get("created", ""),
+        "count": len(materials),
+        "included": len(included),
+        "duration": sum(item.get("duration") or 0 for item in included),
+        "needs_review": sum(1 for item in materials if needs_review(item)),
+        "initialized": initialization_current(project),
+        "busy": is_busy(state, root),
+    }
+
+
+def project_view(state: ServerState, root: Path, project: dict | None = None) -> dict:
+    project = project or load_project(root)
+    view = json_value(project)
+    view["root"] = str(root)
+    view["voice_captions"] = project.get("voice_captions") or []
+    view["materials"] = [
+        {
+            **json_value(item),
+            "style_captions": item.get("style_captions") or [],
+            "needs_review": needs_review(item),
+        }
+        for item in project.get("materials") or []
+    ]
+    view["initialized"] = initialization_current(project)
+    view["busy"] = is_busy(state, root)
+    return view
+
+
+def editable(state: ServerState, root: Path) -> None:
+    """Recordings do not change under a task that reads them."""
+    if is_busy(state, root):
+        raise BusinessError(t("asr.wait_for_the_running_task"))
+
+
+@router.get("/v1/projects", response_model=ProjectList)
+def list_projects(state: State):
+    return {"projects": [summary(state, root, project) for root, project in state.store.projects()]}
+
+
+class CreateProject(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+@router.post("/v1/projects", response_model=Project)
+def create(state: State, body: CreateProject):
+    root = create_project(state.store.project_root(), body.name)
+    project = state.store.register(root)
+    return project_view(state, root.resolve(), project)
+
+
+class ImportProject(BaseModel):
+    archive: str
+
+
+@router.post("/v1/projects/import", response_model=Project)
+def import_package(state: State, body: ImportProject):
+    """Unpack a project package; IDs already in use here are replaced."""
+    projects = {project["id"] for _root, project in state.store.projects()}
+    runs = {run["id"] for _root, _project, _run_root, run in state.store.runs()}
+    root = import_project(
+        Path(body.archive), state.store.project_root(), taken_projects=projects, taken_runs=runs
+    )
+    project = state.store.register(root)
+    return project_view(state, root.resolve(), project)
+
+
+class AddProjects(BaseModel):
+    folder: str
+
+
+@router.post("/v1/projects/open", response_model=ProjectList)
+def open_projects(state: State, body: AddProjects):
+    """Register an existing project folder, or every project folder inside a folder."""
+    folder = Path(body.folder)
+    candidates = (
+        [folder]
+        if (folder / "project.json").is_file()
+        else sorted(path.parent for path in folder.glob("*/project.json"))
+    )
+    added = []
+    for root in candidates:
+        try:
+            state.store.register(root)
+            added.append(root.resolve())
+        except (OSError, ValueError, BusinessError):
+            continue
+    if not added:
+        raise BusinessError(t("api.no_projects_found"))
+    return list_projects(state)
+
+
+@router.get("/v1/projects/{project_id}", response_model=Project)
+def get_project(state: State, project_id: str):
+    return project_view(state, project_root(state, project_id))
+
+
+class RenameProject(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+@router.patch("/v1/projects/{project_id}", response_model=Project)
+def rename(state: State, project_id: str, body: RenameProject):
+    root = project_root(state, project_id)
+    if not body.name.strip():
+        raise BusinessError(t("storage.enter_a_project_name"))
+    with project_lock(root):
+        project = load_project(root)
+        project["name"] = body.name.strip()
+        save_project(root, project)
+    return project_view(state, root, project)
+
+
+@router.delete("/v1/projects/{project_id}", response_model=Accepted)
+def delete(state: State, project_id: str, files: bool = False):
+    """Take a project off the list; with `files`, delete its folder too."""
+    root = project_root(state, project_id)
+    editable(state, root)
+    state.store.forget(root)
+    if files:
+        with project_lock(root):
+            remove_tree(root.parent, root)
+    return {}
+
+
+class ExportRequest(BaseModel):
+    destination: str
+
+
+@router.post("/v1/projects/{project_id}/export", response_model=Accepted)
+def export(state: State, project_id: str, body: ExportRequest):
+    export_project(project_root(state, project_id), Path(body.destination))
+    return {}
+
+
+# Recordings
+
+
+class ImportRecordings(BaseModel):
+    folder: str
+    csv: str | None = None
+
+
+class ImportResult(Project):
+    imported: list[Material]
+
+
+@router.post("/v1/projects/{project_id}/materials/import", response_model=ImportResult)
+def import_recordings(state: State, project_id: str, body: ImportRecordings):
+    """Copy the audio of a folder into the project, with transcripts from a CSV (or from
+    text files beside the audio)."""
+    root = project_root(state, project_id)
+    editable(state, root)
+    items = import_materials(root, Path(body.folder), Path(body.csv) if body.csv else None)
+    view = project_view(state, root)
+    ids = {item["id"] for item in items}
+    view["imported"] = [item for item in view["materials"] if item["id"] in ids]
+    return view
+
+
+class EditRecording(BaseModel):
+    """Fields left out keep their values."""
+
+    text: str | None = None
+    style_captions: list[str] | None = None
+    included: bool | None = None
+    reviewed: bool = False
+
+
+@router.patch("/v1/projects/{project_id}/materials/{material_id}", response_model=Material)
+def edit(state: State, project_id: str, material_id: str, body: EditRecording):
+    root = project_root(state, project_id)
+    editable(state, root)
+    item = next((m for m in load_project(root)["materials"] if m["id"] == material_id), None)
+    if item is None:
+        raise ApiError(404, t("api.unknown_material"))
+    edit_material(
+        root,
+        material_id,
+        text=body.text if body.text is not None else item.get("text", ""),
+        style_captions=body.style_captions
+        if body.style_captions is not None
+        else item.get("style_captions") or [],
+        included=body.included if body.included is not None else item["included"],
+        reviewed=body.reviewed,
+    )
+    view = project_view(state, root)
+    return next(m for m in view["materials"] if m["id"] == material_id)
+
+
+class RecordingIds(BaseModel):
+    ids: list[str]
+
+
+class Count(BaseModel):
+    count: int
+
+
+@router.post("/v1/projects/{project_id}/materials/remove", response_model=Count)
+def remove(state: State, project_id: str, body: RecordingIds):
+    root = project_root(state, project_id)
+    editable(state, root)
+    return {"count": remove_materials(root, body.ids)}
+
+
+@router.post("/v1/projects/{project_id}/materials/reviewed", response_model=Count)
+def reviewed(state: State, project_id: str, body: RecordingIds):
+    """Mark transcripts as read: they no longer need review."""
+    root = project_root(state, project_id)
+    editable(state, root)
+    return {"count": mark_reviewed(root, body.ids)}
+
+
+@router.get(
+    "/v1/projects/{project_id}/materials/{material_id}/audio",
+    response_class=FileResponse,
+    responses={200: {"content": {"audio/wav": {}}}},
+)
+def recording_audio(state: State, project_id: str, material_id: str):
+    root = project_root(state, project_id)
+    item = next((m for m in load_project(root)["materials"] if m["id"] == material_id), None)
+    if item is None:
+        raise ApiError(404, t("api.unknown_material"))
+    path = within(root, item["path"])
+    if not path.is_file():
+        raise ApiError(404, t("api.unknown_audio"))
+    return FileResponse(path)
+
+
+class VoiceCaptions(BaseModel):
+    captions: list[str]
+
+
+@router.put("/v1/projects/{project_id}/voice-captions", response_model=VoiceCaptions)
+def voice_captions(state: State, project_id: str, body: VoiceCaptions):
+    """The model's voice captions, which every recording trains with."""
+    root = project_root(state, project_id)
+    editable(state, root)
+    return {"captions": set_voice_captions(root, body.captions)}
+
+
+@router.get(
+    "/v1/transcript-template",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {}}}},
+)
+def template():
+    """A transcript CSV to fill in (file_name, text, style_caption)."""
+    return Response(
+        transcript_template().encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="transcripts.csv"'},
+    )
+
+
+class TranscribeRequest(BaseModel):
+    """Transcribe the audio of a folder into new recordings, or `materials` again."""
+
+    folder: str | None = None
+    materials: list[str] | None = None
+    main: str | None = None
+    check: str | None = None
+    split: bool = False
+
+
+@router.post("/v1/projects/{project_id}/transcribe", response_model=TaskStarted)
+def transcribe(state: State, project_id: str, body: TranscribeRequest):
+    root = project_root(state, project_id)
+    if not body.folder and not body.materials:
+        raise BusinessError(t("training_page.select_a_recording_first"))
+    saved_main, saved_check = asr.choice(state.store.settings)
+    main, check = body.main or saved_main, body.check or saved_check
+    backends = asr.selection(main, check)
+    payload = {
+        "kind": "transcribe",
+        "project": str(root),
+        "folder": body.folder,
+        "materials": body.materials,
+        "main": main,
+        "check": check,
+        "split": body.split if body.folder else False,
+        "addons": asr.required_addons(backends),
+    }
+    # Each step that is needed runs first and queues the next: add-on, models, transcription.
+    if missing := [b.key for b in backends if asr.missing_models([b])]:
+        payload = {"kind": "models", "project": str(root), "backends": missing, "then": payload}
+    if missing := asr.missing_addons(backends):
+        payload = {"kind": "addon", "project": str(root), "keys": missing, "then": payload}
+    return started(state.start(payload))
+
+
+# Preprocessing
+
+
+class Issue(BaseModel):
+    material_id: str | None
+    file_name: str | None
+    reason: str | dict
+
+
+class IssueList(BaseModel):
+    issues: list[Issue]
+
+
+@router.get("/v1/projects/{project_id}/material-issues", response_model=IssueList)
+def issues(state: State, project_id: str):
+    """Every reason the included recordings and voice captions cannot be preprocessed, all
+    at once; empty when preprocessing can start."""
+    root = project_root(state, project_id)
+    project = load_project(root)
+    items = [item for item in project["materials"] if item["included"]]
+    found = material_issues(root, items, project.get("voice_captions") or [])
+    return {
+        "issues": [
+            {
+                "material_id": item["id"] if item else None,
+                "file_name": item.get("file_name") if item else None,
+                "reason": json_value(reason),
+            }
+            for item, reason in found
+        ]
+    }
+
+
+class TrainAfter(BaseModel):
+    """The run to create and train once preprocessing completes."""
+
+    name: str
+    values: dict
+    base: str | None = None
+
+
+class InitializeRequest(BaseModel):
+    train: TrainAfter | None = None
+
+
+@router.post("/v1/projects/{project_id}/initialize", response_model=TaskStarted)
+def initialize(state: State, project_id: str, body: InitializeRequest):
+    """Preprocess the included recordings into training data. A project that was prepared
+    before is prepared again from the current recordings."""
+    root = project_root(state, project_id)
+    project = load_project(root)
+    rebuilding = (
+        project.get("initialization") is not None
+        or (root / "initialized").exists()
+        or (root / "temp/initialization").exists()
+    )
+    payload = {"kind": "initialize", "project": str(root), "rebuild": rebuilding}
+    if body.train is not None:
+        payload["train"] = body.train.model_dump()
+    return started(state.start(payload))
