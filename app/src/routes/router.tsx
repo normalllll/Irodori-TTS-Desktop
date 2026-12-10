@@ -13,6 +13,38 @@ import { StartPage } from './StartPage'
 
 const rootRoute = createRootRoute({ component: AppShell })
 
+export interface GenerateSearch {
+  /** The voice to select: a trained run's id or an imported model's folder name. */
+  voice?: string
+}
+
+export type ModelStep = 'recordings' | 'preprocess' | 'training'
+
+export interface ModelsSearch {
+  /** `project:<id>` or `voice:<id>`. */
+  model?: string
+  step?: ModelStep
+  /** Opens the new-model flow. */
+  create?: boolean
+}
+
+const MODEL_STEPS: readonly ModelStep[] = ['recordings', 'preprocess', 'training']
+
+const optionalString = (value: unknown) =>
+  typeof value === 'string' && value !== '' ? value : undefined
+
+function validateGenerateSearch(search: Record<string, unknown>): GenerateSearch {
+  return { voice: optionalString(search.voice) }
+}
+
+function validateModelsSearch(search: Record<string, unknown>): ModelsSearch {
+  return {
+    model: optionalString(search.model),
+    step: MODEL_STEPS.find((step) => step === search.step),
+    create: search.create === true || search.create === 'true' ? true : undefined,
+  }
+}
+
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
@@ -24,8 +56,18 @@ const indexRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   createRoute({ getParentRoute: () => rootRoute, path: '/start', component: StartPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/generate', component: GeneratePage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/models', component: ModelsPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/generate',
+    component: GeneratePage,
+    validateSearch: validateGenerateSearch,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/models',
+    component: ModelsPage,
+    validateSearch: validateModelsSearch,
+  }),
   createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: SettingsPage }),
 ])
 
