@@ -60,20 +60,25 @@ PREVIEW_TEXT = "こんにちは。今日はとてもいい天気ですね。ゆ�
 
 
 def initialize(payload: dict, channel: TaskChannel, resources: dict) -> dict:
-    from .manifest import prepare_local_manifest
+    import torch
+
+    from .manifest import latent_cache, prepare_local_manifest, prune_latent_cache
 
     channel.emit("sources", sources=runtime_sources())
+    torch.backends.cuda.matmul.allow_tf32 = True
 
     root = Path(payload["project"])
     with project_lock(root):
         project = load_project(root)
         channel.emit("stage", phase="check", message=t("worker.checking_recordings"))
+        checking = time.perf_counter()
         reconcile_sources(root, project)
         try:
             items = validate_materials(root, project)
         except BaseException as exc:
             remember_attempt(root, project, exc, "check")
             raise
+        print(f"[timing] check {time.perf_counter() - checking:.2f} s", flush=True)
         # The previous initialization stays in place until the new one is published.
         required = sum(within(root, item["path"]).stat().st_size for item in items) + 128 * 1024**2
         if shutil.disk_usage(root).free < required:
@@ -147,12 +152,13 @@ def initialize(payload: dict, channel: TaskChannel, resources: dict) -> dict:
                     codec_path=resources["codec"],
                     cancel=channel.stopped,
                     progress=encoded,
+                    cache=latent_cache(root),
                 )
             except TaskCancelled:
                 raise
             except Exception as exc:
                 # The same failure, telling which recording it stopped at.
-                failed = items[min(encoding["index"], len(items) - 1)]
+                failed = items[min(getattr(exc, "index", encoding["index"]), len(items) - 1)]
                 reason = error_message(exc)
                 exc.phase, exc.item = "encode", failed["id"]
                 exc.message = t(
@@ -162,6 +168,7 @@ def initialize(payload: dict, channel: TaskChannel, resources: dict) -> dict:
                 )
                 raise
             channel.emit("stage", phase="write", message=t("worker.writing_manifest"))
+            writing = time.perf_counter()
             init["checksums"] = {
                 str(p.relative_to(stage)).replace("\\", "/"): digest(p)
                 for p in stage.rglob("*")
@@ -184,6 +191,12 @@ def initialize(payload: dict, channel: TaskChannel, resources: dict) -> dict:
                     run["resume_blocked"] = t("worker.data_was_reinitialized_start_a_new_training")
                     write_json(path, run)
             clean_project(root, "temp/initialization.previous")
+            try:
+                prune_latent_cache(root, [item.get("sha256") for item in project["materials"]])
+            except OSError:
+                # Only a cache: the published data is complete either way.
+                traceback.print_exc()
+            print(f"[timing] write and publish {time.perf_counter() - writing:.2f} s", flush=True)
             return init
         except BaseException as exc:
             if project["initialization"] is not init:
@@ -955,6 +968,13 @@ def main():
     args = parser.parse_args()
     # Task folders are <data>/tasks/<id>; the crash log goes to <data>/logs.
     diagnostics.install(args.task.resolve().parents[1] / "logs", "worker")
+    try:
+        import psutil
+
+        started = time.time() - psutil.Process().create_time()
+        print(f"[timing] process start to worker ready {started:.2f} s", flush=True)
+    except Exception:
+        pass
     configure_environment(REPO)
     hide_child_consoles()
     runtime = None
