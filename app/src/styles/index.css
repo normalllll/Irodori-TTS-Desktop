@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
+/* A window lower than the right column of the generate page needs with its full spacing. */
+@custom-variant tight (@media (max-height: 899px));
+
 /* Utilities resolve to the tokens, so the theme attribute switches every colour. */
 @theme inline {
   --color-*: initial;

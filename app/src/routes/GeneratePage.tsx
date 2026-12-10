@@ -1,39 +1,114 @@
-import { ChevronDown16Regular, Play20Filled } from '@fluentui/react-icons'
-import { useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DEFAULT_VOICE, generationBody } from '@/api/generation'
+import { apiErrorMessage } from '@/api/messages'
 import { Button } from '@/components/ui/button'
+import { BatchDialog } from '@/features/generate/BatchDialog'
+import { GenerateButton } from '@/features/generate/GenerateButton'
+import { GuidancePanel } from '@/features/generate/GuidancePanel'
+import { OutputPanel } from '@/features/generate/OutputPanel'
+import { flushSaves, useHistory, useVoices, useVoiceSettings } from '@/features/generate/queries'
+import { RecentPanel } from '@/features/generate/RecentPanel'
+import { effectiveSettings, missingReferences } from '@/features/generate/settings'
+import { SourcePanel } from '@/features/generate/SourcePanel'
+import { useGenerateStore } from '@/features/generate/store'
+import { useBatch } from '@/features/generate/useBatch'
+import { useGeneration } from '@/features/generate/useGeneration'
+import { useRecordActions } from '@/features/generate/useRecordActions'
+import { useShortWindow } from '@/features/generate/useShortWindow'
+import { VoicePicker } from '@/features/generate/VoicePicker'
 import { EXAMPLE_TEXT } from '@/features/tag-editor/example'
 import { TagEditor } from '@/features/tag-editor/TagEditor'
 
+/** Runs `submit` on Ctrl+Enter, before the editor takes the key as a new line. */
+function useSubmitKey(submit: () => void) {
+  const latest = useRef(submit)
+  useEffect(() => {
+    latest.current = submit
+  })
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.isComposing) return
+      // A dialog or popover that is open has the keyboard.
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (!event.repeat) latest.current()
+    }
+    window.addEventListener('keydown', onKeyDown, { capture: true })
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
+  }, [])
+}
+
 export function GeneratePage() {
   const { t } = useTranslation()
-  const [text, setText] = useState('')
+  const navigate = useNavigate()
+  const search = useSearch({ from: '/generate' })
+  const short = useShortWindow()
+
+  const text = useGenerateStore((state) => state.text)
+  const setText = useGenerateStore((state) => state.setText)
+  const stored = useGenerateStore((state) => state.voiceId)
+  const setVoice = useGenerateStore((state) => state.setVoice)
+  const outputId = useGenerateStore((state) => state.outputId)
   const [blocked, setBlocked] = useState(false)
+  const [batchOpen, setBatchOpen] = useState(false)
+
+  const voices = useVoices()
+  const history = useHistory()
+  // A model that was deleted or renamed away falls back to the base model.
+  const voiceId =
+    voices.data && !voices.data.some((voice) => voice.id === stored) ? DEFAULT_VOICE : stored
+  const voice = useVoiceSettings(voiceId)
+  const generation = useGeneration()
+  const records = history.data ?? []
+  const batch = useBatch(records)
+  const actions = useRecordActions(voices.data ?? [], generation)
+
+  // Another page navigated here to use a model.
+  useEffect(() => {
+    if (!search.voice || !voices.data) return
+    if (voices.data.some((item) => item.id === search.voice)) setVoice(search.voice)
+    void navigate({ to: '/generate', search: {}, replace: true })
+  }, [search.voice, voices.data, setVoice, navigate])
+
+  const selectVoice = (id: string) => {
+    flushSaves()
+    setVoice(id)
+  }
+
+  const missing = missingReferences(voice.settings) && voice.mode === 'reference'
+  const disabled = blocked || !text.trim() || !voice.ready || missing
+
+  const generate = () => {
+    if (disabled || generation.running) return
+    void generation.start(
+      generationBody(text, voiceId, effectiveSettings(voice.settings, voice.mode)),
+    )
+  }
+  useSubmitKey(generate)
+
+  const shown = records.find((record) => record.id === outputId) ?? records[0] ?? null
+  const failure = voice.error ?? voices.error
+  const notice = failure
+    ? apiErrorMessage(t, failure)
+    : missing
+      ? t('page_generate.remove_missing')
+      : generation.error
 
   return (
-    <div className="flex h-full min-h-[480px] min-w-0 gap-4">
+    <div className="flex h-full min-h-0 min-w-0 gap-4">
       <div className="flex min-w-0 flex-1 flex-col gap-3.5">
-        <header className="flex flex-wrap items-center gap-4">
-          <h1 className="m-0 truncate text-[26px] leading-9 font-black">
+        <header className="flex min-w-0 items-center gap-4">
+          <h1 className="m-0 shrink-0 text-[26px] leading-9 font-black">
             {t('app_shell.nav_generate')}
           </h1>
-          {/* The voice picker; it opens nothing yet. */}
-          <button
-            type="button"
-            aria-label={t('tag_editor.voice')}
-            className="flex h-11 items-center gap-2.5 rounded-pill border-0 bg-surface pr-3.5 pl-1.5 shadow-pill"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-pink text-[13px] font-extrabold text-white">
-              Y
-            </span>
-            <span className="flex flex-col items-start">
-              <span className="text-sm font-bold text-fg">yui · 日常对话</span>
-              <span className="text-[11.5px] font-medium text-muted">v5 Small</span>
-            </span>
-            <ChevronDown16Regular aria-hidden className="text-muted" />
-          </button>
+          <VoicePicker voices={voices.data ?? []} voiceId={voiceId} onSelect={selectVoice} />
           <span className="flex-1" />
-          <span className="text-xs font-medium text-muted">{t('tag_editor.shortcut')}</span>
+          <span className="shrink-0 text-xs font-medium text-muted">
+            {t('tag_editor.shortcut')}
+          </span>
         </header>
 
         <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel bg-surface shadow-panel">
@@ -42,32 +117,74 @@ export function GeneratePage() {
             onChange={setText}
             onIssuesChange={(_issues, hasErrors) => setBlocked(hasErrors)}
             footer={
-              <div className="flex shrink-0 items-center gap-2.5 pt-3.5 pr-4 pb-4 pl-5">
+              <div
+                className={`flex shrink-0 items-center gap-2.5 pr-4 pl-5 ${short ? 'py-2' : 'pt-3.5 pb-4'}`}
+              >
                 <Button onClick={() => setText(EXAMPLE_TEXT)}>
                   {t('tag_editor.fill_example')}
                 </Button>
                 <Button onClick={() => setText('')}>{t('tag_editor.clear')}</Button>
-                <span className="flex-1" />
-                <button
-                  type="button"
-                  disabled={blocked || !text.trim()}
-                  className="flex h-[52px] items-center gap-3 rounded-pill border-0 bg-accent pr-[26px] pl-2 text-[17px] font-extrabold text-white shadow-[0_6px_16px_rgba(39,183,237,0.35)] disabled:opacity-50 disabled:shadow-none"
-                >
-                  <span className="flex size-[38px] items-center justify-center rounded-full bg-white/25">
-                    <Play20Filled aria-hidden />
-                  </span>
-                  {t('tag_editor.generate')}
-                </button>
+                <Button title={t('page_generate.batch_title')} onClick={() => setBatchOpen(true)}>
+                  {t('page_generate.batch_open')}
+                </Button>
+                <div className="min-w-0 flex-1 text-right">
+                  {notice ? (
+                    <p
+                      role="alert"
+                      className="m-0 line-clamp-2 text-xs font-bold break-words text-danger-text"
+                      title={notice}
+                    >
+                      {notice}
+                    </p>
+                  ) : (
+                    generation.stage && (
+                      <p
+                        role="status"
+                        className="m-0 line-clamp-2 text-xs font-medium break-words text-muted"
+                      >
+                        {generation.stage}
+                      </p>
+                    )
+                  )}
+                </div>
+                <GenerateButton
+                  generation={generation}
+                  disabled={disabled}
+                  compact={short}
+                  onGenerate={generate}
+                />
               </div>
             }
           />
         </section>
 
-        {/* The output section goes here. */}
-        <div aria-hidden className="h-[206px] shrink-0" />
+        <OutputPanel record={shown} />
       </div>
-      {/* The right-hand column goes here: 316px of panels and a 24px margin to the window edge. */}
-      <div aria-hidden className="w-[324px] shrink-0" />
+
+      <aside
+        aria-label={t('page_generate.parameters')}
+        className="flex w-[324px] shrink-0 flex-col gap-3 overflow-x-hidden overflow-y-auto pr-2 tight:gap-2"
+      >
+        <SourcePanel voice={voice} />
+        <GuidancePanel voice={voice} />
+        <RecentPanel
+          records={history.data}
+          error={history.error}
+          shownId={shown?.id ?? null}
+          actions={actions}
+          running={generation.running}
+        />
+      </aside>
+
+      <BatchDialog
+        open={batchOpen}
+        onOpenChange={setBatchOpen}
+        batch={batch}
+        ready={voice.ready && !missing}
+        onStart={(items) =>
+          void batch.start(voiceId, effectiveSettings(voice.settings, voice.mode), items)
+        }
+      />
     </div>
   )
 }
