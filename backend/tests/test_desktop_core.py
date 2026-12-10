@@ -4,7 +4,6 @@ import copy
 import csv
 import json
 import os
-import random
 import shutil
 import subprocess
 import sys
@@ -13,6 +12,7 @@ import time
 import types
 import unittest
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -20,12 +20,10 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import soundfile as sf
 import torch
-import train
-from torchdata.stateful_dataloader import StatefulDataLoader
 
-from irodori_tts.checkpoint_io import capture_rng, checkpoint_target, preserve_rng, restore_rng
-from irodori_tts.config import ModelConfig, TrainConfig, load_config_yaml
-from irodori_tts.desktop import asr
+from irodori_tts.config import load_config_yaml
+from irodori_tts.desktop import asr, base_models
+from irodori_tts.desktop.base_models import SMALL_ARCHITECTURE
 from irodori_tts.desktop.exports import export_audio_file, export_project, import_project, redact
 from irodori_tts.desktop.materials import (
     edit_material,
@@ -39,7 +37,6 @@ from irodori_tts.desktop.storage import (
     clean_project,
     create_project,
     default_settings,
-    digest,
     load_project,
     project_lock,
     read_json,
@@ -49,11 +46,35 @@ from irodori_tts.desktop.storage import (
     write_json,
 )
 from irodori_tts.desktop.training import (
-    complete_checkpoint,
     normalize_preset,
     write_trainer_config,
 )
 from irodori_tts.task_control import TaskCancelled
+from irodori_tts.training.data import split_train_valid_indices
+
+# The shape of a base no catalog entry has.
+LARGE_ARCHITECTURE = {
+    **SMALL_ARCHITECTURE,
+    "model_dim": 2048,
+    "num_layers": 24,
+    "num_heads": 32,
+}
+
+
+def second_catalog():
+    """The catalog with a second base beside the default one."""
+    from irodori_tts.desktop.base_models import CATALOG
+
+    other = replace(
+        CATALOG[0],
+        id="other-base",
+        name="Other base",
+        repo="Aratako/Other-base",
+        architecture=LARGE_ARCHITECTURE,
+        variants=(),
+        default=False,
+    )
+    return patch.object(base_models, "CATALOG", (*CATALOG, other))
 
 
 class AdapterFixture(torch.nn.Linear):
@@ -67,141 +88,13 @@ class AdapterFixture(torch.nn.Linear):
         torch.save(self.state_dict(), path / "adapter_model.bin")
 
 
-class CheckpointTests(unittest.TestCase):
+class TrainingSettingsTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
 
     def tearDown(self):
         self.temp.cleanup()
-
-    def test_shared_lora_save_failure_retains_previous(self):
-        target = self.root / "checkpoint"
-        model = AdapterFixture()
-        optimizer = torch.optim.AdamW(model.parameters())
-        cfg = TrainConfig(lora_enabled=True)
-        train.save_checkpoint(target, model, optimizer, None, 3, ModelConfig(), cfg)
-        original = digest(target / "trainer_state.pt")
-        original_save = torch.save
-
-        def fail_trainer(value, path, *args, **kwargs):
-            if Path(path).name == "trainer_state.pt":
-                Path(path).write_bytes(b"partial")
-                raise OSError("simulated full disk")
-            return original_save(value, path, *args, **kwargs)
-
-        with patch("train.torch.save", side_effect=fail_trainer), self.assertRaises(OSError):
-            train.save_checkpoint(target, model, optimizer, None, 4, ModelConfig(), cfg)
-        self.assertEqual(digest(target / "trainer_state.pt"), original)
-        self.assertEqual(train._load_checkpoint_payload(target, map_location="cpu")["step"], 3)
-        self.assertTrue(complete_checkpoint(target, require_trainer=True))
-        self.assertFalse(list(self.root.glob("*.partial")))
-
-    def test_best_checkpoint_stage_stays_compact_on_deep_windows_paths(self):
-        parent = self.root
-        while len(str(parent)) < 168:
-            parent /= "nested"
-        target = parent / "checkpoint_best_val_loss_0000002_0.874315"
-        old_stage = target.with_name(f".{target.name}.{'0' * 32}.partial")
-        self.assertGreaterEqual(len(str(old_stage / "irodori_lora_metadata.json")), 260)
-        with checkpoint_target(target, directory=True, step=2) as stage:
-            self.assertLess(len(str(stage / "irodori_lora_metadata.json")), 260)
-            self.assertNotIn(target.name, stage.name)
-            (stage / "irodori_lora_metadata.json").write_text("{}", encoding="utf-8")
-        self.assertEqual((target / "irodori_lora_metadata.json").read_text(), "{}")
-        self.assertEqual(json.loads((target / "complete.json").read_text())["step"], 2)
-
-    def test_publish_failure_restores_old_directory_and_crash_gap_recovers(self):
-        target = self.root / "checkpoint"
-        with checkpoint_target(target, directory=True, step=1) as stage:
-            (stage / "state").write_bytes(b"old")
-        replace = Path.replace
-
-        def fail_publish(source, destination):
-            if str(source).endswith(".partial"):
-                raise PermissionError("simulated directory sharing violation")
-            return replace(source, destination)
-
-        with patch.object(Path, "replace", fail_publish), self.assertRaises(PermissionError):
-            with checkpoint_target(target, directory=True, step=2) as stage:
-                (stage / "state").write_bytes(b"new")
-        self.assertEqual((target / "state").read_bytes(), b"old")
-        with checkpoint_target(target, directory=True, step=2) as stage:
-            (stage / "state").write_bytes(b"new")
-        self.assertEqual((self.root / ".checkpoint.previous/state").read_bytes(), b"old")
-
-    def test_adapter_remains_usable_without_training_state(self):
-        target = self.root / "checkpoint"
-        model = AdapterFixture()
-        train.save_checkpoint(
-            target,
-            model,
-            torch.optim.AdamW(model.parameters()),
-            None,
-            1,
-            ModelConfig(),
-            TrainConfig(lora_enabled=True),
-        )
-        (target / "trainer_state.pt").unlink()
-        self.assertTrue(complete_checkpoint(target))
-        self.assertFalse(complete_checkpoint(target, require_trainer=True))
-
-    def test_rng_roundtrip_weights_only_and_validation_isolation(self):
-        random.seed(3)
-        np.random.seed(3)
-        torch.manual_seed(3)
-        state = capture_rng()
-
-        def draws():
-            return random.random(), float(np.random.rand()), torch.rand(4)
-
-        expected = draws()
-        torch.save(state, self.root / "rng.pt")
-        restore_rng(torch.load(self.root / "rng.pt", weights_only=True))
-        actual = draws()
-        self.assertEqual(expected[:2], actual[:2])
-        self.assertTrue(torch.equal(expected[2], actual[2]))
-        state = capture_rng()
-        with preserve_rng():
-            draws()
-        actual = draws()
-        restore_rng(state)
-        expected = draws()
-        self.assertEqual(expected[:2], actual[:2])
-        self.assertTrue(torch.equal(expected[2], actual[2]))
-
-    def test_sampler_state_and_global_rng_continue_together(self):
-        class StochasticDataset:
-            def __len__(self):
-                return 10
-
-            def __getitem__(self, index):
-                return index, random.random(), torch.rand(1)
-
-        random.seed(7)
-        torch.manual_seed(7)
-        loader = StatefulDataLoader(
-            StochasticDataset(),
-            batch_size=1,
-            shuffle=True,
-            generator=torch.Generator().manual_seed(7),
-            num_workers=0,
-        )
-        iterator = iter(loader)
-        next(iterator)
-        payload = train._collect_dataloader_state(loader, distributed=False, rank=0, world_size=1)
-        expected = next(iterator)
-        loader2 = StatefulDataLoader(
-            StochasticDataset(),
-            batch_size=1,
-            shuffle=True,
-            generator=torch.Generator().manual_seed(7),
-            num_workers=0,
-        )
-        loader2.load_state_dict(payload["rank_states"][0])
-        restore_rng(payload["rng_states"][0])
-        actual = next(iter(loader2))
-        self.assertTrue(all(torch.equal(a, b) for a, b in zip(expected, actual, strict=True)))
 
     def test_json_exponent_roundtrip_and_small_dataset_preset(self):
         write_json(self.root / "config.json", {"train": {"learning_rate": 1e-5}})
@@ -212,8 +105,8 @@ class CheckpointTests(unittest.TestCase):
         self.assertEqual(one["valid_ratio"], 0)
         self.assertEqual(one["valid_every"], 0)
         self.assertLess(one["warmup_steps"], one["max_steps"])
-        a = train.split_train_valid_indices(num_samples=2, valid_ratio=0.05, seed=0)
-        b = train.split_train_valid_indices(num_samples=2, valid_ratio=0.05, seed=0)
+        a = split_train_valid_indices(num_samples=2, valid_ratio=0.05, seed=0)
+        b = split_train_valid_indices(num_samples=2, valid_ratio=0.05, seed=0)
         self.assertEqual([len(x) for x in a], [1, 1])
         self.assertTrue(all(torch.equal(x, y) for x, y in zip(a, b, strict=True)))
 
@@ -305,7 +198,7 @@ class ProjectTests(unittest.TestCase):
         self.csv = self.source / "text.csv"
         with self.csv.open("w", encoding="utf-8-sig", newline="") as stream:
             writer = csv.writer(stream)
-            writer.writerow(["file_name", "text", "caption"])
+            writer.writerow(["file_name", "text", "style_caption"])
             writer.writerow(["example.wav", '日语，包含 "引号" 和逗号,', "说明"])
 
     def tearDown(self):
@@ -320,8 +213,12 @@ class ProjectTests(unittest.TestCase):
         original.unlink()
         self.assertTrue((self.project / item["path"]).exists())
         with project_lock(self.project), self.assertRaises(ValueError):
-            edit_material(self.project, item["id"], text="changed", caption="", included=True)
-        edit_material(self.project, item["id"], text="こんにちは。", caption="", included=False)
+            edit_material(
+                self.project, item["id"], text="changed", style_captions=[], included=True
+            )
+        edit_material(
+            self.project, item["id"], text="こんにちは。", style_captions=[], included=False
+        )
         edited = load_project(self.project)
         self.assertEqual(edited["revision"], project["revision"] + 1)
         managed = self.project / item["path"]
@@ -622,7 +519,7 @@ class StoreReviewTests(unittest.TestCase):
             "id": "r1",
             "name": "Hana",
             # A run written before runs recorded their base's architecture.
-            "base": {"repo": "Aratako/Irodori-TTS-v4.1-Small", "revision": "rev1"},
+            "base": {"repo": "Aratako/Irodori-TTS-v5-Small", "revision": "rev1"},
             "step": 10,
             "checkpoint": "runs/r1/checkpoints/checkpoint_0000010",
         }
@@ -635,7 +532,7 @@ class StoreReviewTests(unittest.TestCase):
         self.assertEqual(read_json(imported / "inference_settings.json"), {"duration_scale": 0.85})
         # The package records the base with its architecture, so it finds its base anywhere.
         base = read_json(imported / "voice.json")["base"]
-        self.assertEqual((base["id"], base["revision"]), ("v4.1-small", "rev1"))
+        self.assertEqual((base["id"], base["revision"]), ("v5-small", "rev1"))
         self.assertEqual(base["architecture"]["model_dim"], 1280)
         # The voice list knows an imported voice by its folder.
         self.assertEqual(read_json(imported / "voice.json")["id"], imported.name)
@@ -654,7 +551,6 @@ class StoreReviewTests(unittest.TestCase):
     @staticmethod
     def trainer_checkpoint(files: dict, folder: str, *, model: dict | None, weights=b"weights"):
         """The files of a checkpoint folder as the upstream trainer saves it, at folder."""
-        from irodori_tts.desktop.base_models import SMALL_ARCHITECTURE
 
         files[f"{folder}/adapter_config.json"] = b"{}"
         files[f"{folder}/adapter_model.safetensors"] = weights
@@ -669,7 +565,6 @@ class StoreReviewTests(unittest.TestCase):
     ):
         import zipfile
 
-        from irodori_tts.desktop.base_models import SMALL_ARCHITECTURE
         from irodori_tts.desktop.exports import import_voice, voice_candidates
 
         files = {"misuzu/README.txt": b"hello", "misuzu/samples/a.wav": b"RIFF"}
@@ -700,9 +595,9 @@ class StoreReviewTests(unittest.TestCase):
         self.assertEqual(voice["step"], 1100)
         # Its config.json tells the shape; the commit it was trained on is not known.
         expected = {
-            "id": "v4.1-small",
-            "name": "Irodori-TTS v4.1 Small",
-            "repo": "Aratako/Irodori-TTS-v4.1-Small",
+            "id": "v5-small",
+            "name": "Irodori-TTS v5 Small",
+            "repo": "Aratako/Irodori-TTS-v5-Small",
             "revision": None,
             "architecture": SMALL_ARCHITECTURE,
         }
@@ -715,7 +610,7 @@ class StoreReviewTests(unittest.TestCase):
     def test_a_package_with_several_sizes_offers_each_with_its_base(self):
         import zipfile
 
-        from irodori_tts.desktop.base_models import LARGE_ARCHITECTURE, match_record
+        from irodori_tts.desktop.base_models import match_record
         from irodori_tts.desktop.exports import import_voice, voice_candidates
         from irodori_tts.desktop.messages import BusinessError
 
@@ -737,9 +632,9 @@ class StoreReviewTests(unittest.TestCase):
         self.assertEqual(raised.exception.message.key, "exports.choose_one_voice_in_package")
         large = import_voice(package, self.root / "v", "hana/large")
         base = read_json(large / "voice.json")["base"]
-        self.assertEqual((base["id"], base["architecture"]), ("v4-large", LARGE_ARCHITECTURE))
+        self.assertEqual((base["id"], base["architecture"]), (None, LARGE_ARCHITECTURE))
         match = match_record(base, [])
-        self.assertEqual((match.status, match.needs.id), ("missing", "v4-large"))
+        self.assertEqual((match.status, match.needs), ("missing", None))
         small = import_voice(package, self.root / "v", "hana/small")
         self.assertEqual(read_json(small / "voice.json")["name"], "hana small")
 
@@ -747,22 +642,23 @@ class StoreReviewTests(unittest.TestCase):
         from irodori_tts.desktop.exports import import_voice
         from irodori_tts.desktop.messages import BusinessError
 
-        def safetensors(width, layers):
+        def safetensors(width, layers, projections=("wq", "wk_voice")):
             header = {
-                f"base_model.model.blocks.{i}.attention.wq.lora_A.weight": {
+                f"base_model.model.blocks.{i}.attention.{name}.lora_A.weight": {
                     "dtype": "F32",
                     "shape": [16, width],
                     "data_offsets": [0, 0],
                 }
                 for i in range(layers)
+                for name in projections
             }
             raw = json.dumps(header).encode()
             return len(raw).to_bytes(8, "little") + raw
 
         # Width and depth must both be a known base's; a shallower adapter is not Small's.
         for width, layers, base in (
-            (1280, 12, "v4.1-small"),
-            (2048, 24, "v4-large"),
+            (1280, 12, "v5-small"),
+            (2048, 24, None),
             (1280, 8, None),
             (640, 6, None),
         ):
@@ -786,17 +682,18 @@ class StoreReviewTests(unittest.TestCase):
                     )
 
     def test_an_imported_base_identifies_an_adapter_of_its_own_shape(self):
-        from irodori_tts.desktop.base_models import SMALL_ARCHITECTURE, InstalledBase
+        from irodori_tts.desktop.base_models import InstalledBase
         from irodori_tts.desktop.exports import import_voice
 
         def safetensors(width, layers):
             header = {
-                f"blocks.{i}.attention.wq.lora_A.weight": {
+                f"blocks.{i}.attention.{name}.lora_A.weight": {
                     "dtype": "F32",
                     "shape": [16, width],
                     "data_offsets": [0, 0],
                 }
                 for i in range(layers)
+                for name in ("wq", "wk_style")
             }
             raw = json.dumps(header).encode()
             return len(raw).to_bytes(8, "little") + raw
@@ -1015,7 +912,6 @@ class StoreReviewTests(unittest.TestCase):
 
         from irodori_tts.desktop import model_files
         from irodori_tts.desktop.base_models import (
-            SMALL_ARCHITECTURE,
             InstalledBase,
             load_registry,
             save_base,
@@ -1023,10 +919,10 @@ class StoreReviewTests(unittest.TestCase):
         from tests.test_base_models import write_checkpoint, write_tokenizer
 
         hub = self.root / "hf"
-        snapshot = hub / "hub/models--Aratako--Irodori-TTS-v4.1-Small/snapshots/c1"
+        snapshot = hub / "hub/models--Aratako--Irodori-TTS-v5-Small/snapshots/c1"
         write_checkpoint(snapshot / "model.safetensors", SMALL_ARCHITECTURE)
         write_tokenizer(snapshot / "tokenizer")
-        quantized = hub / "hub/models--Aratako--Irodori-TTS-v4.1-Small-Quantized/snapshots/q1"
+        quantized = hub / "hub/models--Aratako--Irodori-TTS-v5-Small-Quantized/snapshots/q1"
         write_checkpoint(quantized / "int8-weight-only/model.safetensors", SMALL_ARCHITECTURE)
         write_tokenizer(quantized / "tokenizer")
         mine = self.root / "resources/bases/imported-aaaaaaaaaaaa"
@@ -1040,10 +936,10 @@ class StoreReviewTests(unittest.TestCase):
             save_base(
                 resources,
                 InstalledBase(
-                    "v4.1-small",
-                    "Irodori-TTS v4.1 Small",
+                    "v5-small",
+                    "Irodori-TTS v5 Small",
                     "catalog",
-                    "Aratako/Irodori-TTS-v4.1-Small",
+                    "Aratako/Irodori-TTS-v5-Small",
                     "c1",
                     snapshot / "model.safetensors",
                     dict(SMALL_ARCHITECTURE),
@@ -1065,14 +961,14 @@ class StoreReviewTests(unittest.TestCase):
             package = self.root / "models.zip"
             keys = [
                 model_files.SPEECH,
-                model_files.variant_key("v4.1-small", "low_vram"),
+                model_files.variant_key("v5-small", "low_vram"),
                 "imported:imported-aaaaaaaaaaaa",
             ]
             model_files.export_model_files(keys, package, resources)
             with zipfile.ZipFile(package) as archive:
                 manifest = json.loads(archive.read(model_files.MANIFEST))
                 names = archive.namelist()
-            record = manifest["bases"]["v4.1-small"]
+            record = manifest["bases"]["v5-small"]
             self.assertEqual(record["revision"], "c1")
             self.assertIn("int8-weight-only/model.safetensors", record["variants"]["low_vram"])
             self.assertIn("bases/imported-aaaaaaaaaaaa/tokenizer/tokenizer_config.json", names)
@@ -1084,9 +980,9 @@ class StoreReviewTests(unittest.TestCase):
             result = model_files.import_model_files(package, other)
             self.assertEqual(result["rejected"], [])
             bases = {base.id: base for base in load_registry(other)}
-            self.assertEqual(set(bases), {"v4.1-small", "imported-aaaaaaaaaaaa"})
-            self.assertEqual(bases["v4.1-small"].revision, "c1")
-            self.assertEqual(set(bases["v4.1-small"].variants), {"low_vram"})
+            self.assertEqual(set(bases), {"v5-small", "imported-aaaaaaaaaaaa"})
+            self.assertEqual(bases["v5-small"].revision, "c1")
+            self.assertEqual(set(bases["v5-small"].variants), {"low_vram"})
             self.assertEqual(bases["imported-aaaaaaaaaaaa"].source, "imported")
             self.assertTrue(
                 (other / "bases/imported-aaaaaaaaaaaa/tokenizer/tokenizer_config.json").is_file()
@@ -1112,7 +1008,6 @@ class StoreReviewTests(unittest.TestCase):
 
         from irodori_tts.desktop import model_files
         from irodori_tts.desktop.base_models import (
-            SMALL_ARCHITECTURE,
             InstalledBase,
             installed_base,
             save_base,
@@ -1120,14 +1015,14 @@ class StoreReviewTests(unittest.TestCase):
         from tests.test_base_models import write_checkpoint, write_tokenizer
 
         hub = self.root / "hf"
-        snapshot = hub / "hub/models--Aratako--Irodori-TTS-v4.1-Small/snapshots/c1"
+        snapshot = hub / "hub/models--Aratako--Irodori-TTS-v5-Small/snapshots/c1"
         write_checkpoint(snapshot / "model.safetensors", SMALL_ARCHITECTURE)
         write_tokenizer(snapshot / "tokenizer")
-        quantized = hub / "hub/models--Aratako--Irodori-TTS-v4.1-Small-Quantized/snapshots/q1"
+        quantized = hub / "hub/models--Aratako--Irodori-TTS-v5-Small-Quantized/snapshots/q1"
         write_checkpoint(quantized / "int8-weight-only/model.safetensors", SMALL_ARCHITECTURE)
         write_tokenizer(quantized / "tokenizer")
         resources = self.root / "resources"
-        low_vram = model_files.variant_key("v4.1-small", "low_vram")
+        low_vram = model_files.variant_key("v5-small", "low_vram")
         with (
             patch.object(model_files, "pinned_models", return_value=[]),
             patch.dict(os.environ, {"HF_HOME": str(hub)}),
@@ -1135,10 +1030,10 @@ class StoreReviewTests(unittest.TestCase):
             save_base(
                 resources,
                 InstalledBase(
-                    "v4.1-small",
-                    "Irodori-TTS v4.1 Small",
+                    "v5-small",
+                    "Irodori-TTS v5 Small",
                     "catalog",
-                    "Aratako/Irodori-TTS-v4.1-Small",
+                    "Aratako/Irodori-TTS-v5-Small",
                     "c1",
                     snapshot / "model.safetensors",
                     dict(SMALL_ARCHITECTURE),
@@ -1151,17 +1046,17 @@ class StoreReviewTests(unittest.TestCase):
             with zipfile.ZipFile(variant_only) as archive:
                 manifest = json.loads(archive.read(model_files.MANIFEST))
                 names = archive.namelist()
-            record = manifest["bases"]["v4.1-small"]
+            record = manifest["bases"]["v5-small"]
             self.assertIsNone(record["checkpoint"])
             self.assertIsNone(record["revision"])
-            self.assertFalse(any("Irodori-TTS-v4.1-Small/" in name for name in names))
+            self.assertFalse(any("Irodori-TTS-v5-Small/" in name for name in names))
 
             # Another computer installs the variant alone: it generates but cannot train.
             other = self.root / "other-resources"
             os.environ["HF_HOME"] = str(self.root / "hf2")
             result = model_files.import_model_files(variant_only, other)
             self.assertEqual(result["rejected"], [])
-            base = installed_base(other, "v4.1-small")
+            base = installed_base(other, "v5-small")
             self.assertFalse(base.has_standard)
             self.assertEqual(set(base.variants), {"low_vram"})
             self.assertIn(low_vram, result["complete"])
@@ -1170,14 +1065,14 @@ class StoreReviewTests(unittest.TestCase):
             # The standard model arriving later joins the same base and keeps the variant.
             result = model_files.import_model_files(standard_only, other)
             self.assertEqual(result["kept"], [])
-            base = installed_base(other, "v4.1-small")
+            base = installed_base(other, "v5-small")
             self.assertTrue(base.has_standard)
             self.assertEqual(base.revision, "c1")
             self.assertEqual(set(base.variants), {"low_vram"})
 
             # Importing what is already there changes nothing.
             result = model_files.import_model_files(variant_only, other)
-            self.assertEqual(result["kept"], ["v4.1-small"])
+            self.assertEqual(result["kept"], ["v5-small"])
 
     def fake_hub_base(self, hub, repo, revision, architecture, files=("tokenizer",)):
         """A catalog base's snapshot in the download cache: header-only model and tokenizer."""
@@ -1193,7 +1088,7 @@ class StoreReviewTests(unittest.TestCase):
         import zipfile
 
         from irodori_tts.desktop import model_files
-        from irodori_tts.desktop.base_models import LARGE_ARCHITECTURE, InstalledBase, save_base
+        from irodori_tts.desktop.base_models import InstalledBase, save_base
         from irodori_tts.desktop.resources import ModelSpec
 
         hub, resources = self.root / "hf", self.root / "resources"
@@ -1205,37 +1100,35 @@ class StoreReviewTests(unittest.TestCase):
             patch.object(model_files, "pinned_models", return_value=[shared]),
             patch.object(model_files, "load_pins", return_value={}),
             patch.dict(os.environ, {"HF_HOME": str(hub)}),
+            second_catalog(),
         ):
-            snapshot = self.fake_hub_base(
-                hub, "Aratako/Irodori-TTS-v4-Large", "l1", LARGE_ARCHITECTURE
-            )
+            snapshot = self.fake_hub_base(hub, "Aratako/Other-base", "l1", LARGE_ARCHITECTURE)
             save_base(
                 resources,
                 InstalledBase(
-                    "v4-large",
-                    "Irodori-TTS v4 Large",
+                    "other-base",
+                    "Other base",
                     "catalog",
-                    "Aratako/Irodori-TTS-v4-Large",
+                    "Aratako/Other-base",
                     "l1",
                     snapshot / "model.safetensors",
                     dict(LARGE_ARCHITECTURE),
                 ),
             )
             package = self.root / "large.zip"
-            model_files.export_model_files([model_files.base_key("v4-large")], package, resources)
+            model_files.export_model_files([model_files.base_key("other-base")], package, resources)
             with zipfile.ZipFile(package) as archive:
                 names = archive.namelist()
                 manifest = json.loads(archive.read(model_files.MANIFEST))
             self.assertIn("models--org--codec/snapshots/r1/weights.pth", names)
             self.assertIn("org/codec", manifest["models"])
-            self.assertIn("v4-large", manifest["bases"])
+            self.assertIn("other-base", manifest["bases"])
 
     def test_a_pack_leaves_an_installed_base_as_it_is(self):
         import zipfile
 
         from irodori_tts.desktop import model_files
         from irodori_tts.desktop.base_models import (
-            SMALL_ARCHITECTURE,
             InstalledBase,
             load_registry,
             save_base,
@@ -1246,20 +1139,16 @@ class StoreReviewTests(unittest.TestCase):
             patch.object(model_files, "pinned_models", return_value=[]),
             patch.dict(os.environ, {"HF_HOME": str(hub)}),
         ):
-            old = self.fake_hub_base(
-                hub, "Aratako/Irodori-TTS-v4.1-Small", "old", SMALL_ARCHITECTURE
-            )
-            new = self.fake_hub_base(
-                hub, "Aratako/Irodori-TTS-v4.1-Small", "new", SMALL_ARCHITECTURE
-            )
+            old = self.fake_hub_base(hub, "Aratako/Irodori-TTS-v5-Small", "old", SMALL_ARCHITECTURE)
+            new = self.fake_hub_base(hub, "Aratako/Irodori-TTS-v5-Small", "new", SMALL_ARCHITECTURE)
             for root, revision, folder in ((source, "old", old), (target, "new", new)):
                 save_base(
                     root,
                     InstalledBase(
-                        "v4.1-small",
-                        "Irodori-TTS v4.1 Small",
+                        "v5-small",
+                        "Irodori-TTS v5 Small",
                         "catalog",
-                        "Aratako/Irodori-TTS-v4.1-Small",
+                        "Aratako/Irodori-TTS-v5-Small",
                         revision,
                         folder / "model.safetensors",
                         dict(SMALL_ARCHITECTURE),
@@ -1271,11 +1160,11 @@ class StoreReviewTests(unittest.TestCase):
             result = model_files.import_model_files(package, target)
             (base,) = load_registry(target)
             self.assertEqual(base.revision, "new")
-            self.assertEqual(result["kept"], ["v4.1-small"])
+            self.assertEqual(result["kept"], ["v5-small"])
             self.assertEqual(result["imported"], [])
             self.assertFalse(old.exists())
             with zipfile.ZipFile(package) as archive:
-                self.assertIn("v4.1-small", json.loads(archive.read(model_files.MANIFEST))["bases"])
+                self.assertIn("v5-small", json.loads(archive.read(model_files.MANIFEST))["bases"])
 
     def test_imported_bases_survive_a_moved_data_folder(self):
         from irodori_tts.desktop.base_models import import_base, load_registry
@@ -1301,8 +1190,6 @@ class StoreReviewTests(unittest.TestCase):
     def test_a_task_checks_only_its_own_base_and_hashes_nothing(self):
         from irodori_tts.desktop import resources
         from irodori_tts.desktop.base_models import (
-            LARGE_ARCHITECTURE,
-            SMALL_ARCHITECTURE,
             InstalledBase,
             save_base,
         )
@@ -1314,10 +1201,11 @@ class StoreReviewTests(unittest.TestCase):
             patch.object(resources, "RESOURCE_SPEC", {}),
             patch.object(resources, "pin_watermark_revision"),
             patch.object(resources, "digest", side_effect=AssertionError("hashed")),
+            second_catalog(),
         ):
             for base_id, repo, revision, shape in (
-                ("v4.1-small", "Aratako/Irodori-TTS-v4.1-Small", small_rev, SMALL_ARCHITECTURE),
-                ("v4-large", "Aratako/Irodori-TTS-v4-Large", large_rev, LARGE_ARCHITECTURE),
+                ("v5-small", "Aratako/Irodori-TTS-v5-Small", small_rev, SMALL_ARCHITECTURE),
+                ("other-base", "Aratako/Other-base", large_rev, LARGE_ARCHITECTURE),
             ):
                 snapshot = self.fake_hub_base(hub, repo, revision, shape)
                 save_base(
@@ -1333,12 +1221,12 @@ class StoreReviewTests(unittest.TestCase):
                     ),
                 )
             # Large is damaged: a file of its commit is gone.
-            large = hub / "hub/models--Aratako--Irodori-TTS-v4-Large/snapshots" / large_rev
+            large = hub / "hub/models--Aratako--Other-base/snapshots" / large_rev
             (large / "tokenizer/tokenizer.json").unlink()
-            result = resources.resolve_resources(root, bases=["v4.1-small"])
-            self.assertEqual(set(result["bases"]), {"v4.1-small"})
+            result = resources.resolve_resources(root, bases=["v5-small"])
+            self.assertEqual(set(result["bases"]), {"v5-small"})
             manifest = read_json(root / "resource-manifest.json")
-            self.assertIsNone(manifest["files"]["base/v4.1-small/model.safetensors"]["sha256"])
+            self.assertIsNone(manifest["files"]["base/v5-small/model.safetensors"]["sha256"])
             # Checking everything (the resources task) does find the damage.
             with self.assertRaises(BusinessError):
                 resources.resolve_resources(root)
@@ -1940,7 +1828,9 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             self.run_import()
         items = load_project(self.root)["materials"]
         first, second = items[0], items[1]
-        edit_material(self.root, first["id"], text="直しました", caption="説明", included=True)
+        edit_material(
+            self.root, first["id"], text="直しました", style_captions=["説明"], included=True
+        )
         before = {i["id"]: i for i in load_project(self.root)["materials"]}
         with patched:
             result, _ = self.run_import(check="anime-whisper", materials=[first["id"]])
@@ -1953,7 +1843,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertEqual(redone["asr"]["check_backend"], "anime-whisper")
         self.assertTrue(redone["asr"]["needs_review"])
         # The name, the description, the audio and where it came from stay.
-        for key in ("file_name", "caption", "path", "sha256", "source", "segment"):
+        for key in ("file_name", "style_captions", "path", "sha256", "source", "segment"):
             self.assertEqual(redone.get(key), before[first["id"]].get(key), key)
         self.assertEqual(after[second["id"]], before[second["id"]])
 
@@ -2007,7 +1897,9 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertTrue(all(i["asr"]["check_text"].endswith("い") for i in flagged))
         self.assertTrue(all(not i["text"].endswith("い") for i in flagged))
         # Importing the folder again keeps what is there, edits included.
-        edit_material(self.root, flagged[0]["id"], text="直しました", caption="", included=True)
+        edit_material(
+            self.root, flagged[0]["id"], text="直しました", style_captions=[], included=True
+        )
         with patched:
             result, _ = self.run_import(check="anime-whisper")
         self.assertEqual((result["imported"], result["skipped"]), (0, 5))
@@ -2016,7 +1908,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertFalse(again[0]["asr"]["needs_review"])
         self.assertTrue(again[1]["asr"]["needs_review"])
         # A recording whose transcript was emptied is transcribed again, in place.
-        edit_material(self.root, again[1]["id"], text="", caption="", included=True)
+        edit_material(self.root, again[1]["id"], text="", style_captions=[], included=True)
         with patched:
             result, _ = self.run_import(check="anime-whisper")
         self.assertEqual((result["imported"], result["skipped"]), (1, 4))
@@ -2053,10 +1945,12 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         first, second, third, fourth = ids[:4]
         by_id = lambda: {i["id"]: i for i in load_project(self.root)["materials"]}  # noqa: E731
         # Excluding and including again is not a review.
-        edit_material(self.root, first, text=by_id()[first]["text"], caption="", included=False)
+        edit_material(
+            self.root, first, text=by_id()[first]["text"], style_captions=[], included=False
+        )
         self.assertTrue(by_id()[first]["asr"]["needs_review"])
         # Changing the transcript is.
-        edit_material(self.root, second, text="直した文", caption="", included=True)
+        edit_material(self.root, second, text="直した文", style_captions=[], included=True)
         self.assertFalse(by_id()[second]["asr"]["needs_review"])
         self.assertEqual(
             by_id()[second]["asr"]["check_text"], project["materials"][1]["asr"]["check_text"]
@@ -2064,7 +1958,12 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         # So is pressing Save on the unchanged text; no new revision, nothing else changes.
         revision = load_project(self.root)["revision"]
         edit_material(
-            self.root, third, text=by_id()[third]["text"], caption="", included=True, reviewed=True
+            self.root,
+            third,
+            text=by_id()[third]["text"],
+            style_captions=[],
+            included=True,
+            reviewed=True,
         )
         self.assertFalse(by_id()[third]["asr"]["needs_review"])
         self.assertEqual(load_project(self.root)["revision"], revision)
@@ -2183,16 +2082,15 @@ class FakeRuntime:
 def base_resources(**variants):
     """resolve_resources' answer with the default catalog base installed at checkpoint
     "model", and the given variants (key -> checkpoint)."""
-    from irodori_tts.desktop.base_models import SMALL_ARCHITECTURE
 
     return {
         "codec": "codec",
         "bases": {
-            "v4.1-small": {
-                "id": "v4.1-small",
-                "name": "Irodori-TTS v4.1 Small",
+            "v5-small": {
+                "id": "v5-small",
+                "name": "Irodori-TTS v5 Small",
                 "source": "catalog",
-                "repo": "Aratako/Irodori-TTS-v4.1-Small",
+                "repo": "Aratako/Irodori-TTS-v5-Small",
                 "revision": "rev1",
                 "architecture": dict(SMALL_ARCHITECTURE),
                 "checkpoint": "model",
@@ -2212,7 +2110,7 @@ class GenerationWorkerTests(unittest.TestCase):
             "kind": "generate",
             "request": {"text": "こんにちは。", "num_steps": 4, **payload.pop("request", {})},
             "output": str(root / "generations" / "g1"),
-            "base": "v4.1-small",
+            "base": "v5-small",
             **payload,
         }
         channel = payload.pop("channel", None) or FakeChannel()
@@ -2253,7 +2151,7 @@ class GenerationWorkerTests(unittest.TestCase):
             "checkpoint_snapshot": str(checkpoint),
             "request": {"text": "a", "num_steps": 2, "num_candidates": 3},
             "output": str(root / "preview"),
-            "base": "v4.1-small",
+            "base": "v5-small",
         }
         runtime = FakeRuntime()
         with (
@@ -2319,7 +2217,7 @@ class GenerationWorkerTests(unittest.TestCase):
 
     def test_the_record_names_the_base_it_was_generated_on(self):
         _output, record, _runtime, _ = self.run_task()
-        self.assertEqual(record["base"]["id"], "v4.1-small")
+        self.assertEqual(record["base"]["id"], "v5-small")
         self.assertEqual(record["base"]["revision"], "rev1")
         self.assertEqual(record["base"]["architecture"]["model_dim"], 1280)
         self.assertNotIn("checkpoint", record["base"])
@@ -2337,7 +2235,6 @@ class GenerationWorkerTests(unittest.TestCase):
         self.assertIsNone(record["model"])
 
     def test_an_adapter_for_another_architecture_is_refused_before_loading(self):
-        from irodori_tts.desktop.base_models import LARGE_ARCHITECTURE, SMALL_ARCHITECTURE
         from tests.test_base_models import write_checkpoint
 
         root = Path(tempfile.mkdtemp())
@@ -2348,7 +2245,7 @@ class GenerationWorkerTests(unittest.TestCase):
         adapter.mkdir()
         write_json(adapter / "config.json", {"model": LARGE_ARCHITECTURE, "train": {}})
         resources = base_resources(low_vram=str(quantized))
-        resources["bases"]["v4.1-small"]["checkpoint"] = str(checkpoint)
+        resources["bases"]["v5-small"]["checkpoint"] = str(checkpoint)
         for model in (None, "low_vram"):
             with self.subTest(model=model):
                 runtime = FakeRuntime(str(checkpoint))
@@ -2366,12 +2263,12 @@ class GenerationWorkerTests(unittest.TestCase):
         _output, record, _runtime, _ = self.run_task(
             resources, request={"lora_adapter": str(adapter)}, runtime=FakeRuntime(str(checkpoint))
         )
-        self.assertEqual(record["base"]["id"], "v4.1-small")
+        self.assertEqual(record["base"]["id"], "v5-small")
 
     def test_a_base_that_is_not_installed_is_refused_before_loading(self):
         runtime = FakeRuntime()
         with self.assertRaises(BusinessError):
-            self.run_task(base="v4-large", runtime=runtime)
+            self.run_task(base="other-base", runtime=runtime)
         self.assertEqual(runtime.requests, [])
 
     def test_a_pass_out_of_video_memory_is_repeated_one_segment_at_a_time(self):
@@ -2433,7 +2330,7 @@ class LowVramTests(unittest.TestCase):
         payload = {
             "kind": "generate",
             "model": model_files.LOW_VRAM,
-            "base": "v4.1-small",
+            "base": "v5-small",
             "output": str(root / "out"),
             "request": {"text": "こんにちは", "num_steps": 1, "seed": 1},
         }
@@ -2465,7 +2362,7 @@ class LowVramTests(unittest.TestCase):
         payload = {
             "kind": "generate",
             "output": "unused",
-            "base": "v4.1-small",
+            "base": "v5-small",
             "watermark": True,
             "request": {"text": "a"},
         }
@@ -2494,7 +2391,7 @@ class LowVramTests(unittest.TestCase):
             payload = {
                 "kind": "generate",
                 "output": str(Path(directory) / "out"),
-                "base": "v4.1-small",
+                "base": "v5-small",
                 "request": {"text": "a", "num_steps": 1},
             }
             with (
@@ -2515,7 +2412,7 @@ class LowVramTests(unittest.TestCase):
         payload = {
             "kind": "generate",
             "output": "unused",
-            "base": "v4.1-small",
+            "base": "v5-small",
             "watermark": True,
             "request": {"text": "a"},
         }

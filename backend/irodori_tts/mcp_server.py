@@ -31,13 +31,25 @@ SETTINGS_SCHEMA = {
         "type": ["string", "null"],
         "description": "A voice id from list_voices; omit or null for the default voice.",
     },
-    "caption": {"type": "string", "description": "Style caption; replaces the voice's caption."},
+    "voice_caption": {
+        "type": "string",
+        "description": (
+            "Description of the voice to speak with; replaces the voice's saved one. Cannot be "
+            "combined with reference audio."
+        ),
+    },
+    "style_caption": {
+        "type": "string",
+        "description": "Description of the delivery; replaces the voice's saved one.",
+    },
     "seed": {"type": "integer", "description": "Fixed seed; -1 for random."},
     "steps": {"type": "integer", "description": "Sampling steps."},
     "seconds": {"type": "number", "description": "Target length in seconds; 0 for automatic."},
     "duration_scale": {"type": "number"},
     "cfg_text": {"type": "number"},
-    "cfg_caption": {"type": "number"},
+    "cfg_voice": {"type": "number"},
+    "cfg_style": {"type": "number"},
+    "cfg_tag": {"type": "number"},
     "cfg_speaker": {"type": "number"},
     "speaker_strength": {"type": "number"},
     "trim_tail": {"type": "boolean"},
@@ -82,7 +94,10 @@ TOOLS = [
             "properties": {
                 "items": {
                     "type": "array",
-                    "description": "Texts, or objects with text and optional caption, file_name.",
+                    "description": (
+                        "Texts, or objects with text and optional voice_caption, style_caption, "
+                        "file_name."
+                    ),
                     "items": {
                         "anyOf": [
                             {"type": "string"},
@@ -90,7 +105,8 @@ TOOLS = [
                                 "type": "object",
                                 "properties": {
                                     "text": {"type": "string"},
-                                    "caption": {"type": "string"},
+                                    "voice_caption": {"type": "string"},
+                                    "style_caption": {"type": "string"},
                                     "file_name": {"type": "string"},
                                 },
                                 "required": ["text"],

@@ -7,8 +7,8 @@ import os
 import sys
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, QTimer, Signal, Slot
@@ -26,7 +26,7 @@ from .training import complete_checkpoint, discard_preview_snapshot, snapshot_pr
 HANDOFF_TIMEOUT = 60.0
 
 
-class TrainingPreviewPhase(str, Enum):
+class TrainingPreviewPhase(StrEnum):
     PAUSING = "pausing"
     GENERATING = "generating"
     RESUMING = "resuming"
@@ -42,7 +42,7 @@ class TrainingPreview:
     resume: bool = True
 
 
-class TaskState(str, Enum):
+class TaskState(StrEnum):
     PREPARING = "preparing"
     RUNNING = "running"
     STOP_REQUESTED = "stop_requested"
@@ -659,7 +659,7 @@ class TaskManager(QObject):
             if task.get("ended"):
                 end = datetime.fromisoformat(task["ended"])
             elif task["status"] in ACTIVE:
-                end = datetime.now(timezone.utc)
+                end = datetime.now(UTC)
             else:
                 continue
             total += max(0.0, (end - start).total_seconds())

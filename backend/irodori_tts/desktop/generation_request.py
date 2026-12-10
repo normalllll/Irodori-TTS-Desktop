@@ -7,7 +7,7 @@ from pathlib import Path
 
 from irodori_tts.desktop.messages import BusinessError, t
 
-from . import base_models, model_files
+from . import MAX_CLIP_SECONDS, base_models, model_files
 from .batch_input import TEXT_LIMIT
 
 # A voice's generation settings, as the Generate page saves them, and what an unset one is.
@@ -18,11 +18,47 @@ NUMBER_DEFAULTS = {
     "seconds": 0.0,
     "duration_scale": 1.0,
     "cfg_text": 3.0,
-    "cfg_caption": 3.0,
+    "cfg_voice": 3.0,
+    "cfg_style": 5.0,
+    "cfg_tag": 5.0,
     "cfg_speaker": 5.0,
     # 1 leaves the reference voice as the model hears it; above 1 pulls the speech toward it.
     "speaker_strength": 1.0,
 }
+# The fixed settings of a training sample, so that checkpoints are heard side by side.
+PREVIEW_SEED = 42
+PREVIEW_STEPS = 40
+PREVIEW_REF_SECONDS = 10.0
+
+
+def caption(value) -> str | None:
+    """A caption setting as the request takes it: stripped text, None when there is none."""
+    value = value.strip() if isinstance(value, str) else ""
+    return value or None
+
+
+def check_voice_source(references, voice_caption) -> None:
+    """The voice comes from reference audio or from a voice caption, never from both."""
+    if references and caption(voice_caption):
+        raise BusinessError(t("generation_page.voice_caption_with_reference"))
+
+
+def preview_request(
+    adapter: str, text: str, *, reference: str | None = None, voice_caption: str | None = None
+) -> dict:
+    """The request of a training sample: it takes the voice from the reference recording when
+    there is one, else from the voice caption."""
+    request = {
+        "text": text,
+        "seed": PREVIEW_SEED,
+        "num_steps": PREVIEW_STEPS,
+        "lora_adapter": adapter,
+    }
+    if reference:
+        request.update(ref_wavs=[reference], max_ref_seconds=PREVIEW_REF_SECONDS)
+    elif caption(voice_caption):
+        request["voice_caption"] = caption(voice_caption)
+    return request
 
 
 def check_text(text: str) -> str:
@@ -106,23 +142,26 @@ def build_request(
     values = {
         name: number(settings.get(name), default) for name, default in NUMBER_DEFAULTS.items()
     }
+    if not 0 <= values["seconds"] <= MAX_CLIP_SECONDS:
+        raise BusinessError(t("generation_page.length_out_of_range", seconds=MAX_CLIP_SECONDS))
     fast = model == model_files.FAST
-    caption = settings.get("caption")
-    caption = caption.strip() if isinstance(caption, str) else ""
+    check_voice_source(references, settings.get("voice_caption"))
     # 1 means off; it is then left out so the runtime skips the scaling entirely.
     strength = values["speaker_strength"]
     return {
         "text": text,
-        "caption": caption or None,
+        "voice_caption": caption(settings.get("voice_caption")),
+        "style_caption": caption(settings.get("style_caption")),
         "ref_wavs": references or None,
-        "no_ref": not references,
         "num_steps": steps_when_fast if fast else values["steps"],
         "num_candidates": values["num_candidates"],
         "seed": values["seed"] if values["seed"] >= 0 else None,
         "seconds": values["seconds"] or None,
         "duration_scale": values["duration_scale"],
         "cfg_scale_text": values["cfg_text"],
-        "cfg_scale_caption": values["cfg_caption"],
+        "cfg_scale_voice": values["cfg_voice"],
+        "cfg_scale_style": values["cfg_style"],
+        "cfg_scale_tag": values["cfg_tag"],
         "cfg_scale_speaker": values["cfg_speaker"],
         "speaker_kv_scale": strength if strength > 1 and not fast else None,
         "trim_tail": settings.get("trim_tail", True) is not False,
@@ -153,6 +192,8 @@ def task_payload(
         "output": str(output),
     }
     if kind == "batch":
+        for item in items or ():
+            check_voice_source(request.get("ref_wavs"), item.get("voice_caption"))
         payload.update(batch=batch, items=items)
     return payload
 

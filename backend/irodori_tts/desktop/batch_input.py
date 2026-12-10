@@ -1,6 +1,7 @@
 """Texts for a batch generation: lines of text, or a CSV/TSV table, read into items.
 
-An item is {"row": source line (1-based), "text", "caption" (or None), "file_name" (or None)}.
+An item is {"row": source line (1-based), "text", "voice_caption", "style_caption",
+"file_name"}; the last three are None when not given.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from irodori_tts.desktop.messages import BusinessError, fmt, t
 MAX_ITEMS = 500
 TEXT_LIMIT = 5000
 ENCODINGS = ("utf-8-sig", "cp932", "gbk")
-COLUMNS = ("text", "caption", "file_name")
+COLUMNS = ("text", "voice_caption", "style_caption", "file_name")
 DELIMITERS = {".csv": ",", ".tsv": "\t"}
 # Names Windows keeps for devices, whatever the extension.
 RESERVED = {"con", "prn", "aux", "nul", *(f"com{n}" for n in range(1, 10))} | {
@@ -24,11 +25,18 @@ RESERVED = {"con", "prn", "aux", "nul", *(f"com{n}" for n in range(1, 10))} | {
 FORBIDDEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
-def item(row: int, text: str, caption: str | None = None, file_name: str | None = None) -> dict:
+def item(
+    row: int,
+    text: str,
+    voice_caption: str | None = None,
+    style_caption: str | None = None,
+    file_name: str | None = None,
+) -> dict:
     return {
         "row": row,
         "text": text.strip(),
-        "caption": (caption or "").strip() or None,
+        "voice_caption": (voice_caption or "").strip() or None,
+        "style_caption": (style_caption or "").strip() or None,
         "file_name": (file_name or "").strip() or None,
     }
 
@@ -40,8 +48,8 @@ def parse_lines(text: str) -> list[dict]:
 
 def parse_table(text: str, delimiter: str) -> list[dict]:
     """Rows of a delimited table. A first row naming "text" (case-insensitive) is a header:
-    "caption" and "file_name" are optional columns and any other column is ignored. Without
-    one every row is an item whose first column is the text."""
+    "voice_caption", "style_caption" and "file_name" are optional columns and any other column
+    is ignored. Without one every row is an item whose first column is the text."""
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
     rows = [(reader.line_num, cells) for cells in reader]
     rows = [(number, cells) for number, cells in rows if any(cell.strip() for cell in cells)]
@@ -59,7 +67,13 @@ def parse_table(text: str, delimiter: str) -> list[dict]:
         return cells[index] if index is not None and index < len(cells) else None
 
     return [
-        item(number, cell(cells, "text") or "", cell(cells, "caption"), cell(cells, "file_name"))
+        item(
+            number,
+            cell(cells, "text") or "",
+            cell(cells, "voice_caption"),
+            cell(cells, "style_caption"),
+            cell(cells, "file_name"),
+        )
         for number, cells in rows
     ]
 

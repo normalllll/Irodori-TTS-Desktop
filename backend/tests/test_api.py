@@ -34,7 +34,7 @@ def base(identifier="base", variants=(), has_standard=True):
 
 
 def settings(**values):
-    return {"caption": "", "references": [], "trim_tail": True, **values}
+    return {"references": [], "trim_tail": True, **values}
 
 
 class RequestBuildingTests(unittest.TestCase):
@@ -49,18 +49,26 @@ class RequestBuildingTests(unittest.TestCase):
         self.assertEqual(request["num_steps"], 40)
         self.assertIsNone(request["seed"])
         self.assertIsNone(request["seconds"])
-        self.assertIsNone(request["caption"])
-        self.assertTrue(request["no_ref"])
+        self.assertIsNone(request["voice_caption"])
+        self.assertIsNone(request["style_caption"])
+        self.assertNotIn("no_ref", request)
         self.assertIsNone(request["ref_wavs"])
         self.assertIsNone(request["speaker_kv_scale"])
         self.assertTrue(request["trim_tail"])
-        self.assertEqual(request["cfg_scale_speaker"], 5.0)
+        self.assertEqual(
+            [request[f"cfg_scale_{name}"] for name in ("text", "voice", "style", "tag", "speaker")],
+            [3.0, 3.0, 5.0, 5.0, 5.0],
+        )
         self.assertIsNone(request["lora_adapter"])
 
     def test_settings_map_to_request_fields(self):
         request = self.build(
             settings={
-                "caption": " 明るく ",
+                "voice_caption": " 若い女性の声 ",
+                "style_caption": " 明るく ",
+                "cfg_voice": 2.5,
+                "cfg_style": 4.0,
+                "cfg_tag": 1.0,
                 "seed": 7,
                 "steps": 12,
                 "speaker_strength": 1.5,
@@ -69,7 +77,11 @@ class RequestBuildingTests(unittest.TestCase):
             },
             voice={"adapter": "voice-folder"},
         )
-        self.assertEqual(request["caption"], "明るく")
+        self.assertEqual(request["voice_caption"], "若い女性の声")
+        self.assertEqual(request["style_caption"], "明るく")
+        self.assertEqual(
+            [request[f"cfg_scale_{name}"] for name in ("voice", "style", "tag")], [2.5, 4.0, 1.0]
+        )
         self.assertEqual(request["seed"], 7)
         self.assertEqual(request["num_steps"], 12)
         self.assertEqual(request["speaker_kv_scale"], 1.5)
@@ -93,9 +105,52 @@ class RequestBuildingTests(unittest.TestCase):
             wav.write_bytes(b"x")
             request = self.build(settings={"references": [{"path": str(wav)}]})
             self.assertEqual(request["ref_wavs"], [str(wav)])
-            self.assertFalse(request["no_ref"])
             with self.assertRaises(BusinessError):
                 self.build(settings={"references": [{"path": str(wav) + ".missing"}]})
+
+    def test_reference_audio_and_a_voice_caption_cannot_be_combined(self):
+        with tempfile.TemporaryDirectory() as folder:
+            wav = Path(folder) / "ref.wav"
+            wav.write_bytes(b"x")
+            with self.assertRaises(BusinessError):
+                self.build(settings={"references": [str(wav)], "voice_caption": "声"})
+            request = self.build(
+                settings={
+                    "references": [str(wav)],
+                    "voice_caption": "  ",
+                    "style_caption": "ゆっくり",
+                }
+            )
+            self.assertEqual(request["style_caption"], "ゆっくり")
+            payload = {
+                "voice_id": None,
+                "voice_name": "V",
+                "base": "a",
+                "model": None,
+                "output": Path("out"),
+                "batch": "b1",
+            }
+            with self.assertRaises(BusinessError):
+                generation_request.task_payload(
+                    "batch", request, items=[{"text": "a", "voice_caption": "声"}], **payload
+                )
+
+    def test_length_is_limited_to_one_clip(self):
+        self.assertEqual(self.build(settings={"seconds": 60})["seconds"], 60)
+        for seconds in (60.5, -1):
+            with self.subTest(seconds=seconds), self.assertRaises(BusinessError):
+                self.build(settings={"seconds": seconds})
+
+    def test_a_training_sample_takes_one_voice_source(self):
+        request = generation_request.preview_request(
+            "adapter", "はい", reference="ref.wav", voice_caption="声"
+        )
+        self.assertEqual(request["ref_wavs"], ["ref.wav"])
+        self.assertNotIn("voice_caption", request)
+        request = generation_request.preview_request("adapter", "はい", voice_caption=" 声 ")
+        self.assertEqual(request["voice_caption"], "声")
+        self.assertNotIn("ref_wavs", request)
+        self.assertEqual(request["lora_adapter"], "adapter")
 
     def test_text_is_stripped_and_limited(self):
         self.assertEqual(generation_request.check_text("  はい "), "はい")
@@ -127,21 +182,17 @@ class RequestBuildingTests(unittest.TestCase):
         self.assertIsNone(resolve(model_files.FAST, bases, "gone"))
 
     def test_a_model_the_card_cannot_hold_gives_way_to_the_low_vram_one(self):
-        large = base("v4-large", [model_files.LOW_VRAM])
-        small = base("v4.1-small", [model_files.FAST, model_files.LOW_VRAM])
-        alone = base("v4.1-small", [model_files.FAST])
+        small = base("v5-small", [model_files.LOW_VRAM])
+        alone = base("v5-small")
         resolve = generation_request.resolve_model
-        # Large's standard model needs about 15 GB, its low video memory one about 7.
-        self.assertEqual(resolve(None, [large], "v4-large", 8), model_files.LOW_VRAM)
-        self.assertIsNone(resolve(None, [large], "v4-large", 16))
-        self.assertIsNone(resolve(None, [large], "v4-large", None))
-        # Small's fast model needs about 5 GB, its low video memory one about 4.
-        self.assertEqual(resolve(model_files.FAST, [small], "v4.1-small", 4), model_files.LOW_VRAM)
-        self.assertEqual(resolve(model_files.FAST, [small], "v4.1-small", 6), model_files.FAST)
-        # Without the low video memory model nothing takes the chosen one's place.
-        self.assertEqual(resolve(model_files.FAST, [alone], "v4.1-small", 4), model_files.FAST)
+        # The standard model needs about 7 GB, the low video memory one about 5.
+        self.assertEqual(resolve(None, [small], "v5-small", 6), model_files.LOW_VRAM)
+        self.assertIsNone(resolve(None, [small], "v5-small", 8))
+        self.assertIsNone(resolve(None, [small], "v5-small", None))
+        # Without the low video memory model nothing takes the standard one's place.
+        self.assertIsNone(resolve(None, [alone], "v5-small", 6))
         # Neither fits: the chosen one stays.
-        self.assertIsNone(resolve(None, [large], "v4-large", 6))
+        self.assertIsNone(resolve(None, [small], "v5-small", 4))
 
     def test_a_voice_without_a_base_is_not_ready(self):
         voice = {"base_id": None, "base_problem": "no base"}
@@ -281,7 +332,9 @@ class HandlerTests(unittest.TestCase):
         self.assertIn("error", self.call("GET", "/nope")[1])
 
     def test_generate_starts_a_task_with_the_voices_saved_settings(self):
-        self.host.generation.saved = {"voice-1": {"steps": 20, "caption": "saved", "cfg_text": 2.5}}
+        self.host.generation.saved = {
+            "voice-1": {"steps": 20, "style_caption": "saved", "cfg_text": 2.5}
+        }
         status, body = self.call(
             "POST",
             "/v1/generate",
@@ -294,7 +347,7 @@ class HandlerTests(unittest.TestCase):
         self.assertEqual(payload["voice_id"], "voice-1")
         self.assertEqual(payload["base"], "base")
         self.assertEqual(request["text"], "こんにちは")
-        self.assertEqual(request["caption"], "saved")
+        self.assertEqual(request["style_caption"], "saved")
         self.assertEqual(request["num_steps"], 10)
         self.assertEqual(request["cfg_scale_text"], 2.5)
         self.assertEqual(request["seed"], 3)
@@ -318,7 +371,8 @@ class HandlerTests(unittest.TestCase):
             {"text": "a", "voice_id": "voice-2"},
             {"text": "a", "seed": "x"},
             {"text": "a", "seed": True},
-            {"text": "a", "caption": 3},
+            {"text": "a", "voice_caption": 3},
+            {"text": "a", "style_caption": 3},
             {"text": "a", "trim_tail": "yes"},
         ]
         for body in cases:
@@ -337,10 +391,12 @@ class HandlerTests(unittest.TestCase):
             ("steps", 201),
             ("num_candidates", 5),
             ("num_candidates", 2.0),
-            ("seconds", 31),
+            ("seconds", 61),
             ("duration_scale", 0.1),
             ("cfg_text", 16),
-            ("cfg_caption", -1),
+            ("cfg_voice", -1),
+            ("cfg_style", 16),
+            ("cfg_tag", -1),
             ("cfg_speaker", float("inf")),
             ("speaker_strength", 2),
             ("speaker_strength", float("nan")),
@@ -354,7 +410,7 @@ class HandlerTests(unittest.TestCase):
             "seed": 2147483647,
             "steps": 200,
             "num_candidates": 4,
-            "seconds": 0,
+            "seconds": 60,
             "duration_scale": 3,
             "cfg_text": 15,
             "speaker_strength": 1.5,
@@ -378,7 +434,7 @@ class HandlerTests(unittest.TestCase):
             "POST",
             "/v1/batch",
             {
-                "items": [{"text": "一", "caption": "c", "file_name": "first"}, "二"],
+                "items": [{"text": "一", "style_caption": "c", "file_name": "first"}, "二"],
                 "num_candidates": 3,
                 "seed": 5,
             },
@@ -389,8 +445,8 @@ class HandlerTests(unittest.TestCase):
         self.assertEqual(
             payload["items"],
             [
-                {"text": "一", "caption": "c", "file_name": "first"},
-                {"text": "二", "caption": None, "file_name": None},
+                {"text": "一", "voice_caption": None, "style_caption": "c", "file_name": "first"},
+                {"text": "二", "voice_caption": None, "style_caption": None, "file_name": None},
             ],
         )
         self.assertEqual(payload["request"]["num_candidates"], 1)

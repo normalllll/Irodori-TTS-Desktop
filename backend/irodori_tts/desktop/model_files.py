@@ -140,11 +140,7 @@ def _base_downloads(root: Path | None) -> list[Download]:
     items = []
     for entry in base_models.CATALOG:
         need = _need(entry.generation_memory)
-        reason = (
-            t("models.speech_reason", need=need)
-            if entry.default
-            else t("models.large_reason", need=need, url=fmt(entry.license_url or "", "", -1))
-        )
+        reason = t("models.speech_reason", need=need)
         items.append(
             Download(
                 base_key(entry.id),

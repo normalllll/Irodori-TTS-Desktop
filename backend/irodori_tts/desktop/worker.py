@@ -20,7 +20,11 @@ from irodori_tts.upstream import runtime_sources
 
 from . import INITIALIZATION_RULES_VERSION, asr, base_models, model_files
 from .long_text import split_text
-from .materials import clean_field, materials_fingerprint, validate_materials
+from .materials import (
+    clean_captions,
+    materials_fingerprint,
+    validate_materials,
+)
 from .resources import (
     CODEC_REVISION,
     adopt_cached_resources,
@@ -105,11 +109,11 @@ def initialize(payload: dict, channel: TaskChannel, resources: dict) -> dict:
             stage = within(root, "temp/initialization")
             stage.mkdir(parents=True)
             # Managed copies are encoded in place: they cannot change while the lock is held.
+            voice_captions = clean_captions(project.get("voice_captions"))
             local_items = [
                 {
                     **item,
-                    "text": clean_field(item.get("text")),
-                    "caption": clean_field(item.get("caption")),
+                    "voice_captions": voice_captions,
                     "audio": str(within(root, item["path"])),
                     "speaker_id": project["id"],
                 }
@@ -539,6 +543,9 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
     if payload.get("checkpoint_snapshot"):
         request["lora_adapter"] = payload["checkpoint_snapshot"]
     generating = payload["kind"] == "generate"
+    if payload["kind"] == "preview" and request.get("ref_wavs"):
+        # A sample takes its voice from the reference recording or from a caption, never both.
+        request.pop("voice_caption", None)
     # A training preview is always a single clip.
     request["num_candidates"] = int(request.get("num_candidates") or 1) if generating else 1
 
@@ -557,6 +564,11 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
             step_callback=report_step,
             log_fn=lambda message: print(message, flush=True),
         )
+    import torch
+
+    # The model stays loaded between requests; the allocator's cached blocks go back to the
+    # card, so a resident worker does not keep a long request's peak while it waits.
+    torch.cuda.empty_cache()
     check_cancel(channel.stopped)
     audios = list(result.audios) or [result.audio]
     output_root = Path(payload["output"])
@@ -667,8 +679,9 @@ def batch_generate(payload: dict, channel: TaskChannel, resources: dict, runtime
             "num_candidates": 1,
             "seed": None if seed is None else int(seed) + index,
         }
-        if entry.get("caption"):
-            item_request["caption"] = entry["caption"]
+        for key in ("voice_caption", "style_caption"):
+            if entry.get(key):
+                item_request[key] = entry[key]
         item_payload = {
             **{key: value for key, value in payload.items() if key not in {"items", "batch"}},
             "kind": "generate",

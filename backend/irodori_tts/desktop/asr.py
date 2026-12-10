@@ -890,7 +890,7 @@ def project_units(
     progress: Callable[[int, int], None] | None = None,
 ) -> tuple[list[dict], dict]:
     """Recordings the project already has, to transcribe again in place. Their audio, name,
-    origin and caption stay; the transcript and the recognition record are replaced."""
+    origin and style captions stay; the transcript and the recognition record are replaced."""
     wanted = set(ids)
     items = [item for item in load_project(root)["materials"] if item["id"] in wanted]
     if not items:

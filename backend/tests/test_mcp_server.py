@@ -163,7 +163,7 @@ class ServerTests(unittest.TestCase):
         reply = self.call(
             self.server(client),
             "synthesize_batch",
-            {"items": ["一", {"text": "二", "file_name": "b"}], "caption": "c", "ignored": 1},
+            {"items": ["一", {"text": "二", "file_name": "b"}], "style_caption": "c", "ignored": 1},
         )
         self.assertEqual(self.text(reply), {"task_id": "t1"})
         self.assertEqual(
@@ -171,7 +171,7 @@ class ServerTests(unittest.TestCase):
             (
                 "POST",
                 "/v1/batch",
-                {"items": ["一", {"text": "二", "file_name": "b"}], "caption": "c"},
+                {"items": ["一", {"text": "二", "file_name": "b"}], "style_caption": "c"},
             ),
         )
 

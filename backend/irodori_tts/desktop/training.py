@@ -3,12 +3,14 @@ from __future__ import annotations
 import json
 import math
 import shutil
+from dataclasses import fields
 from pathlib import Path
 
+from irodori_tts.config import ModelConfig, TrainConfig
 from irodori_tts.desktop.messages import BusinessError, fmt, t
 from irodori_tts.upstream import upstream_file
 
-from . import INITIALIZATION_RULES_VERSION
+from . import INITIALIZATION_RULES_VERSION, MAX_CLIP_FRAMES
 from .base_models import (
     InstalledBase,
     architecture_of_config,
@@ -67,8 +69,8 @@ RECOMMENDED = {
     "lora_alpha": 32,
     "lora_target_modules": "diffusion_attn",
     "lora_modules_to_save": "auto",
-    "ref_max_seconds": 10.0,
-    "max_latent_steps": 300,
+    # Upstream's cap on the reference joined from the speaker's other recordings.
+    "ref_max_seconds": TrainConfig.ref_max_seconds,
     "log_every": 1,
     # 0 keeps every periodic save so they can be compared after training; the worker
     # removes the optimizer state from all but the newest one (see compact_checkpoints).
@@ -97,7 +99,9 @@ def budget_schedule(steps: int) -> dict[str, int]:
 
 
 def normalize_preset(values: dict, count: int) -> dict:
-    config = {**RECOMMENDED, **values}
+    # The trainer refuses a key it does not know; the sampling window is a section of its own.
+    known = {field.name for field in fields(TrainConfig)} - {"sampling"}
+    config = {key: value for key, value in {**RECOMMENDED, **values}.items() if key in known}
     if config["gradient_checkpointing"] is None or any(
         not config[key] for key in TUNED if key != "gradient_checkpointing"
     ):
@@ -198,7 +202,7 @@ def validate_initialization(root: Path) -> dict:
             if (
                 latent.relative_to(root / "initialized").as_posix() not in checksums
                 or not row["text"].strip()
-                or int(row["num_frames"]) <= 0
+                or not 0 < int(row["num_frames"]) <= MAX_CLIP_FRAMES
             ):
                 raise BusinessError(t("training.entry_is_incomplete"))
     except (KeyError, TypeError, ValueError) as exc:
@@ -265,21 +269,18 @@ def unique_run_name(root: Path, name: str) -> str:
 
 def training_config(checkpoint) -> dict:
     """Use the same published model definition for resource probes and real training."""
-    from dataclasses import fields
-
     import yaml
     from safetensors import safe_open
 
-    from irodori_tts.config import ModelConfig
-
     config = yaml.safe_load(
-        upstream_file("configs/train_v4_small_lora.yaml").read_text(encoding="utf-8")
+        upstream_file("configs/train_v5_small_lora.yaml").read_text(encoding="utf-8")
     )
     # Only the metadata is read; framework="pt" would import torch into the window's process.
     with safe_open(str(checkpoint), framework="np") as stream:
         published = json.loads(stream.metadata()["config_json"])
     model_fields = {field.name for field in fields(ModelConfig)}
     config["model"] = {key: value for key, value in published.items() if key in model_fields}
+    config.setdefault("sampling", {})["max_clip_frames"] = MAX_CLIP_FRAMES
     return config
 
 
@@ -324,7 +325,8 @@ def create_run(
 
 
 def complete_checkpoint(path: Path, *, require_trainer=False) -> bool:
-    if path.name.endswith(".partial"):
+    # The trainer writes under .partial and keeps the checkpoint it is replacing as .previous.
+    if path.name.endswith((".partial", ".previous")):
         return False
     marker = read_json(path / "complete.json")
     if not marker:

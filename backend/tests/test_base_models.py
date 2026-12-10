@@ -44,7 +44,10 @@ SMALL = {
     "speaker_layers": 8,
     "duration_hidden_dim": 1024,
     "duration_layers": 3,
+    "prefix_dim": 768,
+    "prefix_layers": 8,
 }
+# A shape no catalog entry has.
 LARGE = {
     "model_dim": 2048,
     "num_layers": 24,
@@ -55,6 +58,8 @@ LARGE = {
     "speaker_layers": 14,
     "duration_hidden_dim": 1280,
     "duration_layers": 4,
+    "prefix_dim": 1280,
+    "prefix_layers": 14,
 }
 OTHER = dict(SMALL, model_dim=640, num_layers=6)
 
@@ -113,9 +118,9 @@ class TempRootCase(unittest.TestCase):
 
 
 class ReadArchitectureTests(TempRootCase):
-    def test_architecture_keys_are_the_nine_fingerprint_fields(self):
+    def test_architecture_keys_are_the_fingerprint_fields(self):
         self.assertEqual(set(ARCHITECTURE_KEYS), set(SMALL))
-        self.assertEqual(len(ARCHITECTURE_KEYS), 9)
+        self.assertEqual(len(ARCHITECTURE_KEYS), 11)
 
     def test_small_header(self):
         path = write_checkpoint(self.root / "s.safetensors", SMALL)
@@ -162,6 +167,16 @@ class ReadArchitectureTests(TempRootCase):
         self.assertEqual(read_architecture(path), LARGE)
 
 
+class OtherGenerationTests(TempRootCase):
+    """Models and records whose shape lacks the preceding-audio encoder are not bases."""
+
+    def test_neither_a_checkpoint_nor_a_registry_entry_counts(self):
+        old = {key: value for key, value in SMALL.items() if not key.startswith("prefix_")}
+        self.assertIsNone(read_architecture(write_checkpoint(self.root / "o.safetensors", old)))
+        save_base(self.root, installed(self.root, "old-small", old))
+        self.assertEqual(load_registry(self.root), [])
+
+
 class ArchitectureOfConfigTests(unittest.TestCase):
     def test_trainer_style_config_ignores_extra_keys(self):
         config = dict(LARGE, use_caption_condition=False, max_text_len=256, dropout=0.1)
@@ -180,34 +195,17 @@ class ArchitectureOfConfigTests(unittest.TestCase):
 
 class CatalogTests(unittest.TestCase):
     def test_small_entry(self):
-        small = catalog_base("v4.1-small")
+        small = catalog_base("v5-small")
         self.assertIsNotNone(small)
-        self.assertEqual(small.id, "v4.1-small")
-        self.assertEqual(small.repo, "Aratako/Irodori-TTS-v4.1-Small")
+        self.assertEqual(small.id, "v5-small")
+        self.assertEqual(small.repo, "Aratako/Irodori-TTS-v5-Small")
         self.assertEqual(small.architecture, SMALL)
         self.assertTrue(small.default)
         variants = {v.key: v for v in small.variants}
-        self.assertEqual(set(variants), {"low_vram", "fast"})
-        self.assertEqual(variants["low_vram"].repo, "Aratako/Irodori-TTS-v4.1-Small-Quantized")
+        self.assertEqual(set(variants), {"low_vram"})
+        self.assertEqual(variants["low_vram"].repo, "Aratako/Irodori-TTS-v5-Small-Quantized")
         self.assertEqual(variants["low_vram"].model_file, "int8-weight-only/model.safetensors")
         self.assertIsNone(variants["low_vram"].steps)
-        self.assertEqual(variants["fast"].repo, "Aratako/Irodori-TTS-v4.1-Small-MF")
-        self.assertEqual(variants["fast"].model_file, "model.safetensors")
-        self.assertEqual(variants["fast"].steps, 4)
-        self.assertEqual(tuple(small.training_memory), (4.0, 1.0))
-
-    def test_large_entry(self):
-        large = catalog_base("v4-large")
-        self.assertIsNotNone(large)
-        self.assertEqual(large.id, "v4-large")
-        self.assertEqual(large.repo, "Aratako/Irodori-TTS-v4-Large")
-        self.assertEqual(large.architecture, LARGE)
-        self.assertFalse(large.default)
-        variants = {v.key: v for v in large.variants}
-        self.assertEqual(set(variants), {"low_vram"})
-        self.assertEqual(variants["low_vram"].repo, "Aratako/Irodori-TTS-v4-Large-Quantized")
-        self.assertEqual(variants["low_vram"].model_file, "int8-weight-only/model.safetensors")
-        self.assertEqual(tuple(large.training_memory), (13.5, 3.0))
 
     def test_catalog_files_include_model_and_tokenizer(self):
         for entry in CATALOG:
@@ -217,7 +215,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_exactly_one_default_and_it_is_small(self):
         defaults = [entry.id for entry in CATALOG if entry.default]
-        self.assertEqual(defaults, ["v4.1-small"])
+        self.assertEqual(defaults, ["v5-small"])
 
     def test_ids_unique_and_lookup_roundtrips(self):
         ids = [entry.id for entry in CATALOG]
@@ -238,9 +236,9 @@ class RegistryTests(TempRootCase):
         quantized = write_checkpoint(self.root / "bases" / "q" / "model.safetensors", SMALL)
         base = installed(
             self.root,
-            "v4.1-small",
+            "v5-small",
             SMALL,
-            name="Irodori-TTS v4.1 Small",
+            name="Irodori-TTS v5 Small",
             variants={"low_vram": quantized},
         )
         save_base(self.root, base)
@@ -257,10 +255,10 @@ class RegistryTests(TempRootCase):
         self.assertEqual({k: Path(v) for k, v in got.variants.items()}, {"low_vram": quantized})
 
     def test_registry_file_lives_in_the_root(self):
-        save_base(self.root, installed(self.root, "v4.1-small", SMALL))
+        save_base(self.root, installed(self.root, "v5-small", SMALL))
         data = json.loads((self.root / "base-models.json").read_text(encoding="utf-8"))
         self.assertEqual(data["format_version"], 1)
-        self.assertEqual(list(data["bases"]), ["v4.1-small"])
+        self.assertEqual(list(data["bases"]), ["v5-small"])
 
     def test_imported_base_with_no_repo_or_revision(self):
         base = installed(
@@ -273,34 +271,34 @@ class RegistryTests(TempRootCase):
         self.assertIsNone(got.revision)
 
     def test_saving_same_id_replaces_entry(self):
-        save_base(self.root, installed(self.root, "v4.1-small", SMALL, revision="old"))
-        save_base(self.root, installed(self.root, "v4.1-small", SMALL, revision="new"))
+        save_base(self.root, installed(self.root, "v5-small", SMALL, revision="old"))
+        save_base(self.root, installed(self.root, "v5-small", SMALL, revision="new"))
         loaded = load_registry(self.root)
         self.assertEqual([b.revision for b in loaded], ["new"])
 
     def test_multiple_bases(self):
-        save_base(self.root, installed(self.root, "v4.1-small", SMALL))
-        save_base(self.root, installed(self.root, "v4-large", LARGE))
-        self.assertEqual({b.id for b in load_registry(self.root)}, {"v4.1-small", "v4-large"})
+        save_base(self.root, installed(self.root, "v5-small", SMALL))
+        save_base(self.root, installed(self.root, "other-large", LARGE))
+        self.assertEqual({b.id for b in load_registry(self.root)}, {"v5-small", "other-large"})
 
     def test_missing_checkpoint_is_omitted(self):
-        keep = installed(self.root, "v4.1-small", SMALL)
-        gone = installed(self.root, "v4-large", LARGE)
+        keep = installed(self.root, "v5-small", SMALL)
+        gone = installed(self.root, "other-large", LARGE)
         save_base(self.root, keep)
         save_base(self.root, gone)
         gone.checkpoint.unlink()
-        self.assertEqual([b.id for b in load_registry(self.root)], ["v4.1-small"])
+        self.assertEqual([b.id for b in load_registry(self.root)], ["v5-small"])
 
     def test_remove_base(self):
-        save_base(self.root, installed(self.root, "v4.1-small", SMALL))
-        save_base(self.root, installed(self.root, "v4-large", LARGE))
-        remove_base(self.root, "v4-large")
-        self.assertEqual([b.id for b in load_registry(self.root)], ["v4.1-small"])
+        save_base(self.root, installed(self.root, "v5-small", SMALL))
+        save_base(self.root, installed(self.root, "other-large", LARGE))
+        remove_base(self.root, "other-large")
+        self.assertEqual([b.id for b in load_registry(self.root)], ["v5-small"])
 
     def test_remove_unknown_base_is_harmless(self):
-        save_base(self.root, installed(self.root, "v4.1-small", SMALL))
+        save_base(self.root, installed(self.root, "v5-small", SMALL))
         remove_base(self.root, "does-not-exist")
-        self.assertEqual([b.id for b in load_registry(self.root)], ["v4.1-small"])
+        self.assertEqual([b.id for b in load_registry(self.root)], ["v5-small"])
 
     def test_remove_from_empty_root_is_harmless(self):
         remove_base(self.root, "anything")
@@ -312,31 +310,31 @@ class VariantOnlyTests(TempRootCase):
 
     def quantized(self, name="q"):
         return write_checkpoint(
-            self.root / "hub" / name / "int8-weight-only/model.safetensors", LARGE
+            self.root / "hub" / name / "int8-weight-only/model.safetensors", SMALL
         )
 
     def test_a_variant_installs_its_base_without_the_standard_checkpoint(self):
         path = self.quantized()
-        base = add_variant(self.root, catalog_base("v4-large"), "low_vram", path)
+        base = add_variant(self.root, catalog_base("v5-small"), "low_vram", path)
         self.assertFalse(base.has_standard)
-        got = installed_base(self.root, "v4-large")
+        got = installed_base(self.root, "v5-small")
         self.assertEqual(got.source, "catalog")
         self.assertIsNone(got.checkpoint)
         self.assertIsNone(got.revision)
-        self.assertEqual(got.architecture, LARGE)
+        self.assertEqual(got.architecture, SMALL)
         self.assertEqual(got.variants, {"low_vram": path})
         data = json.loads((self.root / "base-models.json").read_text(encoding="utf-8"))
-        self.assertIsNone(data["bases"]["v4-large"]["checkpoint"])
+        self.assertIsNone(data["bases"]["v5-small"]["checkpoint"])
 
     def test_a_missing_standard_file_leaves_the_variants(self):
         path = self.quantized()
-        save_base(self.root, installed(self.root, "v4-large", LARGE, variants={"low_vram": path}))
-        Path(installed_base(self.root, "v4-large").checkpoint).unlink()
-        got = installed_base(self.root, "v4-large")
+        save_base(self.root, installed(self.root, "v5-small", SMALL, variants={"low_vram": path}))
+        Path(installed_base(self.root, "v5-small").checkpoint).unlink()
+        got = installed_base(self.root, "v5-small")
         self.assertFalse(got.has_standard)
         self.assertIsNone(got.revision)
         path.unlink()
-        self.assertIsNone(installed_base(self.root, "v4-large"))
+        self.assertIsNone(installed_base(self.root, "v5-small"))
 
     def test_generation_uses_the_wanted_variant_else_standard_else_another_variant(self):
         self.assertEqual(generation_model("fast", {"fast"}, True), "fast")
@@ -354,50 +352,50 @@ class VariantOnlyTests(TempRootCase):
                 return_value=path.parents[1],
             ),
         ):
-            base = download_variant(self.root, "v4-large", "low_vram")
+            base = download_variant(self.root, "v5-small", "low_vram")
         self.assertFalse(base.has_standard)
-        self.assertEqual(installed_base(self.root, "v4-large").variants, {"low_vram": path})
+        self.assertEqual(installed_base(self.root, "v5-small").variants, {"low_vram": path})
 
     def test_the_standard_checkpoint_completes_a_variant_only_base(self):
         path = self.quantized()
-        add_variant(self.root, catalog_base("v4-large"), "low_vram", path)
+        add_variant(self.root, catalog_base("v5-small"), "low_vram", path)
         snapshot = self.root / "hub" / "standard"
-        write_checkpoint(snapshot / "model.safetensors", LARGE)
+        write_checkpoint(snapshot / "model.safetensors", SMALL)
         with (
             patch("irodori_tts.desktop.base_models.latest_revision", return_value="c1"),
             patch("irodori_tts.desktop.resources.fetch_snapshot", return_value=snapshot),
         ):
-            base = download_catalog_base(self.root, "v4-large")
+            base = download_catalog_base(self.root, "v5-small")
         self.assertTrue(base.has_standard)
         self.assertEqual(base.revision, "c1")
         self.assertEqual(base.variants, {"low_vram": path})
 
     def test_a_voice_on_a_variant_only_base_has_no_version_note(self):
-        add_variant(self.root, catalog_base("v4-large"), "low_vram", self.quantized())
-        record = {"id": "v4-large", "revision": "c1", "architecture": dict(LARGE)}
+        add_variant(self.root, catalog_base("v5-small"), "low_vram", self.quantized())
+        record = {"id": "v5-small", "revision": "c1", "architecture": dict(SMALL)}
         found = voice_base(record, load_registry(self.root))
-        self.assertEqual(found["base_id"], "v4-large")
+        self.assertEqual(found["base_id"], "v5-small")
         self.assertIsNone(found["base_note"])
         self.assertIsNone(found["base_problem"])
 
     def test_training_asks_for_the_standard_checkpoint(self):
         from irodori_tts.desktop.training import run_base
 
-        add_variant(self.root, catalog_base("v4-large"), "low_vram", self.quantized())
-        run = {"base": {"id": "v4-large", "revision": "c1", "architecture": dict(LARGE)}}
+        add_variant(self.root, catalog_base("v5-small"), "low_vram", self.quantized())
+        run = {"base": {"id": "v5-small", "revision": "c1", "architecture": dict(SMALL)}}
         with self.assertRaises(BusinessError) as raised:
             run_base(run, load_registry(self.root))
-        self.assertIn("Irodori-TTS v4 Large", str(raised.exception))
+        self.assertIn("Irodori-TTS v5 Small", str(raised.exception))
 
 
 class RecordTests(TempRootCase):
     def test_base_record_shape(self):
-        base = installed(self.root, "v4.1-small", SMALL, name="Small", revision="abc")
+        base = installed(self.root, "v5-small", SMALL, name="Small", revision="abc")
         record = base_record(base)
         self.assertEqual(
             record,
             {
-                "id": "v4.1-small",
+                "id": "v5-small",
                 "name": "Small",
                 "repo": "Aratako/x",
                 "revision": "abc",
@@ -414,20 +412,13 @@ class RecordTests(TempRootCase):
         self.assertIsNone(record["repo"])
         self.assertIsNone(record["revision"])
 
-    def test_normalize_legacy_small_record(self):
-        record = normalize_record(
-            {"repo": "Aratako/Irodori-TTS-v4.1-Small", "revision": "deadbeef"}
-        )
-        self.assertEqual(record["id"], "v4.1-small")
+    def test_normalize_record_of_a_catalog_repository(self):
+        record = normalize_record({"repo": "Aratako/Irodori-TTS-v5-Small", "revision": "deadbeef"})
+        self.assertEqual(record["id"], "v5-small")
         self.assertEqual(record["architecture"], SMALL)
-        self.assertEqual(record["repo"], "Aratako/Irodori-TTS-v4.1-Small")
+        self.assertEqual(record["repo"], "Aratako/Irodori-TTS-v5-Small")
         self.assertEqual(record["revision"], "deadbeef")
         self.assertTrue(record["name"])
-
-    def test_normalize_legacy_large_record(self):
-        record = normalize_record({"repo": "Aratako/Irodori-TTS-v4-Large", "revision": "r"})
-        self.assertEqual(record["id"], "v4-large")
-        self.assertEqual(record["architecture"], LARGE)
 
     def test_normalize_unknown_legacy_repo_stays_unresolved(self):
         record = normalize_record({"repo": "someone/else", "revision": "r"})
@@ -436,7 +427,7 @@ class RecordTests(TempRootCase):
             self.assertFalse(record.get("id"))
 
     def test_normalize_non_dict(self):
-        for value in (None, "Aratako/Irodori-TTS-v4.1-Small", 3, ["x"]):
+        for value in (None, "Aratako/Irodori-TTS-v5-Small", 3, ["x"]):
             with self.subTest(value=value):
                 self.assertIsNone(normalize_record(value))
 
@@ -456,9 +447,9 @@ class RecordTests(TempRootCase):
 
 class MatchTests(TempRootCase):
     def small(self, **kw):
-        return installed(self.root, kw.pop("base_id", "v4.1-small"), SMALL, **kw)
+        return installed(self.root, kw.pop("base_id", "v5-small"), SMALL, **kw)
 
-    def record(self, base_id="v4.1-small", revision="rev1", architecture=SMALL):
+    def record(self, base_id="v5-small", revision="rev1", architecture=SMALL):
         return {
             "id": base_id,
             "name": base_id,
@@ -471,13 +462,13 @@ class MatchTests(TempRootCase):
         base = self.small()
         match = match_record(self.record(), [base])
         self.assertEqual(match.status, "exact")
-        self.assertEqual(match.base.id, "v4.1-small")
+        self.assertEqual(match.base.id, "v5-small")
 
     def test_other_revision_is_compatible(self):
         base = self.small(revision="newer")
         match = match_record(self.record(revision="older"), [base])
         self.assertEqual(match.status, "compatible")
-        self.assertEqual(match.base.id, "v4.1-small")
+        self.assertEqual(match.base.id, "v5-small")
 
     def test_other_id_same_architecture_is_compatible(self):
         imported = installed(
@@ -492,17 +483,17 @@ class MatchTests(TempRootCase):
         self.assertEqual(match_record(self.record(), [base]).status, "exact")
 
     def test_missing_names_the_catalog_base_that_is_needed(self):
-        base = self.small()
-        match = match_record(self.record("v4-large", architecture=LARGE), [base])
+        other = installed(self.root, "other-large", LARGE)
+        match = match_record(self.record(), [other])
         self.assertEqual(match.status, "missing")
         self.assertIsNone(match.base)
         self.assertIsNotNone(match.needs)
-        self.assertEqual(match.needs.id, "v4-large")
+        self.assertEqual(match.needs.id, "v5-small")
 
     def test_missing_with_no_bases_installed(self):
         match = match_record(self.record(), [])
         self.assertEqual(match.status, "missing")
-        self.assertEqual(match.needs.id, "v4.1-small")
+        self.assertEqual(match.needs.id, "v5-small")
 
     def test_missing_with_unknown_architecture_needs_nothing(self):
         base = self.small()
@@ -519,21 +510,14 @@ class MatchTests(TempRootCase):
                 self.assertEqual(match.status, "unknown")
                 self.assertIsNone(match.base)
 
-    def test_legacy_record_is_normalized_before_matching(self):
+    def test_a_record_without_architecture_is_normalized_before_matching(self):
         base = self.small(revision="rev1")
-        match = match_record({"repo": "Aratako/Irodori-TTS-v4.1-Small", "revision": "rev1"}, [base])
+        match = match_record({"repo": "Aratako/Irodori-TTS-v5-Small", "revision": "rev1"}, [base])
         self.assertEqual(match.status, "exact")
-        legacy_other = match_record(
-            {"repo": "Aratako/Irodori-TTS-v4.1-Small", "revision": "zzz"}, [base]
+        other_commit = match_record(
+            {"repo": "Aratako/Irodori-TTS-v5-Small", "revision": "zzz"}, [base]
         )
-        self.assertEqual(legacy_other.status, "compatible")
-
-    def test_legacy_large_record_with_only_small_installed(self):
-        match = match_record(
-            {"repo": "Aratako/Irodori-TTS-v4-Large", "revision": "r"}, [self.small()]
-        )
-        self.assertEqual(match.status, "missing")
-        self.assertEqual(match.needs.id, "v4-large")
+        self.assertEqual(other_commit.status, "compatible")
 
     def test_exact_preferred_over_compatible(self):
         compatible = installed(
@@ -543,7 +527,7 @@ class MatchTests(TempRootCase):
         for order in ([compatible, exact], [exact, compatible]):
             match = match_record(self.record(revision="rev1"), order)
             self.assertEqual(match.status, "exact")
-            self.assertEqual(match.base.id, "v4.1-small")
+            self.assertEqual(match.base.id, "v5-small")
 
     def test_catalog_preferred_over_imported_when_compatible(self):
         imported = installed(
@@ -553,21 +537,21 @@ class MatchTests(TempRootCase):
         for order in ([imported, catalog], [catalog, imported]):
             match = match_record(self.record(revision="rev1"), order)
             self.assertEqual(match.status, "compatible")
-            self.assertEqual(match.base.id, "v4.1-small")
+            self.assertEqual(match.base.id, "v5-small")
 
     def test_only_the_matching_architecture_is_chosen(self):
         small = self.small()
-        large = installed(self.root, "v4-large", LARGE)
-        match = match_record(self.record("v4-large", architecture=LARGE), [small, large])
+        large = installed(self.root, "other-large", LARGE)
+        match = match_record(self.record("other-large", architecture=LARGE), [small, large])
         self.assertEqual(match.status, "exact")
-        self.assertEqual(match.base.id, "v4-large")
+        self.assertEqual(match.base.id, "other-large")
 
     def test_match_architecture_found(self):
         small = self.small()
-        large = installed(self.root, "v4-large", LARGE)
+        large = installed(self.root, "other-large", LARGE)
         match = match_architecture(LARGE, [small, large])
         self.assertIn(match.status, ("exact", "compatible"))
-        self.assertEqual(match.base.id, "v4-large")
+        self.assertEqual(match.base.id, "other-large")
 
     def test_match_architecture_prefers_catalog_over_imported(self):
         imported = installed(
@@ -575,13 +559,13 @@ class MatchTests(TempRootCase):
         )
         catalog = self.small()
         for order in ([imported, catalog], [catalog, imported]):
-            self.assertEqual(match_architecture(SMALL, order).base.id, "v4.1-small")
+            self.assertEqual(match_architecture(SMALL, order).base.id, "v5-small")
 
     def test_match_architecture_missing_with_catalog_base(self):
-        match = match_architecture(LARGE, [self.small()])
+        match = match_architecture(SMALL, [installed(self.root, "other-large", LARGE)])
         self.assertEqual(match.status, "missing")
         self.assertIsNone(match.base)
-        self.assertEqual(match.needs.id, "v4-large")
+        self.assertEqual(match.needs.id, "v5-small")
 
     def test_match_architecture_missing_for_unknown_architecture(self):
         match = match_architecture(OTHER, [self.small()])
@@ -641,11 +625,11 @@ class ImportBaseTests(TempRootCase):
         base = import_base(self.make_source("big", LARGE), self.dest)
         self.assertEqual(base.architecture, LARGE)
         self.assertTrue(base.id.startswith("imported-"))
-        self.assertNotEqual(base.id, "v4-large")
+        self.assertNotEqual(base.id, "other-large")
 
     def test_import_small_shaped_base_is_not_the_catalog_base(self):
         base = import_base(self.make_source(), self.dest)
-        self.assertNotEqual(base.id, "v4.1-small")
+        self.assertNotEqual(base.id, "v5-small")
         self.assertEqual(base.source, "imported")
 
     def test_import_accepts_quantized_checkpoint(self):
