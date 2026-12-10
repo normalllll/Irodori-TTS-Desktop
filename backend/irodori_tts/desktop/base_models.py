@@ -42,6 +42,8 @@ ARCHITECTURE_KEYS = (
     "speaker_layers",
     "duration_hidden_dim",
     "duration_layers",
+    "prefix_dim",
+    "prefix_layers",
 )
 REGISTRY = "base-models.json"
 IMPORTED_FOLDER = "bases"
@@ -73,14 +75,15 @@ class CatalogBase:
     files: tuple[str, ...]
     architecture: dict
     variants: tuple[Variant, ...]
-    training_memory: tuple[float, float]  # (fixed GiB, GiB per recording in a batch)
+    # (fixed GiB, GiB per recording in a batch at the longest clip and reference length) of
+    # LoRA training with gradient checkpointing
+    training_memory: tuple[float, float]
     default: bool
     size: int = 0  # bytes to download, shown before the revision is resolved
-    license_url: str | None = None  # terms the base is used under, when they are not open
     # Peak GB a generation process holds with the standard checkpoint, the CUDA context
     # included: the higher of loading it and one short clip (about 6 s, no reference
-    # recording), with the bf16 model and the codec on the card. A 30 s clip with a reference
-    # needs up to about 2.5 GB more. Getting started offers a checkpoint for a card it fits.
+    # recording), with the bf16 model and the codec on the card. A long clip with a reference
+    # needs more. Getting started offers a checkpoint for a card it fits.
     generation_memory: float = 0.0
 
     def variant(self, key: str) -> Variant | None:
@@ -97,84 +100,39 @@ SMALL_ARCHITECTURE = {
     "speaker_layers": 8,
     "duration_hidden_dim": 1024,
     "duration_layers": 3,
+    "prefix_dim": 768,
+    "prefix_layers": 8,
 }
-LARGE_ARCHITECTURE = {
-    "model_dim": 2048,
-    "num_layers": 24,
-    "num_heads": 32,
-    "text_tokenizer_repo": "google/t5gemma-2-1b-1b",
-    "text_dim": 1280,
-    "speaker_dim": 1280,
-    "speaker_layers": 14,
-    "duration_hidden_dim": 1280,
-    "duration_layers": 4,
-}
-SMALL_TOKENIZER = 6_718_495 + 668
-LARGE_TOKENIZER = 33_384_387 + 802
+SMALL_TOKENIZER = 6_721_090 + 928
 QUANTIZED_MODEL = "int8-weight-only/model.safetensors"
 
+# The memory figures are estimates from the size of the weights, not measurements.
 CATALOG = (
     CatalogBase(
-        id="v4.1-small",
-        name="Irodori-TTS v4.1 Small",
-        repo="Aratako/Irodori-TTS-v4.1-Small",
+        id="v5-small",
+        name="Irodori-TTS v5 Small",
+        repo="Aratako/Irodori-TTS-v5-Small",
         files=("model.safetensors", *TOKENIZER_FILES),
         architecture=SMALL_ARCHITECTURE,
         variants=(
-            # About a quarter less video memory, and the same speech at the same seed.
             Variant(
                 "low_vram",
-                "Aratako/Irodori-TTS-v4.1-Small-Quantized",
+                "Aratako/Irodori-TTS-v5-Small-Quantized",
                 QUANTIZED_MODEL,
                 (QUANTIZED_MODEL, *TOKENIZER_FILES),
                 None,
-                914_316_834 + SMALL_TOKENIZER,
-                generation_memory=2.5,
-            ),
-            # The MeanFlow distillation: four steps instead of forty, guidance trained in.
-            Variant(
-                "fast",
-                "Aratako/Irodori-TTS-v4.1-Small-MF",
-                "model.safetensors",
-                ("model.safetensors", *TOKENIZER_FILES),
-                4,
-                3_093_131_788 + SMALL_TOKENIZER,
-                generation_memory=3.3,
+                1_421_459_076 + SMALL_TOKENIZER,
+                generation_memory=3.0,
             ),
         ),
-        training_memory=(4.0, 1.0),
+        # Measured with gradient checkpointing, bf16, 120 s references: batch 1 peaked at
+        # 5.7 GiB with the CUDA context, batch 8 of clips up to 13 s at 7.1 GiB.
+        training_memory=(6.0, 0.5),
         default=True,
-        size=3_064_295_596 + SMALL_TOKENIZER,
-        # Loading peaks above a short clip: the fp32 checkpoint passes through the card.
-        generation_memory=3.3,
-    ),
-    CatalogBase(
-        id="v4-large",
-        name="Irodori-TTS v4 Large",
-        repo="Aratako/Irodori-TTS-v4-Large",
-        files=("model.safetensors", *TOKENIZER_FILES, "NOTICE"),
-        architecture=LARGE_ARCHITECTURE,
-        variants=(
-            Variant(
-                "low_vram",
-                "Aratako/Irodori-TTS-v4-Large-Quantized",
-                QUANTIZED_MODEL,
-                (QUANTIZED_MODEL, *TOKENIZER_FILES),
-                None,
-                3_839_580_074 + LARGE_TOKENIZER,
-                generation_memory=5.3,
-            ),
-        ),
-        # LoRA training peaks at about 13.1 GiB with batch one and checkpointing; without
-        # checkpointing it does not fit in 13.5 GiB of free memory even at batch one.
-        training_memory=(13.5, 3.0),
-        default=False,
-        size=13_152_893_348 + LARGE_TOKENIZER + 96,
-        # Loading peaks far above generating: the fp32 checkpoint passes through the card.
-        generation_memory=13.1,
-        license_url=(
-            "https://huggingface.co/Aratako/Irodori-TTS-v4-Large/blob/main/GEMMA_TERMS_OF_USE.md"
-        ),
+        size=4_747_968_826 + SMALL_TOKENIZER,
+        # Measured: a short clip reserved 5.3 GiB (int8 2.7 GiB) plus a 0.3 GiB CUDA context.
+        # 120 s of reference recordings raise the allocated peak to 5.4 GiB (int8 4.4 GiB).
+        generation_memory=5.6,
     ),
 )
 VARIANT_KEYS = ("low_vram", "fast")
@@ -327,6 +285,9 @@ def _from_entry(root: Path, entry: dict) -> InstalledBase | None:
             variants={key: path for key, path in variants.items() if path.is_file()},
         )
     except (KeyError, TypeError, ValueError):
+        return None
+    # An entry of another model generation is not a base the runtime can load.
+    if architecture_of_config(base.architecture) is None:
         return None
     return base if base.has_standard or base.variants else None
 

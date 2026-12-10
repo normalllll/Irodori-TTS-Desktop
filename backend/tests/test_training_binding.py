@@ -19,6 +19,7 @@ from irodori_tts.desktop.base_models import InstalledBase, architecture_of_confi
 from irodori_tts.desktop.materials import (
     edit_material,
     import_materials,
+    material_issues,
     materials_fingerprint,
 )
 from irodori_tts.desktop.messages import BusinessError
@@ -50,10 +51,10 @@ from tests.test_desktop_core import AdapterFixture
 REPO = Path(__file__).resolve().parents[1]
 # The shape the trainer's default model configuration has, as an installed base.
 BASE = InstalledBase(
-    id="v4.1-small",
-    name="Irodori-TTS v4.1 Small",
+    id="v5-small",
+    name="Irodori-TTS v5 Small",
     source="catalog",
-    repo="Aratako/Irodori-TTS-v4.1-Small",
+    repo="Aratako/Irodori-TTS-v5-Small",
     revision="rev1",
     checkpoint=Path("resolved-base"),
     architecture=architecture_of_config(asdict(ModelConfig())),
@@ -135,11 +136,11 @@ class TrainingBindingTests(unittest.TestCase):
                 self.root, "snapshot", {"max_steps": 4} if values is None else values, BASE
             )
         if resume:
-            import train
+            from irodori_tts.training.checkpoints import save_checkpoint
 
             model = AdapterFixture()
             checkpoint = directory / "checkpoints/checkpoint_0000001"
-            train.save_checkpoint(
+            save_checkpoint(
                 checkpoint,
                 model,
                 torch.optim.AdamW(model.parameters()),
@@ -238,7 +239,11 @@ class TrainingBindingTests(unittest.TestCase):
         runs = self.runs_before_mutation()
         item = load_project(self.root)["materials"][0]
         edit_material(
-            self.root, item["id"], text="こんにちは。変更した転写です。", caption="", included=True
+            self.root,
+            item["id"],
+            text="こんにちは。変更した転写です。",
+            style_captions=[],
+            included=True,
         )
         for resume, directory in runs:
             with self.subTest(resume=resume):
@@ -347,19 +352,21 @@ class TrainingBindingTests(unittest.TestCase):
             run_command(self.root, directory, [BASE])
         self.assertEqual(raised.exception.message.key, "training.base_does_not_match_run")
 
-    def test_a_legacy_run_base_resolves_by_repository(self):
+    def test_a_run_base_naming_only_its_repository_takes_the_catalog_shape(self):
         from irodori_tts.desktop.base_models import SMALL_ARCHITECTURE
 
         directory = self.make_run(False)
         run = read_json(directory / "run.json")
-        # A run from before runs recorded their base's architecture, on the Small model.
-        run["base"] = {"repo": "Aratako/Irodori-TTS-v4.1-Small", "revision": "rev1"}
+        run["base"] = {"repo": "Aratako/Irodori-TTS-v5-Small", "revision": "rev1"}
         run["config"]["model"].update(SMALL_ARCHITECTURE)
         write_json(directory / "run.json", run)
+        wider = InstalledBase(
+            **{**BASE.__dict__, "architecture": {**SMALL_ARCHITECTURE, "model_dim": 2048}}
+        )
         small = InstalledBase(
             **{**BASE.__dict__, "architecture": dict(SMALL_ARCHITECTURE), "checkpoint": Path("s")}
         )
-        command = run_command(self.root, directory, [BASE, small])
+        command = run_command(self.root, directory, [wider, small])
         self.assertEqual(command[command.index("--init-checkpoint") + 1], "s")
 
 
@@ -389,22 +396,23 @@ class MaterialImportTests(unittest.TestCase):
         tone(self.folder / "b.wav", 1)
         # Excel on Japanese Windows writes cp932; "b.wav" has no text cell at all.
         (self.folder / "list.csv").write_bytes(
-            "file_name,text,caption\na.wav, こんにちは。 \nb.wav\n".encode("cp932")
+            "file_name,text,style_caption\na.wav, こんにちは。 \nb.wav\n".encode("cp932")
         )
         import_materials(self.root, self.folder, self.folder / "list.csv")
         items = self.items()
         self.assertEqual(items["a.wav"]["text"], "こんにちは。")
-        self.assertEqual(items["a.wav"]["caption"], "")
+        self.assertEqual(items["a.wav"]["style_captions"], [])
         self.assertEqual(items["b.wav"]["text"], "")
         self.assertTrue(items["a.wav"]["included"])
         self.assertFalse(items["b.wav"]["included"])
-        from irodori_tts.desktop.training_page import problem_of
-
-        self.assertIsNotNone(problem_of({**items["a.wav"], "text": None, "caption": None}))
+        broken = {**items["a.wav"], "text": None, "style_captions": None}
+        self.assertEqual(len(material_issues(self.root, [broken])), 1)
         project = load_project(self.root)
-        project["materials"][0]["text"] = None  # written by an older version
+        project["materials"][0]["text"] = None  # a damaged project file
         save_project(self.root, project)
-        edit_material(self.root, project["materials"][0]["id"], text="", caption="", included=False)
+        edit_material(
+            self.root, project["materials"][0]["id"], text="", style_captions=[], included=False
+        )
 
     def test_transcript_encodings_fall_back_and_name_the_unreadable_file(self):
         tone(self.folder / "a.wav", 1)
@@ -417,7 +425,7 @@ class MaterialImportTests(unittest.TestCase):
         self.assertIn("a.txt", str(raised.exception))
 
     def test_problem_recordings_are_excluded_at_import_and_return_when_fixed(self):
-        tone(self.folder / "long.wav", 13)
+        tone(self.folder / "long.wav", 61)
         tone(self.folder / "silent.wav", 1, amplitude=0)
         tone(self.folder / "untranscribed.wav", 1)
         tone(self.folder / "good.wav", 1)
@@ -439,24 +447,31 @@ class MaterialImportTests(unittest.TestCase):
         import_materials(self.root, self.folder)
         items = self.items()
         self.assertFalse(items["a.wav"]["included"])
-        edit_material(self.root, items["a.wav"]["id"], text="はい。", caption="", included=False)
+        edit_material(
+            self.root, items["a.wav"]["id"], text="はい。", style_captions=[], included=False
+        )
         self.assertTrue(self.items()["a.wav"]["included"])
         # A recording the user excluded on purpose stays excluded after a text edit.
-        edit_material(self.root, items["b.wav"]["id"], text="", caption="", included=True)
-        edit_material(self.root, items["b.wav"]["id"], text="いいえ。", caption="", included=False)
+        edit_material(self.root, items["b.wav"]["id"], text="", style_captions=[], included=True)
+        edit_material(
+            self.root, items["b.wav"]["id"], text="いいえ。", style_captions=[], included=False
+        )
         self.assertFalse(self.items()["b.wav"]["included"])
 
     def test_reimport_keeps_edits_and_same_name_from_another_folder_is_kept(self):
         tone(self.folder / "a.wav", 1)
         (self.folder / "a.txt").write_text("元の文。", encoding="utf-8")
         first = import_materials(self.root, self.folder)[0]
-        edit_material(self.root, first["id"], text="直した文。", caption="明るい", included=False)
+        edit_material(
+            self.root, first["id"], text="直した文。", style_captions=["明るい"], included=False
+        )
         revision = load_project(self.root)["revision"]
         (self.folder / "a.txt").unlink()
         import_materials(self.root, self.folder)
         kept = self.items()["a.wav"]
         self.assertEqual(
-            (kept["text"], kept["caption"], kept["included"]), ("直した文。", "明るい", False)
+            (kept["text"], kept["style_captions"], kept["included"]),
+            ("直した文。", ["明るい"], False),
         )
         self.assertEqual(load_project(self.root)["revision"], revision)
         other = self.base / "batch 2"
@@ -483,19 +498,21 @@ class MaterialImportTests(unittest.TestCase):
         }
         save_project(self.root, project)
         revision = project["revision"]
-        edit_material(self.root, item["id"], text=" こんにちは。\n", caption=" ", included=True)
+        edit_material(
+            self.root, item["id"], text=" こんにちは。\n", style_captions=[" "], included=True
+        )
         edit_material(
             self.root,
             item["id"],
             text="こんにちは。",
-            caption="",
+            style_captions=[],
             included=True,
             replacement=self.folder / "a.wav",
         )
         self.assertEqual(load_project(self.root)["revision"], revision)
-        edit_material(self.root, item["id"], text="こんにちは。", caption="", included=False)
+        edit_material(self.root, item["id"], text="こんにちは。", style_captions=[], included=False)
         self.assertFalse(initialization_current(load_project(self.root)))
-        edit_material(self.root, item["id"], text="こんにちは。", caption="", included=True)
+        edit_material(self.root, item["id"], text="こんにちは。", style_captions=[], included=True)
         self.assertTrue(initialization_current(load_project(self.root)))
 
 
@@ -521,7 +538,8 @@ class ReinitializationTests(unittest.TestCase):
             rows.append(
                 {
                     "text": item["text"],
-                    "caption": item["caption"],
+                    "voice_captions": item["voice_captions"],
+                    "style_captions": item["style_captions"],
                     "speaker_id": item["speaker_id"],
                     "latent_path": f"latents/{item['id']}.pt",
                     "num_frames": 2,
@@ -574,10 +592,42 @@ class ReinitializationTests(unittest.TestCase):
         self.assertFalse(initialization_current(load_project(self.root)))
 
 
-class CheckpointRetentionTests(unittest.TestCase):
-    def test_older_checkpoints_keep_adapters_but_only_the_newest_can_resume(self):
-        from tests.test_training_preview import checkpoint
+def checkpoint(path, step, *, trainer=True):
+    # The files of a LoRA checkpoint as the trainer publishes it.
+    files = {
+        "README.md": b"card",
+        "adapter_config.json": b"{}",
+        "adapter_model.safetensors": b"adapter",
+        "config.json": b"{}",
+        "irodori_lora_metadata.json": b"{}",
+    }
+    if trainer:
+        files["trainer_state.pt"] = b"state"
+    path.mkdir(parents=True)
+    for name, data in files.items():
+        (path / name).write_bytes(data)
+    write_json(
+        path / "complete.json", {"step": step, "files": {k: len(v) for k, v in files.items()}}
+    )
 
+
+class CheckpointRetentionTests(unittest.TestCase):
+    def test_replaced_and_unfinished_checkpoints_are_ignored(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run_root = Path(directory)
+            kept = run_root / "checkpoints/checkpoint_0000002"
+            checkpoint(kept, 2)
+            for name in ("checkpoint_0000004.previous", "checkpoint_0000006.partial"):
+                path = run_root / "checkpoints" / name
+                checkpoint(path, int(name.split("_")[1].split(".")[0]))
+                self.assertFalse(complete_checkpoint(path))
+            self.assertEqual(latest_checkpoint(run_root), (kept, 2))
+            compact_checkpoints(run_root, kept)
+            self.assertTrue(
+                (run_root / "checkpoints/checkpoint_0000004.previous/trainer_state.pt").is_file()
+            )
+
+    def test_older_checkpoints_keep_adapters_but_only_the_newest_can_resume(self):
         with tempfile.TemporaryDirectory() as directory:
             run_root = Path(directory)
             for step in (2, 4, 6):

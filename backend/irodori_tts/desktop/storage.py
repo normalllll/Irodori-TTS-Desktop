@@ -10,7 +10,7 @@ import stat
 import time
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from irodori_tts.desktop.messages import BusinessError, fmt, t
@@ -20,7 +20,7 @@ from .messages import persist, restore
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def identity() -> str:
@@ -228,6 +228,7 @@ def create_project(parent: Path, name: str) -> Path:
             "name": name.strip(),
             "created": now(),
             "revision": 0,
+            "voice_captions": [],
             "materials": [],
             "initialization": None,
         },

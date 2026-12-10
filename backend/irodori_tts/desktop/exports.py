@@ -422,7 +422,7 @@ def _voice_base(folder: Path, bases) -> dict | None:
     voice = read_json(folder / "voice.json") if (folder / "voice.json").is_file() else None
     if isinstance(voice, dict):
         record = normalize_record(voice.get("base"))
-        if record is not None and record.get("architecture"):
+        if record is not None and architecture_of_config(record.get("architecture")):
             return record
     config = read_json(folder / "config.json") if (folder / "config.json").is_file() else None
     model = config.get("model") if isinstance(config, dict) else None
@@ -470,7 +470,11 @@ def _safetensors_blocks(path: Path) -> dict | None:
         if match and isinstance(info, dict) and len(info.get("shape", ())) == 2:
             layers.add(int(match[1]))
             widths.add(info["shape"][1])
-    if not widths:
+    # Separate voice and style projections mark the generation of the catalog's models; an
+    # adapter without them was trained on something else of the same width and depth.
+    if not widths or not any(
+        re.search(r"\.attention\.w[kv]_(?:voice|style)\.lora_A\.", key) for key in header
+    ):
         return None
     return {"model_dim": max(widths), "num_layers": max(layers) + 1}
 

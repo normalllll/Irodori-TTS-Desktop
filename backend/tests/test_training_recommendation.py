@@ -37,25 +37,27 @@ def gpu(free=12, capability=8.9):
 
 class PlanningTests(unittest.TestCase):
     def test_duration_and_available_memory_change_layout_without_changing_quality_budget(self):
-        short = plan_training(project_with_lengths([3] * 50), {}, gpu())
-        long = plan_training(project_with_lengths([12] * 50), {}, gpu())
-        busy = plan_training(project_with_lengths([3] * 50), {}, gpu(free=7))
+        short = plan_training(project_with_lengths([3] * 50), {}, gpu(free=10))
+        long = plan_training(project_with_lengths([60] * 50), {}, gpu(free=10))
+        busy = plan_training(project_with_lengths([3] * 50), {}, gpu(free=8))
         self.assertGreater(short["values"]["batch_size"], long["values"]["batch_size"])
         self.assertGreater(short["values"]["batch_size"], busy["values"]["batch_size"])
         for result in (short, long, busy):
             values = result["values"]
             self.assertEqual(values["batch_size"] * values["gradient_accumulation_steps"], 8)
+            self.assertTrue(values["gradient_checkpointing"])
             self.assertEqual(values["max_steps"], 625)
         self.assertGreater(long["profile"]["total_seconds"], short["profile"]["total_seconds"])
 
     def test_rare_long_recording_is_not_hidden_by_percentiles(self):
         short = project_with_lengths([1] * 100)
-        tail = project_with_lengths([1] * 99 + [12])
-        result = plan_training(tail, {}, gpu())
+        tail = project_with_lengths([1] * 99 + [60])
+        result = plan_training(tail, {}, gpu(free=10))
         self.assertEqual(result["profile"]["p90_seconds"], 1)
-        self.assertEqual(result["profile"]["maximum_seconds"], 12)
+        self.assertEqual(result["profile"]["maximum_seconds"], 60)
         self.assertLess(
-            result["values"]["batch_size"], plan_training(short, {}, gpu())["values"]["batch_size"]
+            result["values"]["batch_size"],
+            plan_training(short, {}, gpu(free=10))["values"]["batch_size"],
         )
 
     def test_unknown_low_memory_fp32_and_expanded_training_use_conservative_layouts(self):
@@ -94,49 +96,62 @@ class PlanningTests(unittest.TestCase):
                 material_profile(project_with_lengths(lengths)["materials"])
 
 
+# A shape larger than any catalog base.
+LARGE = {"model_dim": 2560, "num_layers": 24}
+
+
+class MeasuredLayoutTests(unittest.TestCase):
+    def test_short_clips_on_a_card_shared_with_other_programs_train_in_batches_of_eight(self):
+        # 132 game voice lines up to 13 s on a 16 GB card with 6 GB taken by other programs.
+        project = project_with_lengths([4] * 131 + [13.4])
+        device = {**gpu(), "used_mib": 6 * 1024}
+        values = plan_training(project, {}, device)["values"]
+        self.assertEqual(values["batch_size"], 8)
+        self.assertEqual(values["gradient_accumulation_steps"], 1)
+        self.assertTrue(values["gradient_checkpointing"])
+
+
 class BaseMemoryTests(unittest.TestCase):
+    def large(self):
+        from irodori_tts.desktop.base_models import SMALL_ARCHITECTURE
+
+        return {"id": "imported-bbbbbbbbbbbb", "architecture": {**SMALL_ARCHITECTURE, **LARGE}}
+
     def test_the_runs_base_sets_the_memory_envelope(self):
-        from irodori_tts.desktop.base_models import (
-            LARGE_ARCHITECTURE,
-            SMALL_ARCHITECTURE,
-            catalog_base,
-        )
+        from irodori_tts.desktop.base_models import SMALL_ARCHITECTURE, catalog_base
         from irodori_tts.desktop.training_recommendation import base_memory
 
-        large = {"id": "v4-large", "architecture": LARGE_ARCHITECTURE}
-        self.assertEqual(base_memory(large), catalog_base("v4-large").training_memory)
-        self.assertEqual(base_memory(None), catalog_base("v4.1-small").training_memory)
-        # A legacy record resolves by its repository.
-        legacy = {"repo": "Aratako/Irodori-TTS-v4.1-Small", "revision": "r"}
-        self.assertEqual(base_memory(legacy), (4.0, 1.0))
+        envelope = catalog_base("v5-small").training_memory
+        self.assertEqual(base_memory(None), envelope)
+        # A record of only the repository resolves to its catalog base.
+        record = {"repo": "Aratako/Irodori-TTS-v5-Small", "revision": "r"}
+        self.assertEqual(base_memory(record), envelope)
         # A base outside the catalog scales Small's envelope by width times depth.
         imported = {
             "id": "imported-aaaaaaaaaaaa",
             "architecture": {**SMALL_ARCHITECTURE, "model_dim": 2560, "num_layers": 12},
         }
-        self.assertEqual(base_memory(imported), (8.0, 2.0))
+        self.assertEqual(base_memory(imported), (envelope[0] * 2, envelope[1] * 2))
 
     def test_a_larger_base_gets_a_smaller_physical_batch(self):
-        from irodori_tts.desktop.base_models import LARGE_ARCHITECTURE
-
         project = project_with_lengths([3] * 50)
         small = plan_training(project, {}, gpu(free=16))
-        large = plan_training(
-            project, {}, gpu(free=16), {"id": "v4-large", "architecture": LARGE_ARCHITECTURE}
-        )
+        large = plan_training(project, {}, gpu(free=16), self.large())
         self.assertLess(large["values"]["batch_size"], small["values"]["batch_size"])
         self.assertEqual(large["values"]["max_steps"], small["values"]["max_steps"])
-        self.assertEqual(large["base_memory_gib"], [13.5, 3.0])
-        self.assertFalse(large["memory_short"])
 
     def test_a_base_whose_fixed_memory_exceeds_the_free_memory_is_flagged(self):
-        from irodori_tts.desktop.base_models import LARGE_ARCHITECTURE
-
         project = project_with_lengths([3] * 50)
-        large = {"id": "v4-large", "architecture": LARGE_ARCHITECTURE}
-        self.assertTrue(plan_training(project, {}, gpu(free=12), large)["memory_short"])
+        self.assertTrue(plan_training(project, {}, gpu(free=12), self.large())["memory_short"])
         self.assertFalse(plan_training(project, {}, gpu(free=12))["memory_short"])
-        self.assertFalse(plan_training(project, {}, None, large)["memory_short"])
+        self.assertFalse(plan_training(project, {}, None, self.large())["memory_short"])
+
+    def test_the_reference_is_no_longer_than_the_recordings(self):
+        few = plan_training(project_with_lengths([12] * 2), {}, gpu(free=16))
+        capped = plan_training(
+            project_with_lengths([12] * 2), {"ref_max_seconds": 600.0}, gpu(free=16)
+        )
+        self.assertEqual(few["values"], capped["values"])
 
 
 class RecommendationWorkerTests(unittest.TestCase):

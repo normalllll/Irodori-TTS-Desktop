@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 
 from irodori_tts.task_control import check_cancel
 
+from . import MAX_CLIP_SECONDS
 from .base_models import catalog_base, default_catalog_base, normalize_record
 from .materials import materials_fingerprint, needs_review
 from .messages import BusinessError, t
@@ -21,15 +22,23 @@ class PlanningPolicy:
     # effective batch independent of device speed: faster is not evidence of better audio.
     exposures: int = 100
     effective_batch: int = 8
-    usable_memory_fraction: float = 0.75
+    # The catalog envelopes are measured peaks rounded up, so the margin covers other programs
+    # allocating while training runs rather than errors in the estimate.
+    usable_memory_fraction: float = 0.85
+    # How much a second of reference audio costs next to a second of the clip being learned:
+    # the reference goes through the speaker encoder at a quarter of the clip's resolution.
+    reference_weight: float = 0.25
+    # The part of a recording's memory that does not grow with its length (text and captions).
+    least_activation: float = 1 / 3
 
 
 POLICY = PlanningPolicy()
 
 
 def base_memory(base) -> tuple[float, float]:
-    """(fixed GiB, GiB per recording) of LoRA training on a base: the catalog's deliberately
-    rounded-up envelope, not an exact peak prediction. A base outside the catalog scales the
+    """(fixed GiB, GiB per recording at the longest clip and reference) of LoRA training with
+    gradient checkpointing on a base: the catalog's rounded-up envelope, not an exact peak
+    prediction. A base outside the catalog scales the
     default base's envelope by its size (model width times depth)."""
     record = normalize_record(base) or {}
     entry = catalog_base(record.get("id"))
@@ -74,6 +83,7 @@ def material_profile(rows: list[dict]) -> MaterialProfile:
 
 def plan_training(project: dict, settings: dict, gpu: dict | None, base=None) -> dict:
     """A plan for a run on base (a base record; None is the default base)."""
+    policy = POLICY
     options = {**RECOMMENDED, **settings}
     fixed_gib, activation_gib = base_memory(base)
     rows = [item for item in project["materials"] if item["included"]]
@@ -86,12 +96,15 @@ def plan_training(project: dict, settings: dict, gpu: dict | None, base=None) ->
     budget = free_gib * POLICY.usable_memory_fraction if free_gib is not None else None
     bf16 = bool(gpu and (gpu.get("compute_cap") or 0) >= 8)
     precision_scale = 1 if bf16 else 2
-    # Target and reference sequences contribute activation memory; the quadratic term
-    # conservatively accounts for attention. The maximum protects rare long clips.
-    target_seconds = min(summary.maximum_seconds, options["max_latent_steps"] / 25)
-    baseline_seconds = RECOMMENDED["max_latent_steps"] / 25 + RECOMMENDED["ref_max_seconds"]
-    length_scale = (target_seconds + options["ref_max_seconds"]) / baseline_seconds
-    activation = activation_gib * max(length_scale, length_scale**2)
+    # The clip being learned and the reference contribute activation memory. The reference is
+    # joined from the speaker's recordings, so it is no longer than all of them; the longest
+    # recording protects rare long clips.
+    target_seconds = min(summary.maximum_seconds, MAX_CLIP_SECONDS)
+    reference_seconds = min(summary.total_seconds, options["ref_max_seconds"])
+    length_scale = (target_seconds + policy.reference_weight * reference_seconds) / (
+        MAX_CLIP_SECONDS + policy.reference_weight * RECOMMENDED["ref_max_seconds"]
+    )
+    activation = activation_gib * max(length_scale, policy.least_activation)
     fixed = fixed_gib * precision_scale
     activation *= precision_scale
     standard = (
@@ -101,14 +114,15 @@ def plan_training(project: dict, settings: dict, gpu: dict | None, base=None) ->
         and options["lora_modules_to_save"] == RECOMMENDED["lora_modules_to_save"]
         and options["optimizer"] == RECOMMENDED["optimizer"]
     )
-    batch, checkpointing = 1, True
+    # Gradient checkpointing stays on: a larger physical batch with checkpointing trains
+    # faster than a smaller one without it, because each optimizer step runs fewer passes.
+    batch = 1
     if budget is not None and standard:
-        # Do not squeeze the last batch into memory. If the ordinary envelope does not
-        # fit, use batch one and checkpointing rather than guessing its exact savings.
-        for candidate in (8, 4, 2, 1):
+        for candidate in (8, 4, 2):
             if candidate <= effective and fixed + candidate * activation <= budget:
-                batch, checkpointing = candidate, False
+                batch = candidate
                 break
+    checkpointing = True
     steps = math.ceil(POLICY.exposures * count / effective)
     values = {
         "batch_size": batch,

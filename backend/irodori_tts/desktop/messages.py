@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
+import json
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
 LANGUAGES = ("en", "zh_CN")
+# The translations shared with the web frontend, nested by the dots of their keys.
+LOCALES = Path(__file__).resolve().parents[1] / "locales"
+_FILES = {"en": "en.json", "zh_CN": "zh-CN.json"}
 _language = "zh_CN"
 _renderer = None
 _formatter = None
@@ -15,25 +18,42 @@ _date_formatter = None
 
 
 @lru_cache(maxsize=2)
-def catalog(language):
-    tree = ET.parse(Path(__file__).with_name("locales") / f"{language}.ts")
-    return {
-        m.findtext("source"): (
-            [v.text for v in m.findall("translation/numerusform")]
-            if m.get("numerus") == "yes"
-            else m.findtext("translation")
-        )
-        for m in tree.findall(".//message")
-    }
+def catalog(language) -> dict[str, str]:
+    """{dotted key: template}. A counted message is held as <key>_one and <key>_other."""
+    messages = {}
+
+    def add(prefix, node):
+        for name, value in node.items():
+            if isinstance(value, dict):
+                add(f"{prefix}{name}.", value)
+            else:
+                messages[prefix + name] = value
+
+    add("", json.loads((LOCALES / _FILES[language]).read_text(encoding="utf-8")))
+    return messages
+
+
+def _template(language, key, count):
+    """The template of key in language, in the plural form for count; None when it has none."""
+    messages = catalog(language)
+    if key in messages:
+        return messages[key]
+    other = messages.get(f"{key}_other")
+    if other is None:
+        return None
+    form = "one" if language == "en" and count == 1 else "other"
+    return messages.get(f"{key}_{form}", other)
 
 
 def render(message):
     # Persisted records can outlive a catalog key or its placeholders (an older or newer
     # app wrote them). Rendering never raises: it falls back to the key or raw template.
-    if message.key not in catalog("en"):
+    known = catalog("en")
+    plural = message.key not in known and f"{message.key}_other" in known
+    if message.key not in known and not plural:
         return message.key
     # The plural count may arrive formatted (fmt(n)); Qt's translate takes a plain int.
-    count = message.params.get("n", -1)
+    count = message.params.get("n", message.params.get("count", -1))
     count = count.value if isinstance(count, Formatted) else count
     try:
         count = int(count)
@@ -42,17 +62,17 @@ def render(message):
     if _renderer:
         template = _renderer(message.key, count)
     else:
-        template = catalog(_language).get(message.key, catalog("en").get(message.key))
-    if isinstance(template, list):
-        count = max(count, 0)
-        template = template[0 if _language == "zh_CN" or count == 1 else 1]
-        template = template.replace("%Ln", str(count)).replace("%n", str(count))
+        template = _template(_language, message.key, count)
+        if template is None:
+            template = _template("en", message.key, count)
     if template is None:
         return message.key
     params = {
         key: str(value) if isinstance(value, (Message, Formatted)) else value
         for key, value in message.params.items()
     }
+    if plural:
+        params["count"] = max(count, 0)
     try:
         if message.key == "common.date" and _date_formatter:
             params["value"] = _date_formatter(params["value"])
@@ -159,7 +179,15 @@ def persist(value):
             if isinstance(item, Message):
                 result[key] = str(item)
                 # Names and model inputs become user data at their creation boundary.
-                if key not in {"name", "voice", "text", "caption", "file_name", "path"}:
+                if key not in {
+                    "name",
+                    "voice",
+                    "text",
+                    "voice_caption",
+                    "style_caption",
+                    "file_name",
+                    "path",
+                }:
                     messages[key] = pack(item)
         if messages:
             result["_i18n"] = {"format": "irodori.messages.v1", "fields": messages}

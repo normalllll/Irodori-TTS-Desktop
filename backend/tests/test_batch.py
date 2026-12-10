@@ -36,27 +36,30 @@ class ReadingTests(unittest.TestCase):
         items = batch_input.parse_lines("一\n\n  \n二 \n")
         self.assertEqual(texts(items), ["一", "二"])
         self.assertEqual([item["row"] for item in items], [1, 4])
-        self.assertEqual(items[0]["caption"], None)
+        self.assertEqual(items[0]["voice_caption"], None)
+        self.assertEqual(items[0]["style_caption"], None)
         self.assertEqual(items[0]["file_name"], None)
 
     def test_a_header_names_columns_in_any_order_case_insensitively(self):
         items = batch_input.parse_table(
-            "File_Name,Extra,TEXT,Caption\na,x,こんにちは,明るく\n,y,さようなら,\n", ","
+            "File_Name,Extra,TEXT,Style_Caption,VOICE_CAPTION\na,x,こんにちは,明るく,若い声\n,y,さようなら,,\n",
+            ",",
         )
         self.assertEqual(texts(items), ["こんにちは", "さようなら"])
-        self.assertEqual([item["caption"] for item in items], ["明るく", None])
+        self.assertEqual([item["style_caption"] for item in items], ["明るく", None])
+        self.assertEqual([item["voice_caption"] for item in items], ["若い声", None])
         self.assertEqual([item["file_name"] for item in items], ["a", None])
         self.assertEqual([item["row"] for item in items], [2, 3])
 
     def test_without_a_header_the_first_column_is_the_text(self):
         items = batch_input.parse_table("一,ignored\n二\n,\n", ",")
         self.assertEqual(texts(items), ["一", "二"])
-        self.assertEqual({item["caption"] for item in items}, {None})
+        self.assertEqual({item["style_caption"] for item in items}, {None})
 
     def test_quoted_delimiters_and_tabs(self):
-        items = batch_input.parse_table('text,caption\n"はい、そうです","a, b"\n', ",")
+        items = batch_input.parse_table('text,style_caption\n"はい、そうです","a, b"\n', ",")
         self.assertEqual(items[0]["text"], "はい、そうです")
-        self.assertEqual(items[0]["caption"], "a, b")
+        self.assertEqual(items[0]["style_caption"], "a, b")
         tabs = batch_input.parse_table("text\tfile_name\nはい、\tone\n", "\t")
         self.assertEqual((tabs[0]["text"], tabs[0]["file_name"]), ("はい、", "one"))
 
@@ -70,9 +73,9 @@ class ReadingTests(unittest.TestCase):
         sjis.write_bytes("こんにちは\nありがとう".encode("cp932"))
         self.assertEqual(texts(batch_input.read_batch_file(sjis)), ["こんにちは", "ありがとう"])
         tsv = folder / "table.tsv"
-        tsv.write_bytes("text\tcaption\n你好\t温柔\n".encode("gbk"))
+        tsv.write_bytes("text\tstyle_caption\n你好\t温柔\n".encode("gbk"))
         items = batch_input.read_batch_file(tsv)
-        self.assertEqual((items[0]["text"], items[0]["caption"]), ("你好", "温柔"))
+        self.assertEqual((items[0]["text"], items[0]["style_caption"]), ("你好", "温柔"))
 
     def test_file_names_with_path_separators_are_refused(self):
         for name in ("a\\b", "x\\..\\..\\y", "a/b", "a|b"):
@@ -87,7 +90,7 @@ class ReadingTests(unittest.TestCase):
         items = batch_input.read_batch_file(Path("examples/desktop/batch.csv"))
         self.assertEqual(len(items), 3)
         self.assertTrue(all(item["file_name"] for item in items))
-        self.assertIsNotNone(items[1]["caption"])
+        self.assertIsNotNone(items[1]["style_caption"])
         self.assertEqual(batch_input.validate_items(items), [None] * 3)
 
 
@@ -96,7 +99,7 @@ class ValidationTests(unittest.TestCase):
         return [None if p is None else render(p) for p in batch_input.validate_items(items)]
 
     def entry(self, text="あ", file_name=None):
-        return batch_input.item(1, text, None, file_name)
+        return batch_input.item(1, text, file_name=file_name)
 
     def test_empty_long_and_duplicate_items_are_named(self):
         items = [
@@ -133,7 +136,7 @@ class BatchWorkerTests(unittest.TestCase):
             "items": items,
             "request": {
                 "text": "",
-                "caption": "page caption",
+                "style_caption": "page caption",
                 "num_steps": 4,
                 "num_candidates": 3,
                 "seed": 10,
@@ -141,7 +144,7 @@ class BatchWorkerTests(unittest.TestCase):
             },
             "voice": "voice",
             "voice_id": None,
-            "base": "v4.1-small",
+            "base": "v5-small",
             "output": str(self.root / "20260101-000000-abcd"),
         }
 
@@ -154,7 +157,8 @@ class BatchWorkerTests(unittest.TestCase):
 
     def items(self, *specs):
         return [
-            {"text": text, "caption": caption, "file_name": name} for text, caption, name in specs
+            {"text": text, "style_caption": caption, "file_name": name}
+            for text, caption, name in specs
         ]
 
     def test_each_item_is_a_record_with_its_own_seed_caption_and_batch_field(self):
@@ -164,7 +168,8 @@ class BatchWorkerTests(unittest.TestCase):
         self.assertEqual([r.text for r in runtime.requests], ["一", "二", "三"])
         self.assertEqual([r.seed for r in runtime.requests], [10, 11, 12])
         self.assertEqual(
-            [r.caption for r in runtime.requests], ["page caption", "item caption", "page caption"]
+            [r.style_caption for r in runtime.requests],
+            ["page caption", "item caption", "page caption"],
         )
         self.assertEqual({r.num_candidates for r in runtime.requests}, {1})
         for number, record in enumerate(result["records"], 1):
@@ -229,7 +234,7 @@ class BatchWorkerTests(unittest.TestCase):
         self.assertTrue((self.root / "20260101-000000-abcd-001" / "generation.json").is_file())
 
     def test_the_batch_kind_names_its_base_for_the_resource_check(self):
-        self.assertEqual(worker.task_bases({"kind": "batch", "base": "v4.1-small"}), ["v4.1-small"])
+        self.assertEqual(worker.task_bases({"kind": "batch", "base": "v5-small"}), ["v5-small"])
 
 
 class ExportTests(unittest.TestCase):

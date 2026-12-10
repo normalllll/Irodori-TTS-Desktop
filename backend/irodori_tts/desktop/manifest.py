@@ -12,7 +12,9 @@ import torch
 from irodori_tts.codec import DACVAECodec
 from irodori_tts.desktop.messages import BusinessError, fmt, t
 from irodori_tts.task_control import check_cancel
-from irodori_tts.text_normalization import normalize_text
+
+from . import MAX_CLIP_FRAMES
+from .materials import clean_captions, training_text
 
 
 def prepare_local_manifest(
@@ -41,11 +43,15 @@ def prepare_local_manifest(
                 raise BusinessError(
                     t("prepare_manifest.invalid_encoding_result", p1=fmt(item["audio"], "", -1))
                 )
+            # Training stops at a longer clip, so none reaches the manifest.
+            if latent.shape[0] > MAX_CLIP_FRAMES:
+                raise BusinessError(t("materials.recording_exceeds_60_seconds"))
             filename = latent_dir / f"{item['id']}.pt"
             torch.save(latent, filename)
             row = {
-                "text": normalize_text(item["text"]),
-                "caption": item.get("caption", ""),
+                "text": training_text(item),
+                "voice_captions": clean_captions(item.get("voice_captions")),
+                "style_captions": clean_captions(item.get("style_captions")),
                 "speaker_id": item["speaker_id"],
                 "latent_path": os.path.relpath(filename, output_manifest.parent),
                 "num_frames": int(latent.shape[0]),

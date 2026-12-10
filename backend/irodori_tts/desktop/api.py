@@ -25,7 +25,7 @@ from PySide6.QtCore import QObject, Qt, Signal, Slot
 
 from irodori_tts.desktop.messages import BusinessError, error_message, t
 
-from . import APP_VERSION, batch_input, model_files
+from . import APP_VERSION, MAX_CLIP_SECONDS, batch_input, model_files
 from .generation_request import (
     NUMBER_DEFAULTS,
     build_request,
@@ -51,15 +51,18 @@ LIMITS = {
     "seed": (True, -1, 2147483647),
     "steps": (True, 1, 200),
     "num_candidates": (True, 1, 4),
-    "seconds": (False, 0, 30),
+    "seconds": (False, 0, MAX_CLIP_SECONDS),
     "duration_scale": (False, 0.3, 3),
     "cfg_text": (False, 0, 15),
-    "cfg_caption": (False, 0, 15),
+    "cfg_voice": (False, 0, 15),
+    "cfg_style": (False, 0, 15),
+    "cfg_tag": (False, 0, 15),
     "cfg_speaker": (False, 0, 15),
     "speaker_strength": (False, 1, 1.5),
 }
 FIELDS = {
-    "caption": "caption",
+    "voice_caption": "voice_caption",
+    "style_caption": "style_caption",
     "seed": "seed",
     "steps": "steps",
     "num_steps": "steps",
@@ -67,7 +70,9 @@ FIELDS = {
     "seconds": "seconds",
     "duration_scale": "duration_scale",
     "cfg_text": "cfg_text",
-    "cfg_caption": "cfg_caption",
+    "cfg_voice": "cfg_voice",
+    "cfg_style": "cfg_style",
+    "cfg_tag": "cfg_tag",
     "cfg_speaker": "cfg_speaker",
     "speaker_strength": "speaker_strength",
     "trim_tail": "trim_tail",
@@ -237,7 +242,8 @@ class Service:
         saved = page.saved_parameters(voice_id)
         saved = saved if isinstance(saved, dict) else {}
         settings = {
-            "caption": saved.get("caption", ""),
+            "voice_caption": saved.get("voice_caption", ""),
+            "style_caption": saved.get("style_caption", ""),
             "references": page.located_references(saved.get("references", [])),
             "trim_tail": saved.get("trim_tail", True),
             **{name: saved.get(name, default) for name, default in NUMBER_DEFAULTS.items()},
@@ -246,7 +252,7 @@ class Service:
             if field not in body or body[field] is None:
                 continue
             value = body[field]
-            if name == "caption":
+            if name in {"voice_caption", "style_caption"}:
                 valid = isinstance(value, str)
             elif name == "trim_tail":
                 valid = isinstance(value, bool)
@@ -315,17 +321,14 @@ class Service:
         items = []
         for index, entry in enumerate(raw, 1):
             fields = entry if isinstance(entry, dict) else {"text": entry}
-            texts = [fields.get(key) for key in ("text", "caption", "file_name")]
+            texts = [fields.get(key) for key in batch_input.COLUMNS]
             if not all(value is None or isinstance(value, str) for value in texts):
                 raise ApiError(400, t("api.items_required"))
             items.append(batch_input.item(index, *[value or "" for value in texts]))
         for number_, problem in enumerate(batch_input.validate_items(items), 1):
             if problem:
                 raise ApiError(400, t("api.item_problem", index=number_, problem=problem))
-        values = [
-            {"text": entry["text"], "caption": entry["caption"], "file_name": entry["file_name"]}
-            for entry in items
-        ]
+        values = [{key: entry[key] for key in batch_input.COLUMNS} for entry in items]
         return self.start("batch", body, items=values)
 
     def cancel(self, task_id):
