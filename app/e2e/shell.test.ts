@@ -1,7 +1,15 @@
 import { afterAll, beforeAll, expect, it } from 'bun:test'
 import { chromium, type Browser } from 'playwright-core'
 import { serveApp } from './harness'
-import { expectInView, expectNothingCut, openApp, output, settle, SIZES } from './shellPage'
+import {
+  expectClearOfTitleStrip,
+  expectInView,
+  expectNothingCut,
+  openApp,
+  output,
+  settle,
+  SIZES,
+} from './shellPage'
 
 let server: ReturnType<typeof serveApp>
 let browser: Browser
@@ -50,6 +58,27 @@ for (const [name, viewport] of [
     }
   }, 60_000)
 }
+
+it('starts every page below the title strip', async () => {
+  const paths = [
+    '/start',
+    '/generate',
+    '/models?model=project:p-yui&step=recordings',
+    '/models?model=project:p-mio&step=preprocess',
+    '/models?model=project:p-haru&step=training',
+    '/settings',
+  ]
+  for (const viewport of Object.values(SIZES)) {
+    for (const path of paths) {
+      const { page, errors } = await openApp(browser, new URL(path, server.url), viewport)
+      await page.locator('main h1, main h2').first().waitFor()
+      await page.waitForTimeout(300)
+      await expectClearOfTitleStrip(page)
+      expect(errors).toEqual([])
+      await page.close()
+    }
+  }
+}, 120_000)
 
 it('opens the page of a training from the status bar', async () => {
   const { page, errors } = await openApp(browser, new URL('/settings', server.url), SIZES.laptop)

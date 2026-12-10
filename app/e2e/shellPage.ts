@@ -63,6 +63,28 @@ export async function expectNothingCut(page: Page, within = 'body') {
   expect(problems).toEqual([])
 }
 
+/** Nothing of a page may lie in the strip at the top of the content column, where the window is
+ * moved and its buttons sit. */
+export async function expectClearOfTitleStrip(page: Page) {
+  const found = await page.evaluate(() => {
+    const strip = document.querySelector('[data-tauri-drag-region="true"]')!
+    const { left, bottom, height } = strip.getBoundingClientRect()
+    const inside = [...document.body.querySelectorAll('*')].filter((element) => {
+      if (element.contains(strip) || strip.contains(element)) return false
+      if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        return false
+      const box = element.getBoundingClientRect()
+      // One pixel boxes are the hidden inputs of switches and radios.
+      return box.width > 1 && box.height > 1 && box.right > left && box.top < bottom
+    })
+    return {
+      height,
+      inside: inside.map((element) => `${element.tagName} ${element.textContent?.slice(0, 40)}`),
+    }
+  })
+  expect(found).toEqual({ height: 32, inside: [] })
+}
+
 /** Whether the whole element is inside the window. */
 export async function expectInView(page: Page, selector: ReturnType<Page['getByRole']>) {
   const box = await selector.boundingBox()
