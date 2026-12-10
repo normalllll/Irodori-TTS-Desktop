@@ -36,11 +36,13 @@
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-log": "^2.10.2",
     "@tauri-apps/plugin-opener": "^2.7.3",
+    "echarts": "^6.1.0",
     "i18next": "^27.2.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0",
     "react-i18next": "^18.0.3",
+    "wavesurfer.js": "^7.12.12",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },

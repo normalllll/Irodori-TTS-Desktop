@@ -4,6 +4,7 @@ import { isTauri, writeErrorLog } from '@/platform/tauri'
 import { useBackendStore } from '@/stores/backend'
 import { useTaskStore } from '@/stores/tasks'
 import { connectEvents } from './events'
+import { emitTaskEvent } from './taskEvents'
 import type { BackendEndpoint, BackendInfo } from './types'
 
 /** Endpoint used when the frontend runs in a plain browser. */
@@ -27,7 +28,10 @@ function followTaskEvents(): () => void {
     useTaskStore.getState().reset()
     if (endpoint) {
       disconnect = connectEvents(endpoint, {
-        onEvent: (event) => useTaskStore.getState().apply(event),
+        onEvent: (event) => {
+          useTaskStore.getState().apply(event)
+          emitTaskEvent(event)
+        },
         onReconnect: () => useTaskStore.getState().reset(),
       })
     }

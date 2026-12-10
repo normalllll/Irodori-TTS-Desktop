@@ -19,6 +19,10 @@ import enMaterials from '@locales/en/materials.json'
 import enModels from '@locales/en/models.json'
 import enModelsPage from '@locales/en/models_page.json'
 import enNavigation from '@locales/en/navigation.json'
+import enPageGenerate from '@locales/en/page_generate.json'
+import enPageModels from '@locales/en/page_models.json'
+import enPageSettings from '@locales/en/page_settings.json'
+import enPageStart from '@locales/en/page_start.json'
 import enPrepareManifest from '@locales/en/prepare_manifest.json'
 import enResources from '@locales/en/resources.json'
 import enSettings from '@locales/en/settings.json'
@@ -30,6 +34,7 @@ import enTasks from '@locales/en/tasks.json'
 import enTour from '@locales/en/tour.json'
 import enTraining from '@locales/en/training.json'
 import enTrainingPage from '@locales/en/training_page.json'
+import enUi from '@locales/en/ui.json'
 import enWidgets from '@locales/en/widgets.json'
 import enWorker from '@locales/en/worker.json'
 import zhCNApi from '@locales/zh-CN/api.json'
@@ -49,6 +54,10 @@ import zhCNMaterials from '@locales/zh-CN/materials.json'
 import zhCNModels from '@locales/zh-CN/models.json'
 import zhCNModelsPage from '@locales/zh-CN/models_page.json'
 import zhCNNavigation from '@locales/zh-CN/navigation.json'
+import zhCNPageGenerate from '@locales/zh-CN/page_generate.json'
+import zhCNPageModels from '@locales/zh-CN/page_models.json'
+import zhCNPageSettings from '@locales/zh-CN/page_settings.json'
+import zhCNPageStart from '@locales/zh-CN/page_start.json'
 import zhCNPrepareManifest from '@locales/zh-CN/prepare_manifest.json'
 import zhCNResources from '@locales/zh-CN/resources.json'
 import zhCNSettings from '@locales/zh-CN/settings.json'
@@ -60,6 +69,7 @@ import zhCNTasks from '@locales/zh-CN/tasks.json'
 import zhCNTour from '@locales/zh-CN/tour.json'
 import zhCNTraining from '@locales/zh-CN/training.json'
 import zhCNTrainingPage from '@locales/zh-CN/training_page.json'
+import zhCNUi from '@locales/zh-CN/ui.json'
 import zhCNWidgets from '@locales/zh-CN/widgets.json'
 import zhCNWorker from '@locales/zh-CN/worker.json'
 
@@ -82,6 +92,10 @@ export const catalogues = {
     models: enModels,
     models_page: enModelsPage,
     navigation: enNavigation,
+    page_generate: enPageGenerate,
+    page_models: enPageModels,
+    page_settings: enPageSettings,
+    page_start: enPageStart,
     prepare_manifest: enPrepareManifest,
     resources: enResources,
     settings: enSettings,
@@ -93,6 +107,7 @@ export const catalogues = {
     tour: enTour,
     training: enTraining,
     training_page: enTrainingPage,
+    ui: enUi,
     widgets: enWidgets,
     worker: enWorker,
   },
@@ -114,6 +129,10 @@ export const catalogues = {
     models: zhCNModels,
     models_page: zhCNModelsPage,
     navigation: zhCNNavigation,
+    page_generate: zhCNPageGenerate,
+    page_models: zhCNPageModels,
+    page_settings: zhCNPageSettings,
+    page_start: zhCNPageStart,
     prepare_manifest: zhCNPrepareManifest,
     resources: zhCNResources,
     settings: zhCNSettings,
@@ -125,6 +144,7 @@ export const catalogues = {
     tour: zhCNTour,
     training: zhCNTraining,
     training_page: zhCNTrainingPage,
+    ui: zhCNUi,
     widgets: zhCNWidgets,
     worker: zhCNWorker,
   },

@@ -1,4 +1,5 @@
 import { Outlet } from '@tanstack/react-router'
+import { ConfirmHost } from '@/components/ui/confirm'
 import { ToastStack } from '@/components/ui/toast-stack'
 import { BackendBanner } from './BackendBanner'
 import { NavRail } from './NavRail'
@@ -18,6 +19,7 @@ export function AppShell() {
         <TaskBar />
       </div>
       <ToastStack />
+      <ConfirmHost />
     </div>
   )
 }

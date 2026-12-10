@@ -27,7 +27,7 @@ function TaskRow({ task }: { task: RunningTask }) {
       <span className="max-w-48 shrink-0 truncate text-[13px] font-bold" title={name}>
         {name}
       </span>
-      {task.status !== 'running' && (
+      {(task.status === 'saving' || task.status === 'stopping') && (
         <span className="shrink-0 text-xs whitespace-nowrap text-muted">
           {t(task.status === 'saving' ? 'app_shell.task_saving' : 'app_shell.task_stopping')}
         </span>
