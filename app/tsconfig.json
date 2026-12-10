@@ -18,7 +18,8 @@
     "types": ["vite/client", "bun"],
     "paths": {
       "@/*": ["./src/*"],
-      "@locales/*": ["../backend/irodori_tts/locales/*"]
+      "@locales/*": ["../backend/irodori_tts/locales/*"],
+      "@tags/*": ["../backend/irodori_tts/desktop/tags/*"]
     }
   },
   "include": ["src", "e2e", "vite.config.ts"]

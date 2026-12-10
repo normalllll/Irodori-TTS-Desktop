@@ -6,3 +6,6 @@ src-tauri/gen/
 
 # The application ships a pinned dependency set.
 !src-tauri/Cargo.lock
+
+# Screenshots written by the end-to-end tests
+e2e/output/
