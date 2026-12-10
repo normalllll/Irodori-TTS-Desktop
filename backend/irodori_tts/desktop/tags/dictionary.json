@@ -38,12 +38,2373 @@
  ],
  "groups": [
   {
+   "id": "happy",
+   "zh": "开心",
+   "en": "Happy"
+  },
+  {
    "id": "warm",
    "zh": "温柔",
    "en": "Warm"
+  },
+  {
+   "id": "playful",
+   "zh": "俏皮",
+   "en": "Playful"
+  },
+  {
+   "id": "calm",
+   "zh": "平静",
+   "en": "Calm"
+  },
+  {
+   "id": "narration",
+   "zh": "叙述",
+   "en": "Narration"
+  },
+  {
+   "id": "serious",
+   "zh": "认真",
+   "en": "Serious"
+  },
+  {
+   "id": "sad",
+   "zh": "低落",
+   "en": "Sad"
+  },
+  {
+   "id": "angry",
+   "zh": "生气",
+   "en": "Angry"
+  },
+  {
+   "id": "fear",
+   "zh": "紧张",
+   "en": "Tense"
+  },
+  {
+   "id": "surprise",
+   "zh": "惊讶",
+   "en": "Surprised"
+  },
+  {
+   "id": "curious",
+   "zh": "疑惑",
+   "en": "Puzzled"
+  },
+  {
+   "id": "shy",
+   "zh": "害羞",
+   "en": "Shy"
+  },
+  {
+   "id": "intimate",
+   "zh": "亲密",
+   "en": "Intimate"
+  },
+  {
+   "id": "cold",
+   "zh": "冷淡",
+   "en": "Cold"
+  },
+  {
+   "id": "voice",
+   "zh": "音色",
+   "en": "Voice"
+  },
+  {
+   "id": "pace",
+   "zh": "节奏",
+   "en": "Pace"
+  },
+  {
+   "id": "breath",
+   "zh": "呼吸",
+   "en": "Breath"
+  },
+  {
+   "id": "laugh",
+   "zh": "笑声",
+   "en": "Laughter"
+  },
+  {
+   "id": "cry",
+   "zh": "哭泣",
+   "en": "Crying"
+  },
+  {
+   "id": "vocal",
+   "zh": "发声",
+   "en": "Vocal sounds"
+  },
+  {
+   "id": "mouth",
+   "zh": "口腔音",
+   "en": "Mouth sounds"
+  },
+  {
+   "id": "pause",
+   "zh": "停顿",
+   "en": "Pause"
   }
  ],
  "phrases": [
+  {
+   "en": "accusatory",
+   "zh": "指责",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "admiring",
+   "zh": "钦佩",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "affectionate",
+   "zh": "亲昵",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "affectionate tone",
+   "zh": "亲昵的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "aggressive",
+   "zh": "咄咄逼人",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "agitated",
+   "zh": "焦躁",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "agreeable",
+   "zh": "随和",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "airy",
+   "zh": "轻盈",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "airy exhale",
+   "zh": "轻轻呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "airy giggle",
+   "zh": "轻盈的咯咯笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "airy sigh",
+   "zh": "轻叹",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "alarmed",
+   "zh": "惊慌",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "alluring",
+   "zh": "撩人",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "aloof",
+   "zh": "疏离",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "amazed",
+   "zh": "惊叹",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "amused",
+   "zh": "被逗乐",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "amused giggle",
+   "zh": "被逗笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "analytical",
+   "zh": "分析的口吻",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "angry",
+   "zh": "生气",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": true
+  },
+  {
+   "en": "anguished",
+   "zh": "痛苦",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "animated",
+   "zh": "活泼",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "annoyed",
+   "zh": "恼火",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": true
+  },
+  {
+   "en": "anxious",
+   "zh": "焦虑",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "apologetic",
+   "zh": "歉意",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": true
+  },
+  {
+   "en": "appreciative",
+   "zh": "感激",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "apprehensive",
+   "zh": "忐忑",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "approving",
+   "zh": "赞许",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "assertive",
+   "zh": "果断",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "assured",
+   "zh": "笃定",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "astonished",
+   "zh": "震惊",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "attentive",
+   "zh": "专注倾听",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "audible breath",
+   "zh": "清晰的呼吸声",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "audible breath intake",
+   "zh": "清晰的吸气声",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "audible breathy inhalation",
+   "zh": "带气声的吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "audible breathy inhale",
+   "zh": "带气声的吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "audible gasp",
+   "zh": "明显的抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "audible inhalation",
+   "zh": "清晰的吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "audible inhale",
+   "zh": "清晰的吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "audible intake of breath",
+   "zh": "清晰的吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "authoritative",
+   "zh": "权威",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "authoritative narration",
+   "zh": "权威的叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "awed",
+   "zh": "敬畏",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "awestruck",
+   "zh": "惊叹不已",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "baffled",
+   "zh": "困惑不解",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "bashful",
+   "zh": "腼腆",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": true
+  },
+  {
+   "en": "bemused",
+   "zh": "茫然",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "bewildered",
+   "zh": "不知所措",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "bitter",
+   "zh": "苦涩",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "boastful",
+   "zh": "自夸",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "boisterous",
+   "zh": "吵闹",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "booming",
+   "zh": "洪亮",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "bouncy",
+   "zh": "轻快",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "breath",
+   "zh": "呼吸",
+   "category": "sound",
+   "tier": 2,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathily",
+   "zh": "带着气声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "breathless",
+   "zh": "上气不接下气",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "breathless and flustered",
+   "zh": "气喘慌乱",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "breathless and strained",
+   "zh": "气喘吃力",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "breathless and trembling",
+   "zh": "气喘发抖",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "breathy",
+   "zh": "气声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "breathy and strained",
+   "zh": "气声吃力",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "breathy and trembling",
+   "zh": "气声发抖",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "breathy chuckle",
+   "zh": "带气声的轻笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": true
+  },
+  {
+   "en": "breathy cry",
+   "zh": "带气声的哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "breathy exhalation",
+   "zh": "带气声的呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy exhalation and gasp",
+   "zh": "呼气后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy exhalation and inhalation",
+   "zh": "一呼一吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy exhale",
+   "zh": "带气声的呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy exhale and gasp",
+   "zh": "呼气后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy exhale and inhale",
+   "zh": "一呼一吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy gasp",
+   "zh": "带气声的抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy gasp and sigh",
+   "zh": "抽气后叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy gasps",
+   "zh": "连续抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy giggle",
+   "zh": "带气声的咯咯笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "breathy giggle and inhale",
+   "zh": "咯咯笑后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "breathy groan",
+   "zh": "带气声的呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "breathy half-whisper",
+   "zh": "半耳语的气声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "breathy inhalation",
+   "zh": "带气声的吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy inhale",
+   "zh": "带气声的吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy laugh",
+   "zh": "带气声的笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "breathy moan",
+   "zh": "带气声的呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "breathy moan and gasp",
+   "zh": "呻吟后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "breathy moans and gasps",
+   "zh": "呻吟夹着抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "breathy murmur",
+   "zh": "带气声的低语",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "breathy narrative tone",
+   "zh": "气声叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "breathy panting",
+   "zh": "带气声的喘息",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy realization",
+   "zh": "气声地恍然",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "breathy release",
+   "zh": "松一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy sigh",
+   "zh": "带气声的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "breathy sigh and gasp",
+   "zh": "叹气后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy sigh and inhalation",
+   "zh": "叹气后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy sigh and inhale",
+   "zh": "叹气后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy sigh and panting",
+   "zh": "叹气后喘息",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy sigh and quick inhale",
+   "zh": "叹气后快速吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy sigh and sharp inhale",
+   "zh": "叹气后猛吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy sighing delivery",
+   "zh": "边叹气边说",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "breathy sighing tone",
+   "zh": "叹气般的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "breathy tone",
+   "zh": "气声语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "breathy vocalization",
+   "zh": "带气声的发声",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "breathy vocalizations",
+   "zh": "带气声的发声",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "breathy vocalized sigh",
+   "zh": "出声的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy whimper",
+   "zh": "带气声的呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "breathy whimper and gasp",
+   "zh": "呜咽后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "breathy whimpering",
+   "zh": "气声呜咽",
+   "category": "tone",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "brief breathy chuckle",
+   "zh": "短促的气声轻笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "brief dramatic pause",
+   "zh": "短暂的戏剧性停顿",
+   "category": "pause",
+   "tier": 1,
+   "group": "pause",
+   "common": false
+  },
+  {
+   "en": "brief hesitation",
+   "zh": "短暂迟疑",
+   "category": "pause",
+   "tier": 1,
+   "group": "pause",
+   "common": true
+  },
+  {
+   "en": "brief pause",
+   "zh": "短暂停顿",
+   "category": "pause",
+   "tier": 1,
+   "group": "pause",
+   "common": true
+  },
+  {
+   "en": "brief vocalized hesitation",
+   "zh": "出声的短暂迟疑",
+   "category": "pause",
+   "tier": 1,
+   "group": "pause",
+   "common": false
+  },
+  {
+   "en": "bright",
+   "zh": "明亮",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "brighter",
+   "zh": "更明亮",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "brisk",
+   "zh": "干脆利落",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "calculating",
+   "zh": "算计",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "calling out",
+   "zh": "呼喊",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "calm",
+   "zh": "平静",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": true
+  },
+  {
+   "en": "calm narration",
+   "zh": "平静地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": true
+  },
+  {
+   "en": "calm narrative tone",
+   "zh": "平静的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "calmer",
+   "zh": "更平静",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "caring",
+   "zh": "关切",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "casual",
+   "zh": "随意",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": true
+  },
+  {
+   "en": "cautious",
+   "zh": "谨慎",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "cheerful",
+   "zh": "开朗",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "cheerful and animated",
+   "zh": "开朗活泼",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "cheerful and eager",
+   "zh": "开朗急切",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "cheerful and encouraging",
+   "zh": "开朗鼓励",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "cheerful and energetic",
+   "zh": "开朗有活力",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "cheerful and enthusiastic",
+   "zh": "开朗热情",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "cheerful and friendly",
+   "zh": "开朗友好",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "cheerful and playful",
+   "zh": "开朗俏皮",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "cheerful and reassuring",
+   "zh": "开朗安抚",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "chiding",
+   "zh": "轻声责备",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "choked",
+   "zh": "哽住",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "choked gasp",
+   "zh": "哽住的抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "choked grunt",
+   "zh": "闷哼",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "choked sob",
+   "zh": "哽咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": true
+  },
+  {
+   "en": "chuckle",
+   "zh": "轻笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": true
+  },
+  {
+   "en": "clears throat",
+   "zh": "清嗓子",
+   "category": "sound",
+   "tier": 3,
+   "group": "vocal",
+   "common": true
+  },
+  {
+   "en": "clipped",
+   "zh": "简短生硬",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "closed-mouth",
+   "zh": "闭着嘴",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "coaxing",
+   "zh": "哄劝",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "coaxing tone",
+   "zh": "哄劝的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "cold",
+   "zh": "冷淡",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": true
+  },
+  {
+   "en": "commanding",
+   "zh": "命令",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": true
+  },
+  {
+   "en": "commanding tone",
+   "zh": "命令的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "complaining",
+   "zh": "抱怨",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "composed",
+   "zh": "沉着",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": true
+  },
+  {
+   "en": "composed narration",
+   "zh": "沉着地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "composed narrative tone",
+   "zh": "沉着的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "concerned",
+   "zh": "担心",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "condescending",
+   "zh": "居高临下",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "confident",
+   "zh": "自信",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": true
+  },
+  {
+   "en": "conflicted",
+   "zh": "矛盾",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "confrontational",
+   "zh": "对峙",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "confused",
+   "zh": "困惑",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": true
+  },
+  {
+   "en": "conspiratorial",
+   "zh": "密谋般",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "contemplative",
+   "zh": "沉思",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "contemplative narration",
+   "zh": "沉思地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "contemplative narrative tone",
+   "zh": "沉思的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "contemptuous",
+   "zh": "轻蔑",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "content",
+   "zh": "满足",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "contented",
+   "zh": "心满意足",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "conversational",
+   "zh": "聊天般",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": true
+  },
+  {
+   "en": "cooing",
+   "zh": "柔声细语",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "cooing tone",
+   "zh": "柔声细语的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "cough",
+   "zh": "咳嗽",
+   "category": "sound",
+   "tier": 3,
+   "group": "vocal",
+   "common": true
+  },
+  {
+   "en": "coy",
+   "zh": "娇羞",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": true
+  },
+  {
+   "en": "coy and intimate",
+   "zh": "娇羞亲密",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "coy and teasing",
+   "zh": "娇羞逗趣",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "coyly",
+   "zh": "娇羞地",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "creaky",
+   "zh": "嘎裂声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "crying",
+   "zh": "哭着说",
+   "category": "tone",
+   "tier": 1,
+   "group": "cry",
+   "common": true
+  },
+  {
+   "en": "crying out",
+   "zh": "哭喊",
+   "category": "tone",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "curious",
+   "zh": "好奇",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": true
+  },
+  {
+   "en": "cutesy",
+   "zh": "卖萌",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": true
+  },
+  {
+   "en": "cutesy tone",
+   "zh": "卖萌的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "cynical",
+   "zh": "愤世嫉俗",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "dazed",
+   "zh": "恍惚",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "deadpan",
+   "zh": "冷面平淡",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": true
+  },
+  {
+   "en": "decisive",
+   "zh": "果决",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "deep",
+   "zh": "低沉",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "deeply moved",
+   "zh": "深受感动",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "defensive",
+   "zh": "辩解",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "deferential",
+   "zh": "恭敬",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "defiant",
+   "zh": "不服",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "deflated",
+   "zh": "泄气",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "dejected",
+   "zh": "沮丧",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "deliberate",
+   "zh": "从容慎重",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "deliberate narration",
+   "zh": "从容地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "deliberate pause",
+   "zh": "刻意停顿",
+   "category": "pause",
+   "tier": 1,
+   "group": "pause",
+   "common": false
+  },
+  {
+   "en": "delighted",
+   "zh": "高兴",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "demanding",
+   "zh": "强求",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "desperate",
+   "zh": "绝望",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "detached",
+   "zh": "超然",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "determined",
+   "zh": "坚定",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": true
+  },
+  {
+   "en": "direct",
+   "zh": "直截了当",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "disappointed",
+   "zh": "失望",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "disbelieving",
+   "zh": "难以置信",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "disdainful",
+   "zh": "鄙夷",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "disgusted",
+   "zh": "厌恶",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "dismissive",
+   "zh": "不屑",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "distressed",
+   "zh": "苦恼",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "doting",
+   "zh": "宠溺",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "dramatic",
+   "zh": "戏剧化",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "dramatic narration",
+   "zh": "戏剧化地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "dramatic pause",
+   "zh": "戏剧性停顿",
+   "category": "pause",
+   "tier": 1,
+   "group": "pause",
+   "common": true
+  },
+  {
+   "en": "drawn out",
+   "zh": "拖长",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "drawn-out",
+   "zh": "拖长",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": true
+  },
+  {
+   "en": "drawn-out breathy moan",
+   "zh": "拖长的气声呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "drawn-out breathy sigh",
+   "zh": "拖长的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "drawn-out contemplative hum",
+   "zh": "拖长的沉吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "drawn-out sighing tone",
+   "zh": "拖长的叹气语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "drawn-out wavering moan",
+   "zh": "拖长颤抖的呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "drawn-out with vocal fry",
+   "zh": "拖长带气泡音",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "dreamy",
+   "zh": "梦幻",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "drowsy",
+   "zh": "昏昏欲睡",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "dry",
+   "zh": "干巴巴",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "eager",
+   "zh": "急切",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "earnest",
+   "zh": "恳切",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": true
+  },
+  {
+   "en": "earnest and breathy",
+   "zh": "恳切带气声",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "earnest and cheerful",
+   "zh": "恳切开朗",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "earnest and determined",
+   "zh": "恳切坚定",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "earnest narrative tone",
+   "zh": "恳切的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "earnestly",
+   "zh": "恳切地",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "ecstatic",
+   "zh": "狂喜",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "effortful",
+   "zh": "费力",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "elongated",
+   "zh": "拉长",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "embarrassed",
+   "zh": "难为情",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": true
+  },
+  {
+   "en": "empathetic",
+   "zh": "共情",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "emphatic",
+   "zh": "加重语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "encouraging",
+   "zh": "鼓励",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "energetic",
+   "zh": "有活力",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "engaged",
+   "zh": "投入",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "enthusiastic",
+   "zh": "热情",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "entranced",
+   "zh": "入迷",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "exasperated",
+   "zh": "无奈恼火",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": true
+  },
+  {
+   "en": "excited",
+   "zh": "兴奋",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "excited gasp",
+   "zh": "兴奋地抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "exhalation",
+   "zh": "呼气",
+   "category": "sound",
+   "tier": 3,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "exhale",
+   "zh": "呼气",
+   "category": "sound",
+   "tier": 2,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "exhausted",
+   "zh": "筋疲力尽",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "expectant",
+   "zh": "期待",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "explanatory",
+   "zh": "解说",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "expressive",
+   "zh": "富有表现力",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "faint",
+   "zh": "微弱",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "faint airy exhalation",
+   "zh": "微弱的轻呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint airy exhale",
+   "zh": "微弱的轻呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint breath",
+   "zh": "微弱的呼吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint breath release",
+   "zh": "微微松一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint breathy exhalation",
+   "zh": "微弱的气声呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint breathy exhale",
+   "zh": "微弱的气声呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint breathy sigh",
+   "zh": "微弱的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint exhalation",
+   "zh": "微微呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint exhale",
+   "zh": "微微呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint shaky exhalation",
+   "zh": "微微颤抖地呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint shaky exhale",
+   "zh": "微微颤抖地呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint sigh",
+   "zh": "轻轻叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint trailing exhalation",
+   "zh": "渐弱的呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "faint trailing sigh",
+   "zh": "渐弱的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "fearful",
+   "zh": "害怕",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "fierce",
+   "zh": "凶狠",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "firm",
+   "zh": "坚决",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": true
+  },
+  {
+   "en": "firmer",
+   "zh": "更坚决",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "firmly",
+   "zh": "坚决地",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "flustered",
+   "zh": "慌乱",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": true
+  },
+  {
+   "en": "flustered and defensive",
+   "zh": "慌乱地辩解",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "flustered and pleading",
+   "zh": "慌乱地恳求",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "flustered and trembling",
+   "zh": "慌乱发抖",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "focused",
+   "zh": "专注",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "fond",
+   "zh": "喜爱",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "fondly exasperated",
+   "zh": "又爱又无奈",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "formal",
+   "zh": "正式",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": true
+  },
+  {
+   "en": "frantic",
+   "zh": "手忙脚乱",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "friendly",
+   "zh": "友好",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "friendly tone",
+   "zh": "友好的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "frustrated",
+   "zh": "挫败",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": true
+  },
+  {
+   "en": "furious",
+   "zh": "暴怒",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "gasp",
+   "zh": "抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "gasping",
+   "zh": "喘着说",
+   "category": "tone",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "gasping breath",
+   "zh": "大口喘气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "gasping inhalation",
+   "zh": "倒吸一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "gasping inhale",
+   "zh": "倒吸一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "gasping sob",
+   "zh": "抽噎",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "gasping whimper",
+   "zh": "抽气呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
   {
    "en": "gentle",
    "zh": "温和",
@@ -53,19 +2414,3075 @@
    "common": true
   },
   {
-   "en": "calm",
-   "zh": "平静",
+   "en": "gentle and teasing",
+   "zh": "温和逗趣",
    "category": "tone",
    "tier": 1,
-   "group": null,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "gentle breath",
+   "zh": "轻柔的呼吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "gentle inhalation",
+   "zh": "轻轻吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "gentle inhale",
+   "zh": "轻轻吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "gentle narrative tone",
+   "zh": "温和的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "gentle sigh",
+   "zh": "轻柔的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "gently",
+   "zh": "温和地",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "gently amused",
+   "zh": "温和地被逗乐",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "gently chiding",
+   "zh": "温和地责备",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "gently concerned",
+   "zh": "温和地关心",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "gently curious",
+   "zh": "温和地好奇",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "gently exasperated",
+   "zh": "温和地无奈",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "gently inquisitive",
+   "zh": "温和地追问",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "gently persuasive",
+   "zh": "温和地劝说",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "gently pleading",
+   "zh": "温和地恳求",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "gently questioning",
+   "zh": "温和地询问",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "gently reassuring",
+   "zh": "温和地安抚",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "gently resigned",
+   "zh": "温和地认命",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "gently teasing",
+   "zh": "温和地逗趣",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "giggle",
+   "zh": "咯咯笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
    "common": true
   },
   {
-   "en": "breathy",
-   "zh": "气声",
+   "en": "giggling",
+   "zh": "咯咯笑着说",
    "category": "tone",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "giggling breathily",
+   "zh": "带气声地咯咯笑",
+   "category": "tone",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "grateful",
+   "zh": "感激",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "grave",
+   "zh": "沉重",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "grave narration",
+   "zh": "沉重地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "grave tone",
+   "zh": "沉重的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "gravelly",
+   "zh": "沙砾嗓",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "gravelly tone",
+   "zh": "沙哑粗粝的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "grim",
+   "zh": "阴沉",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "groan",
+   "zh": "呻吟",
+   "category": "sound",
+   "tier": 3,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "groggy",
+   "zh": "迷迷糊糊",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "growling",
+   "zh": "低吼",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "gruff",
+   "zh": "粗声粗气",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "guarded",
+   "zh": "戒备",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "guttural",
+   "zh": "喉音",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "half-whispered",
+   "zh": "半耳语",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "halting",
+   "zh": "断断续续",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "haughty",
+   "zh": "傲慢",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "heavily breathy",
+   "zh": "浓重的气声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "heavily breathy and strained",
+   "zh": "浓重气声且吃力",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "heavily breathy and trembling",
+   "zh": "浓重气声且发抖",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "heavily strained",
+   "zh": "非常吃力",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "heavy",
+   "zh": "沉重",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "heavy panting",
+   "zh": "粗重的喘息",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "hesitant",
+   "zh": "犹豫",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": true
+  },
+  {
+   "en": "hesitation",
+   "zh": "迟疑",
+   "category": "pause",
+   "tier": 3,
+   "group": "pause",
+   "common": true
+  },
+  {
+   "en": "high-pitched",
+   "zh": "高音",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "high-pitched breathy cry",
+   "zh": "高声气声哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "high-pitched breathy gasp",
+   "zh": "高声气声抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "high-pitched breathy moan",
+   "zh": "高声气声呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "high-pitched breathy moan and gasp",
+   "zh": "高声呻吟后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "high-pitched breathy sigh",
+   "zh": "高声叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "high-pitched cries",
+   "zh": "连声高喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "high-pitched cry",
+   "zh": "高声哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "high-pitched crying tone",
+   "zh": "尖声哭腔",
+   "category": "tone",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "high-pitched exclamation",
+   "zh": "尖声惊叫",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "high-pitched gasp",
+   "zh": "尖声抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "high-pitched gasping cries",
+   "zh": "尖声抽泣哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "high-pitched moan",
+   "zh": "高声呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "high-pitched shriek",
+   "zh": "尖叫",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "high-pitched squeak",
+   "zh": "尖细的吱声",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "high-pitched squeal",
+   "zh": "尖声欢叫",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "high-pitched strained cry",
+   "zh": "高声吃力的哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "high-pitched wavering cry",
+   "zh": "高声颤抖的哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "high-pitched wavering moan",
+   "zh": "高声颤抖的呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "high-pitched whimper",
+   "zh": "尖声呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "high-pitched whimpering moan",
+   "zh": "尖声呜咽呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "high-pitched yelp",
+   "zh": "尖声惊呼",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "higher-pitched",
+   "zh": "音调更高",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "higher-pitched character voice",
+   "zh": "更高的角色音",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "hopeful",
+   "zh": "满怀希望",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "hum",
+   "zh": "哼",
+   "category": "sound",
+   "tier": 3,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "humming",
+   "zh": "哼着说",
+   "category": "tone",
+   "tier": 3,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "hurried",
+   "zh": "匆忙",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": true
+  },
+  {
+   "en": "hurt",
+   "zh": "受伤",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "hushed",
+   "zh": "压低声音",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "hushed and breathy",
+   "zh": "压低带气声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "hushed narration",
+   "zh": "压低声音叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "hushed narrative tone",
+   "zh": "压低的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "hushed tone",
+   "zh": "压低的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "husky",
+   "zh": "沙哑",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "impatient",
+   "zh": "不耐烦",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": true
+  },
+  {
+   "en": "impressed",
+   "zh": "佩服",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "incredulous",
+   "zh": "不敢相信",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": true
+  },
+  {
+   "en": "indignant",
+   "zh": "愤愤不平",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "indulgent",
+   "zh": "纵容",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "inhalation",
+   "zh": "吸气",
+   "category": "sound",
    "tier": 2,
-   "group": null,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "inhale",
+   "zh": "吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "inquisitive",
+   "zh": "追问",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "insistent",
+   "zh": "坚持",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "intense",
+   "zh": "激烈",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "intimate",
+   "zh": "亲密",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": true
+  },
+  {
+   "en": "intimate and teasing",
+   "zh": "亲密逗趣",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "intimate narrative tone",
+   "zh": "亲密的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "intimate tone",
+   "zh": "亲密的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "intrigued",
+   "zh": "感兴趣",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "inviting",
+   "zh": "邀请般",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "irritated",
+   "zh": "烦躁",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "kissing sound",
+   "zh": "亲吻声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "knowing",
+   "zh": "心照不宣",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "knowing tone",
+   "zh": "心照不宣的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "languid",
+   "zh": "慵懒",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "laugh",
+   "zh": "笑",
+   "category": "sound",
+   "tier": 3,
+   "group": "laugh",
+   "common": true
+  },
+  {
+   "en": "laughing",
+   "zh": "笑着说",
+   "category": "tone",
+   "tier": 1,
+   "group": "laugh",
+   "common": true
+  },
+  {
+   "en": "laughing through speech",
+   "zh": "边笑边说",
+   "category": "tone",
+   "tier": 1,
+   "group": "laugh",
+   "common": true
+  },
+  {
+   "en": "laughter",
+   "zh": "笑声",
+   "category": "sound",
+   "tier": 3,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "light",
+   "zh": "轻快",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "light breathy chuckle",
+   "zh": "轻快的气声轻笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "light breathy giggle",
+   "zh": "轻快的气声咯咯笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "lighthearted",
+   "zh": "轻松愉快",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "lightly amused",
+   "zh": "微微被逗乐",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "lightly teasing",
+   "zh": "轻轻逗趣",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "lingering",
+   "zh": "拖着余音",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "lingering breathy exhale",
+   "zh": "绵长的气声呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "lingering breathy sigh",
+   "zh": "绵长的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "lip smack",
+   "zh": "咂嘴",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "lively",
+   "zh": "活泼",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "long",
+   "zh": "拉长",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "long airy exhale",
+   "zh": "长长的轻呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long airy sigh",
+   "zh": "长长的轻叹",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long breathy exhalation",
+   "zh": "长长的呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long breathy exhale",
+   "zh": "长长的呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long breathy sigh",
+   "zh": "长叹一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "long breathy sigh and inhalation",
+   "zh": "长叹后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long breathy sigh of relief",
+   "zh": "长长地松一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long breathy sighing delivery",
+   "zh": "边长叹边说",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "long pause",
+   "zh": "长停顿",
+   "category": "pause",
+   "tier": 1,
+   "group": "pause",
+   "common": true
+  },
+  {
+   "en": "long shaky breathy sigh",
+   "zh": "长长的颤抖叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long shaky exhalation",
+   "zh": "长长的颤抖呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long shaky exhale",
+   "zh": "长长的颤抖呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long shaky inhale",
+   "zh": "长长的颤抖吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long shaky sigh",
+   "zh": "长长的颤抖叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long trembling sigh",
+   "zh": "长长的发抖叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "loud",
+   "zh": "大声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "low",
+   "zh": "低声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "low-pitched",
+   "zh": "低音",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "lower pitch",
+   "zh": "音调更低",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "lower-pitched",
+   "zh": "音调更低",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "matter-of-fact",
+   "zh": "就事论事",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": true
+  },
+  {
+   "en": "matter-of-fact narrative tone",
+   "zh": "就事论事的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "measured",
+   "zh": "从容",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "measured narration",
+   "zh": "从容地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": true
+  },
+  {
+   "en": "measured narrative tone",
+   "zh": "从容的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "melancholic",
+   "zh": "忧郁",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "menacing",
+   "zh": "威胁",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "mildly amused",
+   "zh": "有点被逗乐",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "mildly annoyed",
+   "zh": "有点恼火",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "mildly concerned",
+   "zh": "有点担心",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "mildly curious",
+   "zh": "有点好奇",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "mildly disappointed",
+   "zh": "有点失望",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "mildly exasperated",
+   "zh": "有点无奈",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "mildly impressed",
+   "zh": "有点佩服",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "mildly puzzled",
+   "zh": "有点不解",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "mildly surprised",
+   "zh": "有点惊讶",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "mischievous",
+   "zh": "调皮",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": true
+  },
+  {
+   "en": "moan",
+   "zh": "呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "mocking",
+   "zh": "嘲弄",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": true
+  },
+  {
+   "en": "muffled",
+   "zh": "闷声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "mumbled",
+   "zh": "含糊嘟囔",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "murmured",
+   "zh": "喃喃",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "musing",
+   "zh": "沉吟",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "mysterious",
+   "zh": "神秘",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "narrative",
+   "zh": "叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "narrative tone",
+   "zh": "叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": true
+  },
+  {
+   "en": "nasal moan",
+   "zh": "鼻音呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "nervous",
+   "zh": "紧张",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "neutral narration",
+   "zh": "中性叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": true
+  },
+  {
+   "en": "nonchalant",
+   "zh": "漫不经心",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "nostalgic",
+   "zh": "怀念",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "observant",
+   "zh": "细致观察",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "observant narrative tone",
+   "zh": "观察式叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "ominous",
+   "zh": "不祥",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "overwhelmed",
+   "zh": "不堪重负",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "pained",
+   "zh": "痛苦",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "panicked",
+   "zh": "惊慌失措",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "panting",
+   "zh": "喘息",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "panting and breathy sigh",
+   "zh": "喘息后叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "panting and gasping",
+   "zh": "喘息抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "panting breath",
+   "zh": "喘气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "panting breaths",
+   "zh": "连续喘气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "panting delivery",
+   "zh": "喘着说",
+   "category": "tone",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "panting exhale",
+   "zh": "喘着呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "panting gasp",
+   "zh": "喘着抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "panting gasps",
+   "zh": "喘着连续抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "panting sigh",
+   "zh": "喘着叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "pause",
+   "zh": "停顿",
+   "category": "pause",
+   "tier": 1,
+   "group": "pause",
+   "common": true
+  },
+  {
+   "en": "pensive",
+   "zh": "若有所思",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": true
+  },
+  {
+   "en": "piercing",
+   "zh": "刺耳",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "playful",
+   "zh": "俏皮",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": true
+  },
+  {
+   "en": "playful giggle",
+   "zh": "俏皮的咯咯笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "playful tone",
+   "zh": "俏皮的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully chiding",
+   "zh": "俏皮地责备",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully commanding",
+   "zh": "俏皮地命令",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully curious",
+   "zh": "俏皮地好奇",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully defensive",
+   "zh": "俏皮地辩解",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully drawn-out",
+   "zh": "俏皮地拖长",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully elongated",
+   "zh": "俏皮地拉长",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully exasperated",
+   "zh": "俏皮地无奈",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully indignant",
+   "zh": "俏皮地不服",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully inquisitive",
+   "zh": "俏皮地追问",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully insistent",
+   "zh": "俏皮地坚持",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully pouting",
+   "zh": "俏皮地噘嘴",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully scolding",
+   "zh": "俏皮地数落",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully smug",
+   "zh": "俏皮地得意",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully surprised",
+   "zh": "俏皮地惊讶",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "playfully teasing",
+   "zh": "俏皮地逗趣",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": true
+  },
+  {
+   "en": "playfully whiny",
+   "zh": "俏皮地撒娇抱怨",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "pleading",
+   "zh": "恳求",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "pleading tone",
+   "zh": "恳求的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "pleasantly surprised",
+   "zh": "惊喜",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": true
+  },
+  {
+   "en": "pleased",
+   "zh": "满意",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "pointed",
+   "zh": "话里有话",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "poised",
+   "zh": "镇定",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "polite",
+   "zh": "礼貌",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": true
+  },
+  {
+   "en": "pondering",
+   "zh": "琢磨",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "pouting",
+   "zh": "噘嘴",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": true
+  },
+  {
+   "en": "pouty",
+   "zh": "噘嘴赌气",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "probing",
+   "zh": "试探",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "prolonged",
+   "zh": "延长",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "prolonged breathy exhalation",
+   "zh": "长时间呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "prolonged breathy sigh",
+   "zh": "长时间叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "prolonged breathy sigh and inhalation",
+   "zh": "长叹后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "protesting",
+   "zh": "抗议",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "proud",
+   "zh": "自豪",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "puzzled",
+   "zh": "不解",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": true
+  },
+  {
+   "en": "quavering",
+   "zh": "颤音",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "questioning",
+   "zh": "疑问",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": true
+  },
+  {
+   "en": "questioning tone",
+   "zh": "疑问的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "quick breath",
+   "zh": "快速呼吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quick breath intake",
+   "zh": "快速吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quick breathy gasp",
+   "zh": "快速的气声抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quick breathy inhalation",
+   "zh": "快速的气声吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quick breathy inhale",
+   "zh": "快速的气声吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quick excited gasp",
+   "zh": "兴奋地快速抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quick gasp",
+   "zh": "快速抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "quick inhalation",
+   "zh": "快速吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quick inhale",
+   "zh": "快速吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "quick intake of breath",
+   "zh": "快速吸一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quick soft gasp",
+   "zh": "轻轻快速抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quick soft inhale",
+   "zh": "轻轻快速吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quick startled gasp",
+   "zh": "吓得快速抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quiet",
+   "zh": "安静",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "quiet breath",
+   "zh": "轻轻的呼吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quiet breath intake",
+   "zh": "轻轻吸一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quiet breathy chuckle",
+   "zh": "轻声的气声轻笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "quiet breathy giggle",
+   "zh": "轻声的气声咯咯笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "quiet breathy sigh",
+   "zh": "轻声叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quiet exhale",
+   "zh": "轻轻呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quiet gasp",
+   "zh": "轻轻抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quiet inhalation",
+   "zh": "轻轻吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quiet inhale",
+   "zh": "轻轻吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quiet intake of breath",
+   "zh": "轻轻吸一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "quiet realization",
+   "zh": "默默恍然",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "quietly confident",
+   "zh": "沉静自信",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "quietly determined",
+   "zh": "沉静坚定",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "quietly realizing",
+   "zh": "默默意识到",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "quietly reflective",
+   "zh": "默默回想",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "quietly relieved",
+   "zh": "悄悄松了口气",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "quietly resigned",
+   "zh": "默默认命",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "quietly resolute",
+   "zh": "沉静果决",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "quietly satisfied",
+   "zh": "暗自满意",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "quivering",
+   "zh": "颤抖",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "ragged gasp",
+   "zh": "粗重地抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "rapid",
+   "zh": "快速",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": true
+  },
+  {
+   "en": "rapid breathy gasps",
+   "zh": "急促的气声抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "rapid breathy panting",
+   "zh": "急促的气声喘息",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "rapid gasping",
+   "zh": "急促抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "rapid gasping breaths",
+   "zh": "急促地大口喘气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "rapid gasps",
+   "zh": "急促抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "rapid panting",
+   "zh": "急促喘息",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "rapid panting and gasping",
+   "zh": "急促喘息抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "rapid panting and gasps",
+   "zh": "急促喘息抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "rapid panting gasps",
+   "zh": "急促的喘息抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "raspy",
+   "zh": "嘶哑",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "realizing",
+   "zh": "恍然",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": true
+  },
+  {
+   "en": "reassuring",
+   "zh": "安抚",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "reflective",
+   "zh": "回想",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "reflective narration",
+   "zh": "回想式叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "reflective narrative tone",
+   "zh": "回想式叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "regretful",
+   "zh": "后悔",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "relaxed",
+   "zh": "放松",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": true
+  },
+  {
+   "en": "relieved",
+   "zh": "如释重负",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "relieved and exhausted",
+   "zh": "放松又疲惫",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "reluctant",
+   "zh": "不情愿",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "reminiscent",
+   "zh": "追忆",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "remorseful",
+   "zh": "懊悔",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "resigned",
+   "zh": "认命",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "resolute",
+   "zh": "果决",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "respectful",
+   "zh": "尊敬",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "restrained",
+   "zh": "克制",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "restrained narrative tone",
+   "zh": "克制的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "rhythmic",
+   "zh": "有节奏",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "rising pitch",
+   "zh": "语调上扬",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "rushed",
+   "zh": "赶忙",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "satisfied",
+   "zh": "满意",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "scolding",
+   "zh": "训斥",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": true
+  },
+  {
+   "en": "screaming",
+   "zh": "尖叫着说",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "secretive",
+   "zh": "神神秘秘",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "seductive",
+   "zh": "诱惑",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "seductive tone",
+   "zh": "诱惑的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "self-assured",
+   "zh": "自信满满",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "self-correcting",
+   "zh": "自我纠正",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "self-deprecating",
+   "zh": "自嘲",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "sensual",
+   "zh": "性感",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "serene",
+   "zh": "安详",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "serious",
+   "zh": "认真",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": true
+  },
+  {
+   "en": "serious narration",
+   "zh": "严肃地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "serious narrative tone",
+   "zh": "严肃的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "serious tone",
+   "zh": "严肃的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "shaky",
+   "zh": "发颤",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "shaky breath",
+   "zh": "颤抖的呼吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky breath intake",
+   "zh": "颤抖地吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky breathy exhalation",
+   "zh": "颤抖的气声呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky breathy exhale",
+   "zh": "颤抖的气声呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky breathy gasp",
+   "zh": "颤抖的气声抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky breathy inhalation",
+   "zh": "颤抖的气声吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky breathy inhale",
+   "zh": "颤抖的气声吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky breathy sigh",
+   "zh": "颤抖的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky breathy sigh and inhale",
+   "zh": "颤抖叹气后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky breathy whimper",
+   "zh": "颤抖的呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "shaky exhalation",
+   "zh": "颤抖地呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky exhale",
+   "zh": "颤抖地呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "shaky exhale and gasp",
+   "zh": "颤抖呼气后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky exhale and inhale",
+   "zh": "颤抖地一呼一吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky gasp",
+   "zh": "颤抖地抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky gasp and breathy exhale",
+   "zh": "颤抖抽气后呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky gasp and breathy sigh",
+   "zh": "颤抖抽气后叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky gasp and whimper",
+   "zh": "颤抖抽气后呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "shaky inhalation",
+   "zh": "颤抖地吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky inhalation and breathy sigh",
+   "zh": "颤抖吸气后叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky inhale",
+   "zh": "颤抖地吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "shaky inhale and breathy sigh",
+   "zh": "颤抖吸气后叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky intake of breath",
+   "zh": "颤抖地吸一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky panting",
+   "zh": "颤抖地喘息",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky panting breaths",
+   "zh": "颤抖地连续喘气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky sigh",
+   "zh": "颤抖地叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky sigh and gasp",
+   "zh": "颤抖叹气后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky sigh and inhalation",
+   "zh": "颤抖叹气后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky sigh and inhale",
+   "zh": "颤抖叹气后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky sigh and quick inhale",
+   "zh": "颤抖叹气后快速吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky sighing breath",
+   "zh": "颤抖的叹息",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky sighing exhalation",
+   "zh": "颤抖地叹气呼出",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky sighing exhale",
+   "zh": "颤抖地叹气呼出",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky sobbing inhale",
+   "zh": "抽泣着吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "shaky tearful gasp",
+   "zh": "带着哭腔颤抖抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "sharp",
+   "zh": "尖锐",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "sharp breath",
+   "zh": "猛地吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp breathy exhalation",
+   "zh": "猛地呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp breathy exhale",
+   "zh": "猛地呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp breathy gasp",
+   "zh": "猛地抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp breathy inhalation",
+   "zh": "猛地吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp breathy inhale",
+   "zh": "猛地吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp gasp",
+   "zh": "倒抽一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "sharp gasp and breathy exhale",
+   "zh": "倒抽气后呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp gasp and breathy moan",
+   "zh": "倒抽气后呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "sharp gasp and breathy sigh",
+   "zh": "倒抽气后叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp gasp and whimper",
+   "zh": "倒抽气后呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "sharp high-pitched gasp",
+   "zh": "尖声倒抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp inhalation",
+   "zh": "猛吸一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp inhale",
+   "zh": "猛吸一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "sharp inhale and breathy sigh",
+   "zh": "猛吸气后叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp intake of breath",
+   "zh": "猛吸一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp shaky gasp",
+   "zh": "颤抖地倒抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp vocalized gasp",
+   "zh": "出声的倒抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sheepish",
+   "zh": "不好意思",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": true
+  },
+  {
+   "en": "shocked",
+   "zh": "震惊",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": true
+  },
+  {
+   "en": "short",
+   "zh": "短促",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "short breath",
+   "zh": "短促的呼吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "short breath intake",
+   "zh": "短促吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "short breathy chuckle",
+   "zh": "短促的气声轻笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "short breathy exhalation",
+   "zh": "短促呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "short breathy exhale",
+   "zh": "短促呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "short breathy gasp",
+   "zh": "短促抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "short breathy giggle",
+   "zh": "短促的咯咯笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "short breathy pause",
+   "zh": "短促的换气停顿",
+   "category": "pause",
+   "tier": 1,
+   "group": "pause",
+   "common": false
+  },
+  {
+   "en": "short breathy sigh",
+   "zh": "短叹",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "short breathy vocalization",
+   "zh": "短促的发声",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "short gasp",
+   "zh": "短促抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "short pause",
+   "zh": "短停顿",
+   "category": "pause",
+   "tier": 1,
+   "group": "pause",
+   "common": true
+  },
+  {
+   "en": "short strained grunt",
+   "zh": "短促的闷哼",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "short vocalized gasp",
+   "zh": "短促出声的抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shouting",
+   "zh": "喊叫",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": true
+  },
+  {
+   "en": "shy",
+   "zh": "害羞",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": true
+  },
+  {
+   "en": "shyly",
+   "zh": "害羞地",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
    "common": false
   },
   {
@@ -73,7 +5490,639 @@
    "zh": "叹气",
    "category": "sound",
    "tier": 1,
-   "group": null,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "sighing",
+   "zh": "叹着气说",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "sighing breath",
+   "zh": "叹息",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sighing exhalation",
+   "zh": "叹气呼出",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sighing exhale",
+   "zh": "叹气呼出",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sighing tone",
+   "zh": "叹气的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "sincere",
+   "zh": "真诚",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "sing-song",
+   "zh": "唱歌般",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": true
+  },
+  {
+   "en": "skeptical",
+   "zh": "怀疑",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": true
+  },
+  {
+   "en": "sleepy",
+   "zh": "困倦",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": true
+  },
+  {
+   "en": "slight pause",
+   "zh": "稍作停顿",
+   "category": "pause",
+   "tier": 2,
+   "group": "pause",
+   "common": true
+  },
+  {
+   "en": "slightly bashful",
+   "zh": "有点腼腆",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "slightly breathy",
+   "zh": "略带气声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "slightly defensive",
+   "zh": "有点辩解",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "slightly exasperated",
+   "zh": "有点无奈",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": false
+  },
+  {
+   "en": "slightly firmer",
+   "zh": "稍微坚决",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": false
+  },
+  {
+   "en": "slightly flustered",
+   "zh": "有点慌乱",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "slightly hesitant",
+   "zh": "有点犹豫",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "slightly higher pitch",
+   "zh": "音调稍高",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "slightly higher-pitched",
+   "zh": "音调稍高",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "slightly hushed",
+   "zh": "稍微压低声音",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "slightly lower",
+   "zh": "稍低",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "slightly lower pitch",
+   "zh": "音调稍低",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "slightly sheepish",
+   "zh": "有点不好意思",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "slightly smug",
+   "zh": "有点得意",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "slightly softer",
+   "zh": "稍微轻柔",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "slightly strained",
+   "zh": "有点吃力",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "slightly teasing",
+   "zh": "有点逗趣",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "slightly trembling",
+   "zh": "微微发抖",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "slightly troubled",
+   "zh": "有点为难",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "slightly weary",
+   "zh": "有点疲惫",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "slightly wistful",
+   "zh": "有点惆怅",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "slightly wry",
+   "zh": "有点苦笑",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "slurred",
+   "zh": "口齿含糊",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "smiling",
+   "zh": "微笑着说",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "smiling tone",
+   "zh": "带笑的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "smug",
+   "zh": "得意",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": true
+  },
+  {
+   "en": "sniff",
+   "zh": "吸鼻子",
+   "category": "sound",
+   "tier": 2,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "sniffle",
+   "zh": "吸鼻子",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": true
+  },
+  {
+   "en": "sob",
+   "zh": "啜泣",
+   "category": "sound",
+   "tier": 2,
+   "group": "cry",
+   "common": true
+  },
+  {
+   "en": "sobbing",
+   "zh": "抽泣着说",
+   "category": "tone",
+   "tier": 2,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "sobbing gasp",
+   "zh": "抽泣",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": true
+  },
+  {
+   "en": "soft",
+   "zh": "轻柔",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "soft airy exhalation",
+   "zh": "轻柔的呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft airy exhale",
+   "zh": "轻柔的呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breath",
+   "zh": "轻柔的呼吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breath intake",
+   "zh": "轻轻吸一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breath out",
+   "zh": "轻轻呼出",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breath release",
+   "zh": "轻轻松一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breathy chuckle",
+   "zh": "轻柔的气声轻笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": true
+  },
+  {
+   "en": "soft breathy chuckle and inhale",
+   "zh": "轻笑后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "soft breathy exhalation",
+   "zh": "轻柔的气声呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breathy exhale",
+   "zh": "轻柔的气声呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breathy gasp",
+   "zh": "轻柔的气声抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breathy giggle",
+   "zh": "轻柔的咯咯笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": true
+  },
+  {
+   "en": "soft breathy giggle and inhale",
+   "zh": "轻柔咯咯笑后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "soft breathy hum",
+   "zh": "轻柔的气声哼",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft breathy inhalation",
+   "zh": "轻柔的气声吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breathy inhale",
+   "zh": "轻柔的气声吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breathy moan",
+   "zh": "轻柔的气声呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft breathy release",
+   "zh": "轻轻松一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breathy sigh",
+   "zh": "轻柔的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "soft breathy sigh and gasp",
+   "zh": "轻叹后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breathy sigh and inhalation",
+   "zh": "轻叹后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breathy sigh and inhale",
+   "zh": "轻叹后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breathy sighing moan",
+   "zh": "轻叹般的呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft breathy vocalization",
+   "zh": "轻柔的气声发声",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft breathy vocalized sigh",
+   "zh": "轻柔地出声叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breathy whimper",
+   "zh": "轻柔的呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "soft chuckle",
+   "zh": "轻声笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": true
+  },
+  {
+   "en": "soft closed-mouth hum",
+   "zh": "闭嘴轻哼",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft exasperated exhale",
+   "zh": "无奈地轻轻呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft exhalation",
+   "zh": "轻轻呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft exhale",
+   "zh": "轻轻呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "soft exhale and inhale",
+   "zh": "轻轻一呼一吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft gasp",
+   "zh": "轻轻抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "soft giggle",
+   "zh": "轻声咯咯笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": true
+  },
+  {
+   "en": "soft hesitant murmur",
+   "zh": "犹豫的轻声嘀咕",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft hesitant vocalization",
+   "zh": "犹豫的轻声发声",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft hum",
+   "zh": "轻哼",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
    "common": true
   },
   {
@@ -81,16 +6130,1536 @@
    "zh": "轻轻吸气",
    "category": "sound",
    "tier": 1,
-   "group": null,
+   "group": "breath",
    "common": true
   },
   {
-   "en": "pause",
-   "zh": "停顿",
-   "category": "pause",
+   "en": "soft inhale",
+   "zh": "轻轻吸气",
+   "category": "sound",
    "tier": 1,
-   "group": null,
+   "group": "breath",
    "common": true
+  },
+  {
+   "en": "soft intake of breath",
+   "zh": "轻轻吸一口气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft lingering exhale",
+   "zh": "轻柔绵长的呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft moan",
+   "zh": "轻声呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft nasal chuckle",
+   "zh": "轻柔的鼻音轻笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "soft nasal giggle",
+   "zh": "轻柔的鼻音咯咯笑",
+   "category": "sound",
+   "tier": 1,
+   "group": "laugh",
+   "common": false
+  },
+  {
+   "en": "soft nasal hum",
+   "zh": "轻柔的鼻音哼",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft nasal moan",
+   "zh": "轻柔的鼻音呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft nasal murmur",
+   "zh": "轻柔的鼻音嘀咕",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft nasal whimper",
+   "zh": "轻柔的鼻音呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "soft panting",
+   "zh": "轻轻喘息",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft panting breaths",
+   "zh": "轻轻地连续喘气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft questioning hum",
+   "zh": "轻声疑问地嗯",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft quick breath",
+   "zh": "轻快的呼吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft quick inhale",
+   "zh": "轻轻快速吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft shaky breath",
+   "zh": "轻轻颤抖的呼吸",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft shaky exhale",
+   "zh": "轻轻颤抖地呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft shaky inhalation",
+   "zh": "轻轻颤抖地吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft shaky inhale",
+   "zh": "轻轻颤抖地吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft sigh",
+   "zh": "轻叹",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "soft sigh and inhale",
+   "zh": "轻叹后吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft sighing breath",
+   "zh": "轻柔的叹息",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft sighing exhalation",
+   "zh": "轻叹呼出",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft sighing exhale",
+   "zh": "轻叹呼出",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft thinking hum",
+   "zh": "轻声沉吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft trailing exhalation",
+   "zh": "轻轻渐弱的呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft trailing exhale",
+   "zh": "轻轻渐弱的呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft trailing sigh",
+   "zh": "轻轻渐弱的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft trembling sigh",
+   "zh": "轻轻发抖的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft vocalized gasp",
+   "zh": "轻声出声的抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft vocalized sigh",
+   "zh": "轻声出声的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft weary exhale",
+   "zh": "疲惫地轻轻呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft whimper",
+   "zh": "轻声呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "softly",
+   "zh": "轻声地",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "softly breathy",
+   "zh": "轻柔带气声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "softly spoken",
+   "zh": "轻声细语",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "softly spoken narrative",
+   "zh": "轻声叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "softly spoken narrative tone",
+   "zh": "轻声的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "solemn",
+   "zh": "庄重",
+   "category": "tone",
+   "tier": 1,
+   "group": "serious",
+   "common": true
+  },
+  {
+   "en": "somber",
+   "zh": "沉郁",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "somber narration",
+   "zh": "沉郁地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "somber narrative tone",
+   "zh": "沉郁的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "soothing",
+   "zh": "抚慰",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "sorrowful",
+   "zh": "悲伤",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "squeaky",
+   "zh": "尖细",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "stammering",
+   "zh": "结巴",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": true
+  },
+  {
+   "en": "stammering slightly",
+   "zh": "有点结巴",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "startled",
+   "zh": "吓一跳",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": true
+  },
+  {
+   "en": "startled gasp",
+   "zh": "吓得抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "steady narration",
+   "zh": "平稳地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "steady narrative tone",
+   "zh": "平稳的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "stern",
+   "zh": "严厉",
+   "category": "tone",
+   "tier": 1,
+   "group": "angry",
+   "common": true
+  },
+  {
+   "en": "strained",
+   "zh": "吃力",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "strained breathy groan",
+   "zh": "吃力的气声呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "strained breathy moan",
+   "zh": "吃力的气声呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "strained cries",
+   "zh": "吃力地连声哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "strained cry",
+   "zh": "吃力的哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "strained gasp",
+   "zh": "吃力地抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "strained groan",
+   "zh": "吃力的呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "strained grunt",
+   "zh": "吃力的闷哼",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "strained high-pitched cry",
+   "zh": "吃力的高声哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "strained moan",
+   "zh": "吃力的呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "strained moan and gasp",
+   "zh": "吃力呻吟后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "strained nasal moan",
+   "zh": "吃力的鼻音呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "strained shout",
+   "zh": "吃力地喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "strained vocal catch",
+   "zh": "声音一哽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "strained vocalization",
+   "zh": "吃力的发声",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "strained vocalizations",
+   "zh": "吃力的发声",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "strained vocalized gasp",
+   "zh": "吃力出声的抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "strained whimper",
+   "zh": "吃力的呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "strained whimper and gasp",
+   "zh": "吃力呜咽后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "stunned",
+   "zh": "愣住",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": false
+  },
+  {
+   "en": "stuttering",
+   "zh": "口吃",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "subdued",
+   "zh": "低落",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "subdued narrative tone",
+   "zh": "低沉的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "sudden realization",
+   "zh": "突然意识到",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": true
+  },
+  {
+   "en": "sulky",
+   "zh": "闹别扭",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "sultry",
+   "zh": "撩人",
+   "category": "tone",
+   "tier": 1,
+   "group": "intimate",
+   "common": false
+  },
+  {
+   "en": "surprised",
+   "zh": "惊讶",
+   "category": "tone",
+   "tier": 1,
+   "group": "surprise",
+   "common": true
+  },
+  {
+   "en": "suspenseful",
+   "zh": "悬疑",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "suspenseful narration",
+   "zh": "悬疑地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "suspicious",
+   "zh": "怀疑",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "sustained",
+   "zh": "持续",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": false
+  },
+  {
+   "en": "sustained high-pitched cry",
+   "zh": "持续的高声哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "swallow",
+   "zh": "吞咽",
+   "category": "sound",
+   "tier": 3,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "sweet",
+   "zh": "甜美",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "sweet tone",
+   "zh": "甜美的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "sweetly",
+   "zh": "甜甜地",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "sympathetic",
+   "zh": "同情",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "taunting",
+   "zh": "挑衅",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "tearful",
+   "zh": "含泪",
+   "category": "tone",
+   "tier": 1,
+   "group": "cry",
+   "common": true
+  },
+  {
+   "en": "tearful gasp",
+   "zh": "带哭腔地抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "teasing",
+   "zh": "逗趣",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": true
+  },
+  {
+   "en": "teasing tone",
+   "zh": "逗趣的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "tender",
+   "zh": "温柔",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "tenderly",
+   "zh": "温柔地",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "tense",
+   "zh": "紧绷",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "tense narration",
+   "zh": "紧张地叙述",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "tentative",
+   "zh": "试探性",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "theatrical",
+   "zh": "夸张",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "thoughtful",
+   "zh": "若有所思",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "throat clearing",
+   "zh": "清嗓子",
+   "category": "sound",
+   "tier": 2,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "tight",
+   "zh": "声音发紧",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "timid",
+   "zh": "胆怯",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": true
+  },
+  {
+   "en": "tongue click",
+   "zh": "咂舌",
+   "category": "sound",
+   "tier": 3,
+   "group": "mouth",
+   "common": true
+  },
+  {
+   "en": "touched",
+   "zh": "感动",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "trailing breathy exhalation",
+   "zh": "渐弱的气声呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "trailing breathy exhale",
+   "zh": "渐弱的气声呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "trailing breathy moan",
+   "zh": "渐弱的呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "trailing breathy moan and gasp",
+   "zh": "渐弱呻吟后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "trailing breathy sigh",
+   "zh": "渐弱的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "trailing breathy sigh and gasp",
+   "zh": "渐弱叹气后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "trailing breathy whimper",
+   "zh": "渐弱的呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "trailing off",
+   "zh": "声音渐弱",
+   "category": "tone",
+   "tier": 1,
+   "group": "pace",
+   "common": true
+  },
+  {
+   "en": "trailing whimper",
+   "zh": "渐弱的呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "trembling",
+   "zh": "发抖",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "trembling and breathy",
+   "zh": "发抖带气声",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "trembling and heavily breathy",
+   "zh": "发抖且气声浓重",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "trembling breathy exhale",
+   "zh": "发抖的气声呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "trembling breathy moan",
+   "zh": "发抖的气声呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "trembling breathy sigh",
+   "zh": "发抖的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "trembling cry",
+   "zh": "发抖的哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "trembling exhale",
+   "zh": "发抖地呼气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "trembling gasp",
+   "zh": "发抖地抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "trembling inhale",
+   "zh": "发抖地吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "trembling moan",
+   "zh": "发抖的呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "trembling sigh",
+   "zh": "发抖地叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": false
+  },
+  {
+   "en": "trembling voice",
+   "zh": "声音发抖",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "trembling whimper",
+   "zh": "发抖的呜咽",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "tremulous",
+   "zh": "颤颤巍巍",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "triumphant",
+   "zh": "得胜",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": false
+  },
+  {
+   "en": "troubled",
+   "zh": "为难",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "uncertain",
+   "zh": "不确定",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
+  },
+  {
+   "en": "understanding",
+   "zh": "理解",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "understated",
+   "zh": "轻描淡写",
+   "category": "tone",
+   "tier": 1,
+   "group": "calm",
+   "common": false
+  },
+  {
+   "en": "uneasy",
+   "zh": "不安",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "upbeat",
+   "zh": "欢快",
+   "category": "tone",
+   "tier": 1,
+   "group": "happy",
+   "common": true
+  },
+  {
+   "en": "urgent",
+   "zh": "急迫",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "vulnerable",
+   "zh": "脆弱",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "warm",
+   "zh": "温暖",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "warm and reassuring",
+   "zh": "温暖安抚",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "warm narrative tone",
+   "zh": "温暖的叙述语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "narration",
+   "common": false
+  },
+  {
+   "en": "warmly",
+   "zh": "温暖地",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "warmly amused",
+   "zh": "温暖地被逗乐",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "warmly reassuring",
+   "zh": "温暖地安抚",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "wary",
+   "zh": "警惕",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": false
+  },
+  {
+   "en": "wavering",
+   "zh": "声音不稳",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "wavering cry",
+   "zh": "颤抖的哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "wavering groan",
+   "zh": "颤抖的呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "wavering high-pitched cry",
+   "zh": "颤抖的高声哭喊",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "wavering moan",
+   "zh": "颤抖的呻吟",
+   "category": "sound",
+   "tier": 1,
+   "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "weak",
+   "zh": "虚弱",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "weary",
+   "zh": "疲惫",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "weary sigh",
+   "zh": "疲惫的叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "welcoming",
+   "zh": "欢迎",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": false
+  },
+  {
+   "en": "wet",
+   "zh": "湿润",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "wet kissing sound",
+   "zh": "湿润的亲吻声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet lip smack",
+   "zh": "湿润的咂嘴声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet lip-smacking sound",
+   "zh": "湿润的咂嘴声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet mouth and tongue sounds",
+   "zh": "湿润的口舌声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound",
+   "zh": "湿润的口腔声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and breathy sigh",
+   "zh": "口腔声后叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds",
+   "zh": "湿润的口腔声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy gasp",
+   "zh": "口腔声后抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy sigh",
+   "zh": "口腔声后叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet slurping and sucking sounds",
+   "zh": "啜吸声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet slurping sound",
+   "zh": "啜吸声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet sucking and lip-smacking sounds",
+   "zh": "吮吸咂嘴声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet sucking and slurping sounds",
+   "zh": "吮吸啜吸声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet sucking sound",
+   "zh": "吮吸声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "wet sucking sounds",
+   "zh": "吮吸声",
+   "category": "sound",
+   "tier": 1,
+   "group": "mouth",
+   "common": false
+  },
+  {
+   "en": "whimpering",
+   "zh": "呜咽着说",
+   "category": "tone",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "whimpering gasp",
+   "zh": "呜咽抽气",
+   "category": "sound",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "whimpering tone",
+   "zh": "呜咽的语气",
+   "category": "tone",
+   "tier": 1,
+   "group": "cry",
+   "common": false
+  },
+  {
+   "en": "whining",
+   "zh": "哼唧",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "whiny",
+   "zh": "撒娇抱怨",
+   "category": "tone",
+   "tier": 1,
+   "group": "playful",
+   "common": false
+  },
+  {
+   "en": "whispered",
+   "zh": "耳语",
+   "category": "tone",
+   "tier": 2,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "whispering",
+   "zh": "耳语着说",
+   "category": "tone",
+   "tier": 2,
+   "group": "voice",
+   "common": true
+  },
+  {
+   "en": "winded",
+   "zh": "喘不过气",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "wistful",
+   "zh": "惆怅",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": true
+  },
+  {
+   "en": "with vocal fry",
+   "zh": "带气泡音",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "with wet mouth sounds",
+   "zh": "带口腔声",
+   "category": "tone",
+   "tier": 1,
+   "group": "voice",
+   "common": false
+  },
+  {
+   "en": "wondering",
+   "zh": "纳闷",
+   "category": "tone",
+   "tier": 1,
+   "group": "curious",
+   "common": false
+  },
+  {
+   "en": "worried",
+   "zh": "担忧",
+   "category": "tone",
+   "tier": 1,
+   "group": "fear",
+   "common": true
+  },
+  {
+   "en": "wry",
+   "zh": "苦笑",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": true
+  },
+  {
+   "en": "wryly amused",
+   "zh": "苦笑着被逗乐",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "wryly exasperated",
+   "zh": "苦笑无奈",
+   "category": "tone",
+   "tier": 1,
+   "group": "cold",
+   "common": false
+  },
+  {
+   "en": "wryly resigned",
+   "zh": "苦笑认命",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "yawn",
+   "zh": "打哈欠",
+   "category": "sound",
+   "tier": 3,
+   "group": "breath",
+   "common": true
+  },
+  {
+   "en": "yearning",
+   "zh": "渴望",
+   "category": "tone",
+   "tier": 1,
+   "group": "sad",
+   "common": false
+  },
+  {
+   "en": "yielding",
+   "zh": "顺从",
+   "category": "tone",
+   "tier": 1,
+   "group": "shy",
+   "common": false
   }
  ]
 }
