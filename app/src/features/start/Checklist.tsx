@@ -1,0 +1,227 @@
+import { useQueryClient } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { showApiError, translateMessage } from '@/api/messages'
+import { detectEnvironment, resourceKeys, type DownloadView } from '@/api/resources'
+import { CheckRow, type CheckRowProps, type CheckState } from './CheckRow'
+import { formatProgress, formatSize } from './format'
+import { asMessage, cardNeed, modelState, type ModelState } from './logic'
+import type { Downloads } from './useDownloads'
+
+const TIERS = ['speech', 'recommended', 'optional'] as const
+
+const MARKS: Record<ModelState, CheckState> = {
+  installed: 'done',
+  downloading: 'active',
+  queued: 'pending',
+  failed: 'failed',
+  paused: 'warn',
+  'too-large': 'warn',
+  missing: 'pending',
+}
+
+function Panel({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) {
+  return (
+    <section
+      aria-label={title}
+      className="flex min-w-0 flex-col gap-1 rounded-panel bg-surface p-4 shadow-panel"
+    >
+      <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <h2 className="m-0 text-sm font-extrabold">{title}</h2>
+        {meta && <span className="text-xs break-words text-muted">{meta}</span>}
+      </header>
+      {children}
+    </section>
+  )
+}
+
+function Computer({ downloads }: { downloads: Downloads }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const environment = downloads.environment.data
+  const { summary, resources } = downloads
+
+  const detect = async () => {
+    try {
+      queryClient.setQueryData(resourceKeys.environment, await detectEnvironment())
+      await queryClient.invalidateQueries({ queryKey: resourceKeys.resources })
+    } catch (error) {
+      showApiError(t, t('page_start.detect_failed_title'), error)
+    }
+  }
+  const redetect = { label: t('page_start.redetect'), onClick: () => void detect() }
+
+  const gpu: CheckRowProps = { state: 'pending', title: t('page_start.gpu') }
+  const disk: CheckRowProps = { state: 'pending', title: t('page_start.disk') }
+  const path: CheckRowProps = { state: 'pending', title: t('page_start.path') }
+
+  if (environment) {
+    const { device, paths_too_long, card_memory_gb } = environment
+    if (device.gpu) {
+      gpu.state = 'done'
+      gpu.value = card_memory_gb
+        ? t('page_start.gpu_value', { name: device.gpu.name, size: card_memory_gb })
+        : device.gpu.name
+      gpu.detail = t('page_start.driver', {
+        driver: device.gpu.driver,
+        cuda: device.cuda ?? '—',
+      })
+    } else {
+      gpu.state = 'failed'
+      gpu.value = t('page_start.no_gpu')
+      gpu.detail = t('page_start.no_gpu_hint')
+      const reason: unknown = device.gpu_error
+      gpu.problem = reason ? translateMessage(t, asMessage(reason)) : undefined
+      gpu.action = redetect
+    }
+    path.state = paths_too_long.length > 0 ? 'warn' : 'done'
+    if (paths_too_long.length > 0) {
+      const long = paths_too_long[0]!
+      path.value = t('page_start.path_length', { count: long.length })
+      path.detail = (
+        <>
+          {t('page_start.path_too_long')}
+          <span className="block break-all select-text">{long}</span>
+        </>
+      )
+      path.action = redetect
+    } else {
+      path.detail = t('page_start.path_ok')
+    }
+  }
+  if (resources.data) {
+    const needed = summary?.neededBytes ?? 0
+    const short = summary?.blockers.includes('disk') ?? false
+    disk.state = short ? 'failed' : 'done'
+    disk.value = t('page_start.free', { size: formatSize(resources.data.disk_free) })
+    if (environment) {
+      disk.detail = (
+        <>
+          {t('page_start.kept_in')}
+          <span className="block break-all select-text">{environment.cache_root}</span>
+        </>
+      )
+    }
+    if (short) {
+      disk.problem = t('page_start.disk_short', { size: formatSize(needed) })
+      disk.action = redetect
+    }
+  }
+
+  return (
+    <Panel title={t('page_start.computer')}>
+      <ul className="m-0 list-none p-0">
+        <CheckRow {...gpu} />
+        <CheckRow {...disk} />
+        <CheckRow {...path} />
+      </ul>
+    </Panel>
+  )
+}
+
+function ModelRow({ item, downloads }: { item: DownloadView; downloads: Downloads }) {
+  const { t } = useTranslation()
+  const { task, asr, environment, current, requested, failed, busy, rate } = downloads
+  const memoryGb = environment.data?.card_memory_gb
+  const state = modelState({
+    item,
+    asr: asr.data,
+    memoryGb,
+    downloading: task !== undefined,
+    current,
+    requested: Object.keys(requested),
+    failed,
+    paused: new Set(Object.keys(downloads.paused)),
+  })
+  const size = formatSize(item.size)
+  const value =
+    state === 'installed'
+      ? t('page_start.downloaded', { size })
+      : state === 'downloading'
+        ? t('page_start.downloading')
+        : state === 'queued'
+          ? t('page_start.queued')
+          : state === 'paused'
+            ? t('page_start.paused', { size })
+            : state === 'too-large'
+              ? t('page_start.too_large', { size, need: cardNeed(item, asr.data) })
+              : size
+
+  const action =
+    state === 'failed' || state === 'paused' || state === 'missing' || state === 'too-large'
+      ? {
+          label: t(
+            state === 'failed'
+              ? 'page_start.retry'
+              : state === 'paused'
+                ? 'page_start.resume'
+                : 'page_start.download',
+          ),
+          onClick: () => void downloads.start([item.key]),
+          disabled: busy,
+          hint: busy ? t('page_start.wait_for_task') : undefined,
+        }
+      : undefined
+
+  let progress: CheckRowProps['progress']
+  if (state === 'downloading' && task) {
+    const parts: string[] = []
+    if (task.total > 0) parts.push(formatProgress(task.step * 1e6, task.total * 1e6))
+    if (rate) parts.push(t('page_start.rate', { rate: rate.toFixed(1) }))
+    progress = {
+      percent: task.total > 0 ? Math.min(100, (task.step / task.total) * 100) : null,
+      text: parts.join(' · '),
+    }
+  }
+
+  const failure = state === 'failed' ? downloads.failures[item.key] : undefined
+  return (
+    <CheckRow
+      state={MARKS[state]}
+      title={translateMessage(t, asMessage(item.title))}
+      value={value}
+      detail={translateMessage(t, asMessage(item.reason))}
+      problem={failure !== undefined ? translateMessage(t, failure) : undefined}
+      progress={progress}
+      action={action}
+    />
+  )
+}
+
+function Models({ downloads }: { downloads: Downloads }) {
+  const { t } = useTranslation()
+  const items = downloads.resources.data?.downloads ?? []
+  const transcription = items.some((item) => item.backend && item.installed)
+  return (
+    <Panel title={t('page_start.models')} meta={t('page_start.models_meta')}>
+      {TIERS.map((tier) => {
+        const group = items.filter((item) => item.tier === tier)
+        if (group.length === 0) return null
+        return (
+          <div key={tier} className="mt-2 flex flex-col">
+            <h3 className="m-0 text-xs font-bold text-fg-4">{t(`page_start.tier_${tier}`)}</h3>
+            <ul className="m-0 list-none p-0">
+              {group.map((item) => (
+                <ModelRow key={item.key} item={item} downloads={downloads} />
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+      {items.length > 0 && !transcription && (
+        <p className="m-0 mt-2 text-xs leading-relaxed break-words text-muted">
+          {t('page_start.no_transcription')}
+        </p>
+      )}
+    </Panel>
+  )
+}
+
+export function Checklist({ downloads }: { downloads: Downloads }) {
+  return (
+    <div className="grid grid-cols-1 items-start gap-3.5 min-[960px]:grid-cols-[360px_minmax(0,1fr)]">
+      <Computer downloads={downloads} />
+      <Models downloads={downloads} />
+    </div>
+  )
+}

@@ -11,6 +11,7 @@ import {
 } from '@fluentui/react-icons'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { useResources } from '@/api/resources'
 import { Logo } from './Logo'
 
 interface Destination {
@@ -43,7 +44,13 @@ const SETTINGS: Destination = {
   activeIcon: Settings24Filled,
 }
 
-function NavItem({ to, label, icon: Icon, activeIcon: ActiveIcon }: Destination) {
+function NavItem({
+  to,
+  label,
+  icon: Icon,
+  activeIcon: ActiveIcon,
+  badge,
+}: Destination & { badge?: string }) {
   const { t } = useTranslation()
   return (
     <Link
@@ -57,14 +64,21 @@ function NavItem({ to, label, icon: Icon, activeIcon: ActiveIcon }: Destination)
           <span
             className={
               isActive
-                ? 'flex h-[30px] w-11 items-center justify-center rounded-control bg-accent text-white'
-                : 'flex h-[30px] w-11 items-center justify-center'
+                ? 'relative flex h-[30px] w-11 items-center justify-center rounded-control bg-accent text-white'
+                : 'relative flex h-[30px] w-11 items-center justify-center'
             }
           >
             {isActive ? (
               <ActiveIcon className="text-xl" aria-hidden />
             ) : (
               <Icon className="text-[22px]" aria-hidden />
+            )}
+            {badge && (
+              <span
+                role="img"
+                aria-label={badge}
+                className="absolute -top-0.5 right-1 size-2.5 rounded-pill border-2 border-surface bg-pink-strong"
+              />
             )}
           </span>
           {t(label)}
@@ -76,6 +90,9 @@ function NavItem({ to, label, icon: Icon, activeIcon: ActiveIcon }: Destination)
 
 export function NavRail() {
   const { t } = useTranslation()
+  const resources = useResources().data
+  // The start page lists what is still needed before anything can be generated.
+  const incomplete = resources !== undefined && !resources.speech_ready
   return (
     <nav
       aria-label={t('app_shell.nav_label')}
@@ -85,7 +102,13 @@ export function NavRail() {
         <Logo />
       </div>
       {PRIMARY.map((destination) => (
-        <NavItem key={destination.to} {...destination} />
+        <NavItem
+          key={destination.to}
+          {...destination}
+          badge={
+            incomplete && destination.to === '/start' ? t('app_shell.nav_start_badge') : undefined
+          }
+        />
       ))}
       <div className="flex-1" />
       <NavItem {...SETTINGS} />
