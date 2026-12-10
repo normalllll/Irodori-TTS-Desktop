@@ -1,0 +1,96 @@
+{
+ "scopes": [
+  {
+   "tag": "soft",
+   "zh": "轻柔",
+   "en": "Soft"
+  },
+  {
+   "tag": "whisper",
+   "zh": "耳语",
+   "en": "Whisper"
+  },
+  {
+   "tag": "slow",
+   "zh": "放慢",
+   "en": "Slow"
+  },
+  {
+   "tag": "fast",
+   "zh": "加快",
+   "en": "Fast"
+  },
+  {
+   "tag": "forceful",
+   "zh": "有力",
+   "en": "Forceful"
+  },
+  {
+   "tag": "emphasis",
+   "zh": "强调",
+   "en": "Emphasis"
+  },
+  {
+   "tag": "stress",
+   "zh": "重读",
+   "en": "Stress"
+  }
+ ],
+ "groups": [
+  {
+   "id": "warm",
+   "zh": "温柔",
+   "en": "Warm"
+  }
+ ],
+ "phrases": [
+  {
+   "en": "gentle",
+   "zh": "温和",
+   "category": "tone",
+   "tier": 1,
+   "group": "warm",
+   "common": true
+  },
+  {
+   "en": "calm",
+   "zh": "平静",
+   "category": "tone",
+   "tier": 1,
+   "group": null,
+   "common": true
+  },
+  {
+   "en": "breathy",
+   "zh": "气声",
+   "category": "tone",
+   "tier": 2,
+   "group": null,
+   "common": false
+  },
+  {
+   "en": "sigh",
+   "zh": "叹气",
+   "category": "sound",
+   "tier": 1,
+   "group": null,
+   "common": true
+  },
+  {
+   "en": "soft inhalation",
+   "zh": "轻轻吸气",
+   "category": "sound",
+   "tier": 1,
+   "group": null,
+   "common": true
+  },
+  {
+   "en": "pause",
+   "zh": "停顿",
+   "category": "pause",
+   "tier": 1,
+   "group": null,
+   "common": true
+  }
+ ]
+}
