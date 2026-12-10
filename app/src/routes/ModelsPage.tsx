@@ -1,7 +1,134 @@
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Page } from './Page'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { useBusy, useModelsRefresh, useProjects, useVoices } from '@/features/models/data'
+import { ImportedModel } from '@/features/models/ImportedModel'
+import { ModelList, ModelMenu, type ModelKey } from '@/features/models/ModelList'
+import { NewModelDialog } from '@/features/models/NewModelDialog'
+import { ProjectView } from '@/features/models/ProjectView'
+import type { ModelsSearch, ModelStep } from './router'
+
+/** Below this page width the model list folds into a menu. */
+const NARROW = 1100
+
+function useWidth(ref: React.RefObject<HTMLElement | null>): number {
+  const [width, setWidth] = useState(Number.POSITIVE_INFINITY)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) return
+    setWidth(element.clientWidth)
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [ref])
+  return width
+}
 
 export function ModelsPage() {
   const { t } = useTranslation()
-  return <Page title={t('app_shell.nav_models')} />
+  const search = useSearch({ from: '/models' })
+  const navigate = useNavigate({ from: '/models' })
+  const root = useRef<HTMLDivElement>(null)
+  const narrow = useWidth(root) < NARROW
+  const { data: projects, isPending: projectsPending } = useProjects()
+  const { data: voices = [], isPending: voicesPending } = useVoices()
+  const busy = useBusy()
+  useModelsRefresh()
+
+  const imported = voices.filter((voice) => voice.source === 'imported')
+  const fallback: ModelKey | undefined = projects?.[0]
+    ? `project:${projects[0].id}`
+    : imported[0]
+      ? `voice:${imported[0].id}`
+      : undefined
+  const exists = (key: string | undefined) =>
+    !!key &&
+    ((key.startsWith('project:') && projects?.some((project) => `project:${project.id}` === key)) ||
+      (key.startsWith('voice:') && voices.some((voice) => `voice:${voice.id}` === key)))
+  const loaded = !projectsPending && !voicesPending
+  const selected = exists(search.model) ? search.model : loaded ? fallback : search.model
+  const step: ModelStep = search.step ?? 'recordings'
+
+  // A model that is gone (deleted, or from another data folder) gives way to the first one.
+  useEffect(() => {
+    if (loaded && selected !== search.model) {
+      void navigate({
+        search: (prev: ModelsSearch) => ({ ...prev, model: selected }),
+        replace: true,
+      })
+    }
+  }, [loaded, selected, search.model, navigate])
+
+  const select = (key: ModelKey) =>
+    void navigate({ search: { model: key, step: key.startsWith('project:') ? step : undefined } })
+  const setStep = (next: ModelStep) =>
+    void navigate({ search: (prev: ModelsSearch) => ({ ...prev, step: next }) })
+  const openCreate = () =>
+    void navigate({ search: (prev: ModelsSearch) => ({ ...prev, create: true }) })
+  const closeCreate = () =>
+    void navigate({
+      search: (prev: ModelsSearch) => ({ ...prev, create: undefined }),
+      replace: true,
+    })
+
+  const listProps = {
+    projects: projects ?? [],
+    voices,
+    selected,
+    onSelect: select,
+    onCreate: openCreate,
+    loading: !loaded,
+  }
+  const menu = narrow ? <ModelMenu {...listProps} /> : undefined
+  const projectId = selected?.startsWith('project:') ? selected.slice('project:'.length) : null
+  const voice = selected?.startsWith('voice:')
+    ? voices.find((entry) => `voice:${entry.id}` === selected)
+    : undefined
+
+  return (
+    <div ref={root} className="flex h-full min-h-[460px] min-w-0 gap-4">
+      {!narrow && <ModelList {...listProps} />}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5">
+        {projectId ? (
+          <ProjectView
+            key={projectId}
+            projectId={projectId}
+            step={step}
+            busy={busy}
+            narrowMenu={menu}
+            onStep={setStep}
+          />
+        ) : voice ? (
+          <ImportedModel key={voice.id} voice={voice} narrowMenu={menu} />
+        ) : loaded ? (
+          <>
+            {menu && <div>{menu}</div>}
+            <EmptyState
+              className="flex-1 rounded-panel bg-surface"
+              title={t('page_models.empty_title')}
+              description={t('page_models.empty_hint')}
+              action={
+                <Button variant="primary" size="pill" onClick={openCreate}>
+                  {t('page_models.new_model')}
+                </Button>
+              }
+            />
+          </>
+        ) : null}
+      </div>
+      <NewModelDialog
+        open={!!search.create}
+        onClose={closeCreate}
+        onCreated={(key) => {
+          if (key)
+            void navigate({
+              search: { model: key, step: key.startsWith('project:') ? 'recordings' : undefined },
+            })
+          else closeCreate()
+        }}
+      />
+    </div>
+  )
 }

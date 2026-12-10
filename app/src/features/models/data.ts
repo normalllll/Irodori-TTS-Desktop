@@ -1,0 +1,104 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { showApiError } from '@/api/messages'
+import { voiceKeys, voiceListQuery } from '@/api/models'
+import {
+  initializeProject,
+  projectKeys,
+  projectListQuery,
+  taskKeys,
+  taskListQuery,
+  type TaskView,
+} from '@/api/projects'
+import { useTaskEvents } from '@/api/taskEvents'
+import { useTaskStore } from '@/stores/tasks'
+import {
+  isActiveTask,
+  projectState,
+  projectTask,
+  type ProjectState,
+  type TrainedModel,
+} from './state'
+
+/** Kinds of tasks that change what this page shows. */
+const PAGE_KINDS = new Set([
+  'initialize',
+  'train',
+  'transcribe',
+  'addon',
+  'models',
+  'preview',
+  'model_sample',
+  'import_models',
+])
+/** Events after which the page's data is read again. */
+const CHANGES = new Set(['queued', 'saved', 'stopped', 'result', 'error', 'cancelled'])
+
+/** Reads projects, runs, models and tasks again when a task of the page starts or ends. */
+export function useModelsRefresh(): void {
+  const client = useQueryClient()
+  useTaskEvents(
+    (event) => {
+      if (!PAGE_KINDS.has(event.kind) || !CHANGES.has(event.event)) return
+      void client.invalidateQueries({ queryKey: taskKeys.list })
+      if (event.event === 'queued') return
+      void client.invalidateQueries({ queryKey: projectKeys.all })
+      void client.invalidateQueries({ queryKey: ['runs'] })
+      void client.invalidateQueries({ queryKey: voiceKeys.all })
+    },
+    [client],
+  )
+}
+
+export function useTaskList() {
+  return useQuery({ ...taskListQuery(), refetchInterval: 15_000 })
+}
+
+/** The project's task under way, with its live step from the event stream. */
+export function useProjectTask(root: string | undefined): TaskView | undefined {
+  const { data: tasks } = useTaskList()
+  const task = root ? projectTask(tasks, root) : undefined
+  const live = useTaskStore((state) => (task ? state.tasks[task.id] : undefined))
+  return useMemo(() => {
+    if (!task) return undefined
+    if (!live) return task
+    return { ...task, step: live.step, total: live.total || task.total }
+  }, [task, live])
+}
+
+export function useStartPreprocess(projectId: string): () => Promise<void> {
+  const { t } = useTranslation()
+  const client = useQueryClient()
+  return async () => {
+    try {
+      await initializeProject(projectId)
+      void client.invalidateQueries({ queryKey: projectKeys.all })
+    } catch (error) {
+      showApiError(t, t('page_models.preprocess_failed_to_start'), error)
+    }
+  }
+}
+
+/** Whether the backend runs any task now; the page then waits for it to start a new one. */
+export function useBusy(): boolean {
+  const { data: tasks } = useTaskList()
+  const running = useTaskStore((state) => Object.keys(state.tasks).length > 0)
+  return running || !!tasks?.some(isActiveTask)
+}
+
+export function useProjects() {
+  return useQuery(projectListQuery())
+}
+
+export function useVoices() {
+  return useQuery(voiceListQuery())
+}
+
+export function useProjectState(
+  project: { id: string; root: string; count: number; initialized: boolean },
+  trained: Map<string, TrainedModel>,
+): ProjectState {
+  const task = useProjectTask(project.root)
+  return projectState(project, task, trained.get(project.id))
+}

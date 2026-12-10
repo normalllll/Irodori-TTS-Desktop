@@ -1,0 +1,44 @@
+/*
+ * The compact editor of a form field: 15px text in lines that wrap, chips scaled to the line.
+ * Selectors repeat `.tag-editor-compact` to outrank the full editor's sheet.
+ */
+
+.cm-editor.tag-editor.tag-editor-compact {
+  font: 500 15px var(--font-ja);
+}
+
+.cm-editor.tag-editor.tag-editor-compact .cm-scroller {
+  line-height: 29px;
+  padding-top: 0;
+  overflow: auto;
+}
+
+.cm-editor.tag-editor.tag-editor-compact .cm-content {
+  padding: 0 8px 0 0;
+}
+
+.cm-editor.tag-editor.tag-editor-compact .cm-line {
+  min-height: 0;
+  padding: 0;
+}
+
+.cm-editor.tag-editor.tag-editor-compact .cm-tag-chip {
+  height: 22px;
+  margin: 0 2px;
+  padding: 0 8px;
+  font-size: 12px;
+  top: -1px;
+}
+
+.cm-editor.tag-editor.tag-editor-compact .cm-scope-open,
+.cm-editor.tag-editor.tag-editor-compact .cm-scope-close,
+.cm-editor.tag-editor.tag-editor-compact .cm-scope-band {
+  padding-top: 2px;
+  padding-bottom: 3px;
+}
+
+.cm-editor.tag-editor.tag-editor-compact .cm-scope-label,
+.cm-editor.tag-editor.tag-editor-compact .cm-scope-close span {
+  height: 18px;
+  top: -1px;
+}
