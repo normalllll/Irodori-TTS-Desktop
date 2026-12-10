@@ -1,8 +1,8 @@
 import path from 'node:path'
 import type { Browser, ViewportSize } from 'playwright-core'
 
-/** The frontend built in mock mode. */
-const BUILD = path.join(import.meta.dir, '..', 'dist-e2e')
+/** The frontend built in mock mode; `E2E_BUILD` names another build folder under `app/`. */
+const BUILD = path.join(import.meta.dir, '..', process.env.E2E_BUILD ?? 'dist-e2e')
 
 /** Serves the build; a path that is not a file is a route of the single page application. */
 export function serveApp() {
