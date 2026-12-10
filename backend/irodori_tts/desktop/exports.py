@@ -8,10 +8,11 @@ import re
 import shutil
 import stat
 import subprocess
+import time
 import zipfile
 from pathlib import Path, PurePosixPath
 
-from irodori_tts.desktop.messages import BusinessError, fmt, t
+from irodori_tts.desktop.messages import BusinessError, fmt, restore, t
 
 from . import APP_VERSION
 from .base_models import CATALOG, architecture_of_config, normalize_record
@@ -717,19 +718,82 @@ def environment_report():
     }
 
 
+# The end of each text log that goes into a diagnostics bundle, and how much of the newest
+# crash dumps; older dumps are left out.
+LOG_TAIL_BYTES = 4 * 1024**2
+DUMP_BUDGET_BYTES = 256 * 1024**2
+CRASH_LOGS = ("crash-*.log", "panic-*.log", "webview-crash-*.log")
+APP_LOGS = ("app.log", "client-errors.log")
+
+
+def _log_tail(path: Path) -> str:
+    with path.open("rb") as stream:
+        size = path.stat().st_size
+        stream.seek(max(0, size - LOG_TAIL_BYTES))
+        return stream.read().decode("utf-8", errors="replace")
+
+
+def _add_crash_evidence(archive: zipfile.ZipFile, logs: Path, include_logs: bool) -> None:
+    """Crash logs and native dumps always; the app's running logs only with include_logs."""
+    if not logs.is_dir():
+        return
+    patterns = CRASH_LOGS + (APP_LOGS if include_logs else ())
+    for pattern in patterns:
+        for path in sorted(logs.glob(pattern)):
+            try:
+                archive.writestr(f"app-logs/{path.name}", redact(_log_tail(path)))
+            except OSError:
+                continue
+    budget = DUMP_BUDGET_BYTES
+    dumps = sorted(
+        (logs / "dumps").glob("*.dmp"), key=lambda path: path.stat().st_mtime, reverse=True
+    )
+    for path in dumps:
+        try:
+            size = path.stat().st_size
+            if size > budget:
+                continue
+            archive.write(path, f"app-logs/dumps/{path.name}")
+            budget -= size
+        except OSError:
+            continue
+
+
+def snapshot_bytes(path: Path, attempts: int = 20, delay: float = 0.05) -> bytes | None:
+    """A file's bytes, read in one go and let go of at once: the task manager replaces its
+    records in place, which Windows refuses while another handle has the file open. The
+    replace itself can make the open fail for a moment, so it is tried again."""
+    for attempt in range(attempts):
+        try:
+            return path.read_bytes()
+        except PermissionError:
+            if attempt + 1 < attempts:
+                time.sleep(delay)
+        except OSError:
+            return None
+    return None
+
+
 def export_diagnostics(store, destination: Path, *, include_logs=False):
     # No recordings, transcripts, weights or raw request files are included.
     with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
+        _add_crash_evidence(archive, store.root / "logs", include_logs)
         archive.writestr(
             "environment.json", json.dumps(environment_report(), ensure_ascii=False, indent=2)
         )
         for path in (store.root / "tasks").glob("*/task.json"):
-            task = redact(read_json(path))
+            raw = snapshot_bytes(path)
+            if raw is None:
+                continue
+            try:
+                task = redact(restore(json.loads(raw)))
+            except ValueError:
+                continue
             archive.writestr(
                 f"tasks/{path.parent.name}.json", json.dumps(task, ensure_ascii=False, indent=2)
             )
             if include_logs and (path.parent / "worker.log").exists():
-                text = (path.parent / "worker.log").read_text(encoding="utf-8", errors="replace")
+                text = _log_tail(path.parent / "worker.log")
                 archive.writestr(f"logs/{path.parent.name}.log", redact(text))
 
 

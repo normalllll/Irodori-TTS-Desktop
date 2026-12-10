@@ -488,3 +488,16 @@ def validate_materials(root: Path, project: dict) -> list[dict]:
     if issues := material_issues(root, items, project.get("voice_captions") or []):
         raise MaterialProblems(issues)
     return items
+
+
+TEMPLATE_ROW = ("example.wav", "こんにちは。今日はいい天気ですね。", "落ち着いた声で")
+
+
+def transcript_template() -> str:
+    """A transcript CSV to fill in: the header and one example row. Spreadsheet programs
+    recognise the UTF-8 BOM the file starts with."""
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\r\n")
+    writer.writerow(TRANSCRIPT_COLUMNS)
+    writer.writerow(TEMPLATE_ROW)
+    return "﻿" + stream.getvalue()

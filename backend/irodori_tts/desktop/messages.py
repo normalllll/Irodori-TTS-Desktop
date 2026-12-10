@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import threading
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -11,10 +13,16 @@ LANGUAGES = ("en", "zh_CN")
 # The translations shared with the web frontend, nested by the dots of their keys.
 LOCALES = Path(__file__).resolve().parents[1] / "locales"
 _FILES = {"en": "en.json", "zh_CN": "zh-CN.json"}
-_language = "zh_CN"
+# The server sets the language from its settings; the workers it starts inherit it.
+LANGUAGE_VARIABLE = "IRODORI_LANGUAGE"
+_language = (
+    os.environ.get(LANGUAGE_VARIABLE) if os.environ.get(LANGUAGE_VARIABLE) in LANGUAGES else "zh_CN"
+)
 _renderer = None
 _formatter = None
 _date_formatter = None
+# A language for the renders of one thread (the external API's English answers).
+_local = threading.local()
 
 
 @lru_cache(maxsize=2)
@@ -45,7 +53,36 @@ def _template(language, key, count):
     return messages.get(f"{key}_{form}", other)
 
 
-def render(message):
+def language() -> str:
+    """The language of this process's messages."""
+    return _language
+
+
+def set_language(language: str) -> None:
+    global _language
+    if language not in LANGUAGES:
+        raise ValueError(f"Unsupported language: {language}")
+    _language = language
+
+
+def render(message, language=None):
+    """The message as text in `language` (the process's language when None)."""
+    if language is None:
+        return _render(message)
+    previous = getattr(_local, "language", None)
+    _local.language = language
+    try:
+        return _render(message)
+    finally:
+        _local.language = previous
+
+
+def english(value) -> str:
+    """Text for logs and the external API, which always speak English."""
+    return render(value, "en") if isinstance(value, Message) else str(value)
+
+
+def _render(message):
     # Persisted records can outlive a catalog key or its placeholders (an older or newer
     # app wrote them). Rendering never raises: it falls back to the key or raw template.
     known = catalog("en")
@@ -62,7 +99,7 @@ def render(message):
     if _renderer:
         template = _renderer(message.key, count)
     else:
-        template = _template(_language, message.key, count)
+        template = _template(getattr(_local, "language", None) or _language, message.key, count)
         if template is None:
             template = _template("en", message.key, count)
     if template is None:
@@ -211,4 +248,38 @@ def restore(value):
         return result
     if isinstance(value, list):
         return [restore(v) for v in value]
+    return value
+
+
+def message_json(value):
+    """A message as the web frontend translates it: {"key", "params"}. A parameter that is a
+    message itself is nested the same way; a formatted number arrives already formatted. A
+    plain string (an unexpected error's text) stays a string."""
+    if isinstance(value, Message):
+        return {"key": value.key, "params": {k: _param_json(v) for k, v in value.params.items()}}
+    return str(value)
+
+
+def _param_json(value):
+    if isinstance(value, Formatted):
+        if value.spec or value.conversion != -1:
+            return str(value)
+        return _param_json(value.value)
+    if isinstance(value, Message):
+        return message_json(value)
+    if isinstance(value, (int, float, str, bool)) or value is None:
+        return value
+    return str(value)
+
+
+def plain_json(value):
+    """A value read back with `restore`, with every message in it as `message_json`."""
+    if isinstance(value, Message):
+        return message_json(value)
+    if isinstance(value, Formatted):
+        return str(value)
+    if isinstance(value, dict):
+        return {k: plain_json(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [plain_json(v) for v in value]
     return value

@@ -41,6 +41,7 @@ from .generation_page import GenerationPage
 from .guide_page import GuidePage
 from .i18n import bind, clear_text, locale_manager, set_text, system_language
 from .library_page import ModelsPage
+from .paths import LAUNCHER, default_data_root, package_root
 from .resources import (
     adopt_cached_resources,
     cache_root,
@@ -1288,20 +1289,6 @@ class MainWindow(FluentWindow):
 
 APP_ID = "Irodori.TTS.Desktop"
 APP_NAME = "Irodori TTS Desktop"
-LAUNCHER = "Irodori-TTS-Desktop.exe"
-
-
-def package_root() -> Path | None:
-    """The package folder when the app runs from a built package: its launcher sits next to
-    the app folder. None for a source checkout."""
-    root = REPO.parent
-    return root if (root / LAUNCHER).is_file() else None
-
-
-def default_data_root() -> Path:
-    """Data lives next to the software, where users find it: beside the launcher in a package
-    (not inside app/, which an update replaces), else in the checkout."""
-    return (package_root() or REPO) / "data"
 
 
 def set_taskbar_identity(window):

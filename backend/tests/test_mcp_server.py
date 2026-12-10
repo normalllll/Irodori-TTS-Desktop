@@ -211,9 +211,9 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(len(replies), 2)
 
     def test_the_default_port_matches_the_apps(self):
-        from irodori_tts.desktop import api
+        from irodori_tts.server.app import EXTERNAL_PORT
 
-        self.assertEqual(mcp_server.DEFAULT_PORT, api.DEFAULT_PORT)
+        self.assertEqual(mcp_server.DEFAULT_PORT, EXTERNAL_PORT)
 
 
 if __name__ == "__main__":

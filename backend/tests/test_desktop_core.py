@@ -1232,16 +1232,16 @@ class StoreReviewTests(unittest.TestCase):
                 resources.resolve_resources(root)
 
     def test_package_data_lives_beside_the_launcher(self):
-        from irodori_tts.desktop import app
+        from irodori_tts.desktop import paths
 
         package = self.root / "package"
-        (package / "app").mkdir(parents=True)
-        with patch.object(app, "REPO", package / "app"):
-            self.assertIsNone(app.package_root())
-            self.assertEqual(app.default_data_root(), package / "app/data")
-            (package / app.LAUNCHER).write_bytes(b"")
-            self.assertEqual(app.package_root(), package)
-            self.assertEqual(app.default_data_root(), package / "data")
+        (package / "backend").mkdir(parents=True)
+        with patch.object(paths, "REPO", package / "backend"):
+            self.assertIsNone(paths.package_root())
+            self.assertEqual(paths.default_data_root(), package / "backend/data")
+            (package / paths.LAUNCHER).write_bytes(b"")
+            self.assertEqual(paths.package_root(), package)
+            self.assertEqual(paths.default_data_root(), package / "data")
 
     def test_importing_the_package_does_not_load_torch(self):
         code = "import sys, irodori_tts; print('torch' in sys.modules)"
