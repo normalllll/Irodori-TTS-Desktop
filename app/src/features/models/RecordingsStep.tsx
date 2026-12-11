@@ -38,36 +38,21 @@ import { MiniWaveform } from '@/features/audio/MiniWaveform'
 import { CompactTagEditor } from '@/features/tag-editor/CompactTagEditor'
 import { stripTags } from '@/features/tag-editor/tags'
 import { onFileDrop, pickFiles, pickFolder } from '@/platform/files'
+import { useBusy } from './data'
 import {
   cleanCaptions,
+  draftOf,
   filterRecordings,
   needsAttention,
+  planDrop,
   recordingStatus,
   RECORDING_TONE,
+  sameDraft,
+  type RecordingDraft,
   type RecordingStatus,
 } from './state'
 import { IconButton, PANEL, PlayButton, SectionLabel, ToneText } from './ui'
 import { usePlayer } from './usePlayer'
-
-interface Draft {
-  text: string
-  style_captions: string[]
-  included: boolean
-}
-
-const draftOf = (item: Material): Draft => ({
-  text: item.text,
-  style_captions: item.style_captions,
-  included: item.included,
-})
-
-const sameDraft = (a: Draft, b: Draft) =>
-  a.text === b.text &&
-  a.included === b.included &&
-  a.style_captions.length === b.style_captions.length &&
-  a.style_captions.every((caption, index) => caption === b.style_captions[index])
-
-const AUDIO = /\.(wav|flac|ogg|mp3|m4a|opus)$/i
 
 export function recordingStatusText(t: (key: string) => string, status: RecordingStatus): string {
   return t(`page_models.recording_${status}`)
@@ -84,13 +69,17 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
   const { t } = useTranslation()
   const client = useQueryClient()
   const [query, setQuery] = useState('')
-  const [attentionOnly, setAttentionOnly] = useState(false)
+  const [attentionWanted, setAttentionWanted] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(focus ?? null)
+  // A transcription starts only while the backend runs nothing else.
+  const waiting = useBusy()
+  const attention = project.materials.filter(needsAttention).length
+  // With nothing left to review the filter is off and cannot be turned on.
+  const attentionOnly = attentionWanted && attention > 0
   const rows = useMemo(
     () => filterRecordings(project.materials, query, attentionOnly),
     [project.materials, query, attentionOnly],
   )
-  const attention = project.materials.filter(needsAttention).length
   const signature = useMemo(() => peaksSignature(project.materials), [project.materials])
   const { data: peaks } = useQuery(projectPeaksQuery(project.id, signature))
   const selected =
@@ -103,7 +92,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
     if (focus) {
       setSelectedId(focus)
       setQuery('')
-      setAttentionOnly(false)
+      setAttentionWanted(false)
     }
   }
 
@@ -161,23 +150,17 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
   }
 
   // Dropped folders are transcribed like the import button's; a CSV beside them names the text.
-  const dropRef = useRef(importFolder)
+  const drop = (paths: string[]) => {
+    const plan = planDrop(paths, { busy, waiting })
+    if (plan.kind === 'not_a_folder') showError(t('page_models.drop_folder'))
+    if (plan.kind !== 'import') return
+    for (const folder of plan.folders) void importFolder(folder, plan.csv, !!plan.csv)
+  }
+  const dropRef = useRef(drop)
   useEffect(() => {
-    dropRef.current = importFolder
+    dropRef.current = drop
   })
-  useEffect(
-    () =>
-      onFileDrop((paths) => {
-        const csv = paths.find((path) => /\.csv$/i.test(path))
-        const folders = paths.filter((path) => !/\.[a-z0-9]{2,5}$/i.test(path))
-        if (paths.some((path) => AUDIO.test(path)) && folders.length === 0) {
-          showError(t('page_models.drop_folder'))
-          return
-        }
-        for (const folder of folders) void dropRef.current(folder, csv, !!csv)
-      }),
-    [t],
-  )
+  useEffect(() => onFileDrop((paths) => dropRef.current(paths)), [])
 
   const downloadTemplate = async () => {
     try {
@@ -230,7 +213,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           <Button
             variant="primary"
             size="pill"
-            disabled={busy}
+            disabled={busy || waiting}
             onClick={() => void importAndTranscribe()}
           >
             <Add16Regular aria-hidden />
@@ -253,7 +236,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             </MenuItem>
             <MenuSeparator />
             <MenuItem
-              disabled={rows.length === 0}
+              disabled={rows.length === 0 || waiting}
               onClick={() => void retranscribe(rows.map((item) => item.id))}
             >
               {t('page_models.retranscribe_listed', { count: rows.length })}
@@ -269,20 +252,27 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           <button
             type="button"
             aria-pressed={attentionOnly}
-            onClick={() => setAttentionOnly((value) => !value)}
+            disabled={attention === 0}
+            onClick={() => setAttentionWanted(!attentionOnly)}
             className={cn(
               'inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-pill border-0 px-3.5 text-[13px] font-bold whitespace-nowrap',
-              attentionOnly ? 'bg-sound-dot text-white' : 'bg-sound-soft text-sound-fg',
+              attention === 0
+                ? 'bg-fill text-muted'
+                : attentionOnly
+                  ? 'bg-sound-dot text-white'
+                  : 'bg-sound-soft text-sound-fg',
             )}
           >
-            <span
-              className={cn(
-                'inline-flex size-[18px] items-center justify-center rounded-pill font-display text-[10.5px] font-extrabold',
-                attentionOnly ? 'bg-white/30 text-white' : 'bg-sound-dot text-white',
-              )}
-            >
-              {attention}
-            </span>
+            {attention > 0 && (
+              <span
+                className={cn(
+                  'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-pill px-1 font-display text-[10.5px] font-extrabold tabular-nums',
+                  attentionOnly ? 'bg-white/30 text-white' : 'bg-sound-dot text-white',
+                )}
+              >
+                {attention}
+              </span>
+            )}
             {t('page_models.needs_review_filter')}
           </button>
           <span className="flex-1" />
@@ -297,6 +287,11 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             />
           </label>
         </div>
+        {waiting && (
+          <p className="m-0 -mt-2 px-4 pb-1.5 text-xs text-muted">
+            {t('page_models.wait_for_task')}
+          </p>
+        )}
 
         {project.materials.length === 0 ? (
           <EmptyState
@@ -304,7 +299,11 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             title={t('page_models.no_recordings')}
             description={t('page_models.no_recordings_hint')}
             action={
-              <Button size="pill" disabled={busy} onClick={() => void importAndTranscribe()}>
+              <Button
+                size="pill"
+                disabled={busy || waiting}
+                onClick={() => void importAndTranscribe()}
+              >
                 {t('page_models.import_recordings')}
               </Button>
             }
@@ -371,7 +370,8 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             patchCache(item)
             void refresh()
           }}
-          onRetranscribe={() => void retranscribe([selected.id])}
+          // Transcribing needs the GPU, so any running task makes it wait.
+          onRetranscribe={waiting ? undefined : () => void retranscribe([selected.id])}
           onRemoved={() => {
             setSelectedId(null)
             void refresh()
@@ -494,13 +494,14 @@ function RecordingDetail({
   position: number
   onMove: (offset: number) => void
   onSaved: (item: Material) => void
-  onRetranscribe: () => void
+  /** Absent while another task runs. */
+  onRetranscribe?: () => void
   onRemoved: () => void
 }) {
   const { t } = useTranslation()
   const path = materialAudioPath(project.id, item.id)
   const player = usePlayer(path)
-  const [draft, setDraft] = useState<Draft>(() => draftOf(item))
+  const [draft, setDraft] = useState<RecordingDraft>(() => draftOf(item))
   const [blocked, setBlocked] = useState(false)
   const [saving, setSaving] = useState(false)
   const [adding, setAdding] = useState<string | null>(null)
@@ -634,16 +635,16 @@ function RecordingDetail({
 
         <div className="flex shrink-0 flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <SectionLabel>{t('page_models.text')}</SectionLabel>
+            <SectionLabel oneLine>{t('page_models.text')}</SectionLabel>
             {status === 'problem' && (
-              <span className="rounded-pill bg-danger-bg px-2 py-0.5 text-[11.5px] font-bold text-danger-text">
+              <TextBadge className="bg-danger-bg text-danger-text">
                 {t('page_models.recording_problem')}
-              </span>
+              </TextBadge>
             )}
             {status === 'review' && (
-              <span className="rounded-pill bg-sound-soft px-2 py-0.5 text-[11.5px] font-bold text-sound-raw">
+              <TextBadge className="bg-sound-soft text-sound-raw">
                 {t('page_models.asr_differs')}
-              </span>
+              </TextBadge>
             )}
             {status === 'language' && (
               <TextBadge className="bg-sound-soft text-sound-raw">
@@ -651,9 +652,9 @@ function RecordingDetail({
               </TextBadge>
             )}
             {status === 'ok' && asr?.check_text && (
-              <span className="rounded-pill bg-success-bg px-2 py-0.5 text-[11.5px] font-bold text-success-fg">
+              <TextBadge className="bg-success-bg text-success-fg">
                 {t('page_models.asr_agrees')}
-              </span>
+              </TextBadge>
             )}
           </div>
           <CompactTagEditor
@@ -687,11 +688,11 @@ function RecordingDetail({
 
         <div className="flex shrink-0 flex-col gap-1.5">
           <div className="flex items-center gap-2">
-            <SectionLabel>{t('page_models.style_caption')}</SectionLabel>
+            <SectionLabel oneLine>{t('page_models.style_caption')}</SectionLabel>
             <button
               type="button"
               onClick={() => setAdding('')}
-              className="border-0 bg-transparent p-0 text-xs font-bold text-accent-text underline"
+              className="ml-auto shrink-0 border-0 bg-transparent p-0 text-xs font-bold whitespace-nowrap text-accent-text underline"
             >
               {t('page_models.add_style_caption')}
             </button>
@@ -749,7 +750,7 @@ function RecordingDetail({
           onCheckedChange={(included) => setDraft((value) => ({ ...value, included }))}
         />
         <div className="ml-auto flex gap-2">
-          <Button size="pill" disabled={busy} onClick={onRetranscribe}>
+          <Button size="pill" disabled={busy || !onRetranscribe} onClick={onRetranscribe}>
             {t('page_models.retranscribe')}
           </Button>
           <Button
@@ -764,6 +765,21 @@ function RecordingDetail({
         </div>
       </div>
     </section>
+  )
+}
+
+/** The pill beside the text's title; it elides where the title leaves too little room. */
+function TextBadge({ className, children }: { className: string; children: string }) {
+  return (
+    <span
+      className={cn(
+        'ml-auto min-w-0 truncate rounded-pill px-2 py-0.5 text-[11.5px] font-bold',
+        className,
+      )}
+      title={children}
+    >
+      {children}
+    </span>
   )
 }
 
@@ -799,8 +815,13 @@ function VoiceCaption({ project, busy }: { project: Project; busy: boolean }) {
   return (
     <div className="flex shrink-0 flex-col gap-1.5">
       <div className="flex items-center gap-2">
-        <SectionLabel>{t('page_models.voice_caption')}</SectionLabel>
-        <span className="text-xs text-muted">{t('page_models.voice_caption_shared')}</span>
+        <SectionLabel oneLine>{t('page_models.voice_caption')}</SectionLabel>
+        <span
+          className="min-w-0 flex-1 truncate text-right text-xs text-muted"
+          title={t('page_models.voice_caption_shared')}
+        >
+          {t('page_models.voice_caption_shared')}
+        </span>
       </div>
       <input
         value={value}
