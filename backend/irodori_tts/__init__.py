@@ -9,7 +9,8 @@ from pathlib import Path
 
 
 def _carried_ffmpeg(root: Path) -> Path | None:
-    """The FFmpeg of a checkout (root/runtime) or a package (beside its app folder)."""
+    """The FFmpeg of a checkout (root/runtime) or an installed copy (beside its backend
+    folder)."""
     for folder in (root / "runtime/ffmpeg", root.parent / "runtime/ffmpeg"):
         if folder.is_dir():
             return folder

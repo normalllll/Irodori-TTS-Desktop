@@ -344,14 +344,17 @@ def adopt_cached_resources(root: Path) -> bool:
 
 
 def cache_root(repo: Path | None = None) -> Path:
-    """Where downloaded resources and add-ons live: the resource pack of a packaged launcher,
-    else the checkout's .cache."""
+    """Where downloaded resources and add-ons live: IRODORI_CACHE (the app sets it), else the
+    resources folder of an installed copy, else the checkout's .cache."""
+    from .paths import package_root
+
     repo = repo or Path(__file__).resolve().parents[2]
-    return Path(os.environ.get("IRODORI_CACHE", str(repo / ".cache")))
+    package = package_root()
+    fallback = package / "resources" if package else repo / ".cache"
+    return Path(os.environ.get("IRODORI_CACHE") or fallback)
 
 
 def configure_environment(repo: Path) -> None:
-    # Packaged launchers set IRODORI_CACHE to the independently updatable resource pack.
     cache = cache_root(repo)
     os.environ.setdefault("HF_HOME", str(cache / "huggingface"))
     os.environ.setdefault("TORCH_HOME", str(cache / "torch"))

@@ -360,12 +360,12 @@ class StoreReviewTests(unittest.TestCase):
             ["LICENSE.txt", "avcodec-62.dll", "ffmpeg.exe"],
         )
         package = self.root / "package"
-        build_desktop.bundle_ffmpeg(package, unpacked)
+        build_desktop.stage_ffmpeg(package, unpacked)
         self.assertTrue((package / "runtime/ffmpeg/LICENSE.txt").is_file())
-        # A checkout has it under its root, a package beside its app folder.
+        # A checkout has it under its backend folder, an installed copy beside that folder.
         self.assertEqual(_carried_ffmpeg(self.root / "checkout"), unpacked)
-        self.assertEqual(_carried_ffmpeg(package / "app"), package / "runtime/ffmpeg")
-        self.assertIsNone(_carried_ffmpeg(self.root / "elsewhere/app"))
+        self.assertEqual(_carried_ffmpeg(package / "backend"), package / "runtime/ffmpeg")
+        self.assertIsNone(_carried_ffmpeg(self.root / "elsewhere/backend"))
 
         static = self.root / "static.zip"
         with zipfile.ZipFile(static, "w") as stream:
@@ -374,13 +374,15 @@ class StoreReviewTests(unittest.TestCase):
             build_desktop.unpack_ffmpeg(static, unpacked)
         self.assertTrue((unpacked / "avcodec-62.dll").is_file())
         with self.assertRaises(RuntimeError):
-            build_desktop.bundle_ffmpeg(package, self.root / "missing")
+            build_desktop.stage_ffmpeg(self.root / "other", self.root / "missing")
 
     def test_packages_carry_installed_addons_and_no_models(self):
         from irodori_tts.desktop import asr
         from scripts import build_desktop
 
-        bundle = self.root / "bundle"
+        stage, source = self.root / "stage", self.root / "addons"
+        (source / "qwen3-asr/site").mkdir(parents=True)
+        (source / "qwen3-asr/site/module.py").write_text("", encoding="utf-8")
         current = {"qwen3-asr"}
         installed = []
         with (
@@ -393,8 +395,14 @@ class StoreReviewTests(unittest.TestCase):
                 side_effect=lambda key, root, progress: installed.append((key, root)),
             ),
         ):
-            build_desktop.bundle_addons(bundle)
-        self.assertEqual(installed, [("funasr", bundle / "resources/addons")])
+            self.assertEqual(build_desktop.stage_addons(stage, source), [])
+            self.assertEqual(installed, [("funasr", stage / "resources/addons")])
+            self.assertTrue((stage / "resources/addons/qwen3-asr/site/module.py").is_file())
+            # Offline, a missing add-on is left out instead of downloaded.
+            installed.clear()
+            offline = self.root / "offline"
+            self.assertEqual(build_desktop.stage_addons(offline, source, offline=True), ["funasr"])
+            self.assertEqual(installed, [])
 
     def test_every_model_file_has_a_pinned_size_and_hash(self):
         from irodori_tts.desktop import asr
@@ -1249,6 +1257,22 @@ class StoreReviewTests(unittest.TestCase):
             (package / paths.LAUNCHER).write_bytes(b"")
             self.assertEqual(paths.package_root(), package)
             self.assertEqual(paths.default_data_root(), package / "data")
+
+    def test_downloads_live_in_the_resources_of_an_installed_copy(self):
+        from irodori_tts.desktop import paths
+        from irodori_tts.desktop.resources import cache_root
+
+        package = self.root / "package"
+        (package / "backend").mkdir(parents=True)
+        with (
+            patch.object(paths, "REPO", package / "backend"),
+            patch.dict(os.environ, {"IRODORI_CACHE": ""}),
+        ):
+            self.assertEqual(cache_root(package / "backend"), package / "backend/.cache")
+            (package / paths.LAUNCHER).write_bytes(b"")
+            self.assertEqual(cache_root(package / "backend"), package / "resources")
+            os.environ["IRODORI_CACHE"] = str(self.root / "elsewhere")
+            self.assertEqual(cache_root(package / "backend"), self.root / "elsewhere")
 
     def test_importing_the_package_does_not_load_torch(self):
         code = "import sys, irodori_tts; print('torch' in sys.modules)"
