@@ -9,6 +9,9 @@
   --fill-strong: #eef3f8;
   --footer: #fafcfe;
   --row-active: #f6f9fc;
+  /* The current row on a filled area. It matches no surface around the area, so it reads as
+   * a highlight and not as a gap: a faint accent here, a step lighter than the fill in dark. */
+  --row-active-on-fill: #edf7fd;
   /* The background of inputs. A well, itself filled, gives its inputs the surface colour. */
   --field: var(--fill);
 
@@ -78,6 +81,7 @@
   --fill-strong: #2a2628;
   --footer: #1a1719;
   --row-active: #252124;
+  --row-active-on-fill: #2e2a2d;
   --field: var(--fill);
 
   --border: #383235;
