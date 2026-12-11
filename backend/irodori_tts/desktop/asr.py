@@ -963,16 +963,18 @@ def prepare_units(
                 + fmt(f" ({relative})")
             )
             continue
-        cuts = split_points(data.mean(axis=1), rate) if split else [(0.0, samples / rate)]
+        whole = [(0.0, samples / rate)]
+        cuts = split_points(data.mean(axis=1), rate) if split else whole
         checksum = digest(original)
-        if len(cuts) == 1:
+        if cuts == whole:
             pieces = [(None, original, None, model_length(samples, rate), relative)]
         else:
+            # A long recording keeps only its clips: pauses between them and stretches with
+            # no speech are left out, possibly the whole file.
             stats["split_files"] += 1
             pieces = []
-            bounds = [round(start * rate) for start, _ in cuts] + [samples]
             for number, (start, end) in enumerate(cuts, 1):
-                piece = data[bounds[number - 1] : bounds[number]]
+                piece = data[round(start * rate) : round(end * rate)]
                 target = staging / f"{identity()}.flac"
                 sf.write(target, piece, rate, format="FLAC", subtype="PCM_16")
                 pieces.append(

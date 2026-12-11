@@ -50,7 +50,7 @@
   "saving_recordings": "Saving recordings…",
   "segment_source": "Cut from {file}, {start}–{end} s",
   "settings_title": "Automatic transcription",
-  "split": "Split recordings longer than 12 seconds at silences",
+  "split": "Split recordings over 12 s, dropping silence and noise",
   "start": "Start",
   "state_missing": "not downloaded",
   "state_ready": "downloaded",

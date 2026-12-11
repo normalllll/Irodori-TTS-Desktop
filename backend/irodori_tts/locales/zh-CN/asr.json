@@ -50,7 +50,7 @@
   "saving_recordings": "正在保存录音…",
   "segment_source": "切自 {file}，{start}–{end} 秒",
   "settings_title": "自动转写",
-  "split": "将超过 12 秒的录音在静音处切开",
+  "split": "切开超过 12 秒的录音，去掉静音和杂音",
   "start": "开始转写",
   "state_missing": "未下载",
   "state_ready": "已下载",

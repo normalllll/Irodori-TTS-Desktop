@@ -32,13 +32,15 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/components/ui/cn'
 import { confirm } from '@/components/ui/confirm'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Menu, MenuItem, MenuSeparator } from '@/components/ui/menu'
+import { Menu, MenuCheckboxItem, MenuItem, MenuSeparator } from '@/components/ui/menu'
+import { Switch } from '@/components/ui/switch'
 import { showError } from '@/components/ui/toasts'
 import { MiniWaveform } from '@/features/audio/MiniWaveform'
 import { CompactTagEditor } from '@/features/tag-editor/CompactTagEditor'
 import { stripTags } from '@/features/tag-editor/tags'
 import { onFileDrop, pickFiles, pickFolder } from '@/platform/files'
-import { useBusy } from './data'
+import { useSettingsStore } from '@/stores/settings'
+import { useBusy, useProjectTask } from './data'
 import {
   cleanCaptions,
   draftOf,
@@ -77,6 +79,9 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
   const [selectedId, setSelectedId] = useState<string | null>(focus ?? null)
   // A transcription starts only while the backend runs nothing else.
   const waiting = useBusy()
+  const split = useSettingsStore((state) => state.splitLongRecordings)
+  const setSplit = useSettingsStore((state) => state.setSplitLongRecordings)
+  const importing = useProjectTask(project.root)?.kind === 'transcribe'
   const attention = project.materials.filter(needsAttention).length
   // With nothing left to review the filter is off and cannot be turned on.
   const attentionOnly = attentionWanted && attention > 0
@@ -142,7 +147,8 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
         const result = await importRecordings(project.id, folder, csv)
         if (result.imported.length === 0) showError(t('page_models.import_nothing'))
       } else {
-        await transcribe(project.id, { folder })
+        // Text that comes with the recordings belongs to whole files, so only these are cut.
+        await transcribe(project.id, { folder, split })
       }
       void refresh()
     } catch (error) {
@@ -253,6 +259,10 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
               {t('page_models.csv_template')}
             </MenuItem>
             <MenuSeparator />
+            <MenuCheckboxItem checked={split} onCheckedChange={setSplit}>
+              {t('asr.split')}
+            </MenuCheckboxItem>
+            <MenuSeparator />
             <MenuItem
               disabled={rows.length === 0 || waiting}
               onClick={() => void retranscribe(rows.map((item) => item.id))}
@@ -311,19 +321,33 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           </p>
         )}
 
-        {project.materials.length === 0 ? (
+        {project.materials.length === 0 && importing ? (
+          <EmptyState
+            className="flex-1"
+            title={t('page_models.importing_recordings')}
+            description={t('page_models.importing_recordings_hint')}
+          />
+        ) : project.materials.length === 0 ? (
           <EmptyState
             className="flex-1"
             title={t('page_models.no_recordings')}
             description={t('page_models.no_recordings_hint')}
             action={
-              <Button
-                size="pill"
-                disabled={busy || waiting}
-                onClick={() => void importAndTranscribe()}
-              >
-                {t('page_models.import_recordings')}
-              </Button>
+              <div className="flex flex-col items-center gap-3">
+                <Button
+                  size="pill"
+                  disabled={busy || waiting}
+                  onClick={() => void importAndTranscribe()}
+                >
+                  {t('page_models.import_recordings')}
+                </Button>
+                <Switch
+                  checked={split}
+                  onCheckedChange={setSplit}
+                  label={t('asr.split')}
+                  className="font-medium text-fg-3"
+                />
+              </div>
             }
           />
         ) : (

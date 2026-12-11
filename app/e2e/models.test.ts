@@ -253,6 +253,58 @@ describe('flows', () => {
   }, 60_000)
 })
 
+describe('splitting long recordings at import', () => {
+  const transcribeBodies = (page: Page) => {
+    const bodies: { split?: boolean; folder?: string | null }[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().endsWith('/transcribe'))
+        bodies.push(JSON.parse(request.postData() ?? '{}'))
+    })
+    return bodies
+  }
+
+  it('is on by default, shown before the first import', async () => {
+    const { page, errors } = await open('?model=project:p-new&step=recordings')
+    const bodies = transcribeBodies(page)
+    // Nothing imports while the seeded training runs.
+    await stopSeededTraining(page)
+    await page.getByText('等当前任务结束后才能开始。').waitFor({ state: 'detached' })
+    const toggle = page.getByRole('switch', { name: '切开超过 12 秒的录音，去掉静音和杂音' })
+    await toggle.waitFor()
+    expect(await toggle.isChecked()).toBe(true)
+    await page
+      .getByRole('main')
+      .getByRole('button', { name: '导入录音', exact: true })
+      .last()
+      .click()
+    await page.waitForTimeout(300)
+    expect(bodies.map((body) => body.split)).toEqual([true])
+    expect(errors).toEqual([])
+    await page.close()
+  }, 60_000)
+
+  it('can be turned off from the menu', async () => {
+    const { page, errors } = await open('?model=project:p-yui&step=recordings')
+    const bodies = transcribeBodies(page)
+    // Nothing imports while the seeded training runs.
+    await stopSeededTraining(page)
+    await page.getByText('等当前任务结束后才能开始。').waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: '更多' }).click()
+    const item = page.getByRole('menuitemcheckbox', {
+      name: '切开超过 12 秒的录音，去掉静音和杂音',
+    })
+    expect(await item.getAttribute('aria-checked')).toBe('true')
+    await item.click()
+    expect(await item.getAttribute('aria-checked')).toBe('false')
+    await page.keyboard.press('Escape')
+    await page.getByRole('main').getByRole('button', { name: '导入录音' }).first().click()
+    await page.waitForTimeout(300)
+    expect(bodies.map((body) => body.split)).toEqual([false])
+    expect(errors).toEqual([])
+    await page.close()
+  }, 60_000)
+})
+
 describe('fit', () => {
   const states = [
     ['recordings', '?model=project:p-yui&step=recordings', '导入录音'],
