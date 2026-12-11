@@ -324,7 +324,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
                 {t('page_models.column_wave')}
               </span>
               <span className="w-14 shrink-0">{t('page_models.column_duration')}</span>
-              <span className="w-[62px] shrink-0">{t('page_models.column_status')}</span>
+              <span className="w-[96px] shrink-0">{t('page_models.column_status')}</span>
             </div>
             <div
               role="list"
@@ -468,7 +468,7 @@ function RecordingRow({
             ? t('page_models.seconds', { value: item.duration.toFixed(1) })
             : '–'}
         </span>
-        <span className="w-[62px] shrink-0 text-xs font-bold">
+        <span className="w-[96px] shrink-0 text-xs font-bold">
           <ToneText tone={RECORDING_TONE[status]}>{recordingStatusText(t, status)}</ToneText>
         </span>
       </button>
@@ -645,6 +645,11 @@ function RecordingDetail({
                 {t('page_models.asr_differs')}
               </span>
             )}
+            {status === 'language' && (
+              <TextBadge className="bg-sound-soft text-sound-raw">
+                {t('page_models.recording_language')}
+              </TextBadge>
+            )}
             {status === 'ok' && asr?.check_text && (
               <span className="rounded-pill bg-success-bg px-2 py-0.5 text-[11.5px] font-bold text-success-fg">
                 {t('page_models.asr_agrees')}
@@ -662,7 +667,12 @@ function RecordingDetail({
               {errorText}
             </p>
           )}
-          {status === 'review' && asr?.check_text && (
+          {status === 'language' && (
+            <p className="m-0 text-xs font-bold break-words text-sound-raw">
+              {t('page_models.not_japanese_note')}
+            </p>
+          )}
+          {(status === 'review' || status === 'language') && asr?.check_text && (
             <p className="m-0 text-xs break-words text-fg-4">
               {t('page_models.check_reading')}{' '}
               <span lang="ja" className="font-ja select-text">

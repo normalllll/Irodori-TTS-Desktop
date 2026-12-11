@@ -37,6 +37,7 @@ const material = (fields: Partial<Material> = {}): Material => ({
   duration: 2,
   error: null,
   needs_review: false,
+  not_japanese: false,
   transcribing: false,
   ...fields,
 })
@@ -167,6 +168,7 @@ describe('recordings', () => {
     expect(recordingStatus(material())).toBe('ok')
     expect(recordingStatus(material({ needs_review: true }))).toBe('review')
     expect(recordingStatus(material({ needs_review: true, error: 'broken' }))).toBe('problem')
+    expect(recordingStatus(material({ needs_review: true, not_japanese: true }))).toBe('language')
     expect(recordingStatus(material({ transcribing: true, error: 'broken' }))).toBe('transcribing')
   })
 

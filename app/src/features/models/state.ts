@@ -110,13 +110,16 @@ export const PROJECT_STATE_TONE: Record<ProjectState['kind'], Tone> = {
 
 // Recordings.
 
-export type RecordingStatus = 'ok' | 'review' | 'problem' | 'transcribing'
+export type RecordingStatus = 'ok' | 'review' | 'language' | 'problem' | 'transcribing'
 
-export function recordingStatus(
-  material: Pick<Material, 'error' | 'needs_review'> & Partial<Pick<Material, 'transcribing'>>,
-): RecordingStatus {
+type StatusFields = Pick<Material, 'error' | 'needs_review'> &
+  Partial<Pick<Material, 'transcribing' | 'not_japanese'>>
+
+export function recordingStatus(material: StatusFields): RecordingStatus {
   if (material.transcribing) return 'transcribing'
   if (material.error) return 'problem'
+  // The speech model only speaks Japanese; this matters more than a disagreeing transcript.
+  if (material.not_japanese) return 'language'
   if (material.needs_review) return 'review'
   return 'ok'
 }
@@ -124,17 +127,16 @@ export function recordingStatus(
 export const RECORDING_TONE: Record<RecordingStatus, Tone> = {
   ok: 'ok',
   review: 'warn',
+  language: 'warn',
   problem: 'danger',
   transcribing: 'neutral',
 }
 
 /** Recordings the review filter shows: those that need review or have a problem. A recording
  * still being transcribed is not yet either. */
-export function needsAttention(
-  material: Pick<Material, 'error' | 'needs_review'> & Partial<Pick<Material, 'transcribing'>>,
-): boolean {
+export function needsAttention(material: StatusFields): boolean {
   const status = recordingStatus(material)
-  return status === 'review' || status === 'problem'
+  return status === 'review' || status === 'language' || status === 'problem'
 }
 
 export function filterRecordings(

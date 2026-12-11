@@ -62,6 +62,7 @@ function materials(prefix: string, lines: string[], count: number, start = 0): M
       duration: Math.round((1.8 + ((number * 37) % 50) / 10) * 10) / 10,
       error: null,
       needs_review: false,
+      not_japanese: false,
       sha256: `${prefix}-${number}-audio`,
       transcribing: false,
     }
@@ -108,6 +109,8 @@ function seedProjects(): MockProject[] {
   const yui = materials('yui', LINES, 86)
   yui[1]!.style_captions = ['害羞地，小声试探着问', '犹豫着，带点撒娇']
   for (const index of [2, 5, 8]) yui[index]!.needs_review = true
+  // A line in another language: the transcription heard it and flagged it.
+  yui[5]!.not_japanese = true
 
   const mio = materials('mio', READING, 18)
 
@@ -797,7 +800,10 @@ export const modelsHandlers: HttpHandler[] = [
       if (typeof edit.text === 'string') item.text = edit.text
       if (Array.isArray(edit.style_captions)) item.style_captions = edit.style_captions
       if (typeof edit.included === 'boolean') item.included = edit.included
-      if (edit.reviewed) item.needs_review = false
+      if (edit.reviewed) {
+        item.needs_review = false
+        item.not_japanese = false
+      }
       project.revision += 1
       project.initialized = false
       return json(item)
@@ -823,7 +829,11 @@ export const modelsHandlers: HttpHandler[] = [
       const project = findProject(params.id)
       if (!project) return error(404, 'api.unknown_project')
       const { ids } = (await request.json()) as { ids: string[] }
-      for (const item of project.materials) if (ids.includes(item.id)) item.needs_review = false
+      for (const item of project.materials) {
+        if (!ids.includes(item.id)) continue
+        item.needs_review = false
+        item.not_japanese = false
+      }
       return json({ count: ids.length })
     }),
   ),
