@@ -10,7 +10,7 @@ import {
   Search16Regular,
 } from '@fluentui/react-icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { showApiError, translateMessage, isMessage } from '@/api/messages'
 import {
@@ -52,6 +52,7 @@ import {
   type RecordingStatus,
 } from './state'
 import { IconButton, PANEL, PlayButton, SectionLabel, ToneText } from './ui'
+import { useRowWindow } from './rowWindow'
 import { usePlayer } from './usePlayer'
 
 export function recordingStatusText(t: (key: string) => string, status: RecordingStatus): string {
@@ -64,6 +65,9 @@ export interface RecordingsStepProps {
   /** A recording to open, such as one preprocessing failed on. */
   focus?: string | null
 }
+
+/** The height of a recording's row; the list places each row by it. */
+const ROW_HEIGHT = 46
 
 export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
   const { t } = useTranslation()
@@ -81,6 +85,20 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
     [project.materials, query, attentionOnly],
   )
   const signature = useMemo(() => peaksSignature(project.materials), [project.materials])
+  const { attach: attachRows, first, end } = useRowWindow(rows.length, ROW_HEIGHT)
+  // The row that plays stays rendered when it scrolls away, so its sound goes on.
+  const [playingId, setPlayingId] = useState<string | null>(null)
+  const reportPlaying = useCallback(
+    (id: string, playing: boolean) =>
+      setPlayingId((current) => (playing ? id : current === id ? null : current)),
+    [],
+  )
+  const playingIndex = playingId ? rows.findIndex((item) => item.id === playingId) : -1
+  const rendered: number[] = []
+  for (let index = first; index < end; index += 1) rendered.push(index)
+  if (playingIndex >= 0 && (playingIndex < first || playingIndex >= end)) {
+    rendered.push(playingIndex)
+  }
   const { data: peaks } = useQuery(projectPeaksQuery(project.id, signature))
   const selected =
     project.materials.find((item) => item.id === selectedId) ?? rows[0] ?? project.materials[0]
@@ -326,27 +344,41 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
               <span className="w-[96px] shrink-0">{t('page_models.column_status')}</span>
             </div>
             <div
-              role="list"
-              aria-label={t('page_models.recordings_label')}
-              className="scrollbar-clear-corner flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
+              ref={attachRows}
+              className="scrollbar-clear-corner min-h-0 flex-1 overflow-y-auto px-2 pb-2"
             >
               {rows.length === 0 && (
                 <p className="m-0 p-4 text-center text-xs text-muted">
                   {t('page_models.nothing_matches')}
                 </p>
               )}
-              {rows.map((item) => (
-                <RecordingRow
-                  key={item.id}
-                  projectId={project.id}
-                  item={item}
-                  peaks={peaks?.get(item.id) ?? null}
-                  active={item.id === selected?.id}
-                  busy={busy}
-                  onSelect={() => setSelectedId(item.id)}
-                  onInclude={(included) => void setIncluded(item, included)}
-                />
-              ))}
+              {/* Only the rows near the scroll position are rendered, each at its own place. */}
+              <div
+                role="list"
+                aria-label={t('page_models.recordings_label')}
+                className="relative"
+                style={{ height: rows.length * ROW_HEIGHT }}
+              >
+                {rendered.map((index) => {
+                  const item = rows[index]!
+                  return (
+                    <RecordingRow
+                      key={item.id}
+                      style={{ top: index * ROW_HEIGHT }}
+                      position={index + 1}
+                      total={rows.length}
+                      onPlaying={reportPlaying}
+                      projectId={project.id}
+                      item={item}
+                      peaks={peaks?.get(item.id) ?? null}
+                      active={item.id === selected?.id}
+                      busy={busy}
+                      onSelect={() => setSelectedId(item.id)}
+                      onInclude={(included) => void setIncluded(item, included)}
+                    />
+                  )
+                })}
+              </div>
             </div>
           </>
         )}
@@ -392,6 +424,10 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
 }
 
 function RecordingRow({
+  style,
+  position,
+  total,
+  onPlaying,
   projectId,
   item,
   peaks,
@@ -400,6 +436,10 @@ function RecordingRow({
   onSelect,
   onInclude,
 }: {
+  style: CSSProperties
+  position: number
+  total: number
+  onPlaying: (id: string, playing: boolean) => void
   projectId: string
   item: Material
   peaks: Float32Array | null
@@ -412,11 +452,18 @@ function RecordingRow({
   const path = materialAudioPath(projectId, item.id)
   const { playing, toggle } = usePlayer(path)
   const status = recordingStatus(item)
+  useEffect(() => {
+    onPlaying(item.id, playing)
+    return () => onPlaying(item.id, false)
+  }, [onPlaying, item.id, playing])
   return (
     <div
       role="listitem"
+      aria-posinset={position}
+      aria-setsize={total}
+      style={style}
       className={cn(
-        'flex h-[46px] shrink-0 items-center gap-3 rounded-[10px] px-2',
+        'absolute inset-x-0 flex h-[46px] items-center gap-3 rounded-[10px] px-2',
         active ? 'bg-accent-soft' : 'hover:bg-row-active',
       )}
     >
