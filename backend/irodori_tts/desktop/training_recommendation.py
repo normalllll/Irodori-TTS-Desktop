@@ -22,9 +22,15 @@ class PlanningPolicy:
     # effective batch independent of device speed: faster is not evidence of better audio.
     exposures: int = 100
     effective_batch: int = 8
-    # The catalog envelopes are measured peaks rounded up, so the margin covers other programs
-    # allocating while training runs rather than errors in the estimate.
-    usable_memory_fraction: float = 0.85
+    # LoRA loss on a single speaker levels off within a few thousand updates however many
+    # recordings there are, so a large project trains each recording fewer times instead of
+    # taking proportionally longer.
+    max_steps: int = 3500
+    # The catalog envelopes are fitted to measured peaks, so the margin covers other programs
+    # allocating while training runs. Running past the card's memory is worse than a smaller
+    # batch: on Windows the driver moves the overflow to system memory and every step slows
+    # down several times instead of failing.
+    usable_memory_fraction: float = 0.9
     # How much a second of reference audio costs next to a second of the clip being learned:
     # the reference goes through the speaker encoder at a quarter of the clip's resolution.
     reference_weight: float = 0.25
@@ -123,7 +129,7 @@ def plan_training(project: dict, settings: dict, gpu: dict | None, base=None) ->
                 batch = candidate
                 break
     checkpointing = True
-    steps = math.ceil(POLICY.exposures * count / effective)
+    steps = min(math.ceil(POLICY.exposures * count / effective), POLICY.max_steps)
     values = {
         "batch_size": batch,
         "gradient_accumulation_steps": effective // batch,

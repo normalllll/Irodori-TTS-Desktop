@@ -106,7 +106,7 @@ SMALL_ARCHITECTURE = {
 SMALL_TOKENIZER = 6_721_090 + 928
 QUANTIZED_MODEL = "int8-weight-only/model.safetensors"
 
-# The memory figures are estimates from the size of the weights, not measurements.
+# Generation figures are estimates from the size of the weights unless marked as measured.
 CATALOG = (
     CatalogBase(
         id="v5-small",
@@ -125,9 +125,10 @@ CATALOG = (
                 generation_memory=3.0,
             ),
         ),
-        # Measured with gradient checkpointing, bf16, 120 s references: batch 1 peaked at
-        # 5.7 GiB with the CUDA context, batch 8 of clips up to 13 s at 7.1 GiB.
-        training_memory=(6.0, 0.5),
+        # Fitted to peaks measured with gradient checkpointing, bf16 and 120 s references,
+        # the CUDA context included: batch 1 at 5.7 GiB and batch 8 of clips up to 13 s at
+        # 7.1 GiB, about 0.2 GiB a recording at that length (0.42 GiB at the longest clip).
+        training_memory=(5.5, 0.42),
         default=True,
         size=4_747_968_826 + SMALL_TOKENIZER,
         # Measured: a short clip reserved 5.3 GiB (int8 2.7 GiB) plus a 0.3 GiB CUDA context.
