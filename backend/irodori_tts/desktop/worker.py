@@ -891,6 +891,9 @@ def execute(payload: dict, runtime=None):
         download = payload["kind"] == "resources" and not payload.get("verify")
         # Transcription uses its own models; installing an add-on or downloading those models
         # needs none of the speech model's.
+        if speech and payload["kind"] != "resources":
+            # Each file's name means something only on the page that downloads them.
+            channel.emit("stage", message=t("worker.checking_model_files"), item="speech")
         resources = (
             resolve_resources(
                 Path(payload["resource_root"]),
@@ -898,7 +901,11 @@ def execute(payload: dict, runtime=None):
                 verify=payload.get("verify", False),
                 cancel=channel.stopped,
                 repair=payload.get("repair", False),
-                progress=lambda message: channel.emit("stage", message=message, item="speech"),
+                progress=(
+                    (lambda message: channel.emit("stage", message=message, item="speech"))
+                    if payload["kind"] == "resources"
+                    else None
+                ),
                 received=shared_progress(channel) if download else None,
                 bases=task_bases(payload),
             )

@@ -14,5 +14,6 @@
   "the_current_task_ran_out_of_gpu": "The current task ran out of GPU memory. Reduce batch size, target length or rank for a new run. Complete checkpoints are preserved.\n",
   "this_device_does_not_support_this_run": "This device does not support this run's BF16 precision. Resume on a BF16 device, or create a new run using FP32.",
   "training_did_not_publish_a_complete_checkpoint": "Training did not publish a complete checkpoint",
-  "writing_manifest": "Writing the training list"
+  "writing_manifest": "Writing the training list",
+  "checking_model_files": "Checking the model files…"
 }

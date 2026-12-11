@@ -14,5 +14,6 @@
   "the_current_task_ran_out_of_gpu": "当前任务显存不足。请降低 batch、目标长度或 rank 后开始新训练；完整检查点已保留。\n",
   "this_device_does_not_support_this_run": "当前设备不支持此运行使用的 BF16 精度。请在支持 BF16 的设备继续，或创建新运行使用 FP32。",
   "training_did_not_publish_a_complete_checkpoint": "训练未发布完整检查点",
-  "writing_manifest": "正在写入训练清单"
+  "writing_manifest": "正在写入训练清单",
+  "checking_model_files": "正在检查模型文件…"
 }
