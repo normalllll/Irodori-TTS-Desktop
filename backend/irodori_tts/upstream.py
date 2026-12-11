@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 UPSTREAM_URL = "https://github.com/normalllll/Irodori-TTS.git"
-UPSTREAM_COMMIT = "3e125baee3a0ad4935893981c2c1c03c742ecead"
+UPSTREAM_COMMIT = "7236d4507ceef3a96af7b35d7b194a3ee7964836"
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
 _checkout = SOURCE_ROOT / "third_party/Irodori-TTS"
 UPSTREAM_ROOT = _checkout if (_checkout / "irodori_tts/model.py").is_file() else SOURCE_ROOT
