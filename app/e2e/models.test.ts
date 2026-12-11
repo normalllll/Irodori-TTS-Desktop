@@ -46,6 +46,14 @@ async function open(search: string, options: Options = {}) {
   return { page, errors }
 }
 
+const stopSeededTraining = (page: Page) =>
+  page.evaluate(() =>
+    fetch('http://127.0.0.1:8765/v1/projects/p-haru/runs/r-haru-3/stop', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer mock-token' },
+    }),
+  )
+
 /** No horizontal scroll anywhere, no scroll of the page as a whole, and `primary` in view. */
 async function expectFits(page: Page, primary: Locator, wholePage = true) {
   const { width } = page.viewportSize()!
@@ -119,15 +127,27 @@ describe('flows', () => {
       await page.waitForTimeout(100)
     expect(requests.filter((url) => url.endsWith('/audio'))).toHaveLength(1)
     await play.click()
-    // A transcription lists its recordings at once and fills in their text as it goes.
-    const count = await rows.count()
-    await page.getByRole('button', { name: '导入录音' }).first().click()
+    // A transcription waits for the running task: the training the mock starts with is
+    // stopped first.
+    const importButton = page.getByRole('button', { name: '导入录音' }).first()
+    expect(await importButton.isDisabled()).toBe(true)
+    await page.getByText('等当前任务结束后才能开始。').waitFor()
+    await stopSeededTraining(page)
+    await page.getByText('等当前任务结束后才能开始。').waitFor({ state: 'detached' })
+    // A transcription lists its recordings at once and fills in their text as it goes. The list
+    // renders the rows near its scroll position; each row knows the size of the whole list.
+    const listed = async () => Number(await rows.first().getAttribute('aria-setsize'))
+    const count = await listed()
+    await importButton.click()
+    for (let tries = 0; (await listed()) === count && tries < 50; tries += 1)
+      await page.waitForTimeout(100)
+    expect(await listed()).toBe(count + 3)
+    await list.evaluate((element) => element.parentElement!.scrollTo({ top: element.scrollHeight }))
     await list.getByText('转写中…').first().waitFor()
-    expect(await rows.count()).toBe(count + 3)
     await shot(page, 'recordings-transcribing')
     await list.getByText('转写中…').first().waitFor({ state: 'detached', timeout: 10_000 })
     await list.getByText('转写中', { exact: true }).first().waitFor({ state: 'detached' })
-    expect(await rows.count()).toBe(count + 3)
+    expect(await listed()).toBe(count + 3)
     expect(errors).toEqual([])
     await page.close()
   }, 60_000)
@@ -152,12 +172,7 @@ describe('flows', () => {
     await issues.getByText('没有发现问题。').waitFor()
 
     // One task runs at a time: the training the mock starts with is stopped first.
-    await page.evaluate(() =>
-      fetch('http://127.0.0.1:8765/v1/projects/p-haru/runs/r-haru-3/stop', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer mock-token' },
-      }),
-    )
+    await stopSeededTraining(page)
     await page.waitForTimeout(1500)
     await start.click()
     await page.getByText('正在预处理').first().waitFor()
