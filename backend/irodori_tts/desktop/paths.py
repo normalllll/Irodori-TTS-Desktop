@@ -10,13 +10,14 @@ LAUNCHER = "Irodori-TTS-Desktop.exe"
 
 
 def package_root() -> Path | None:
-    """The package folder when the app runs from a built package: its launcher sits next to
-    the backend folder. None for a source checkout."""
+    """The installed folder when the backend runs from an installed copy: the app's program
+    sits next to the backend folder. None for a source checkout."""
     root = REPO.parent
     return root if (root / LAUNCHER).is_file() else None
 
 
 def default_data_root() -> Path:
-    """Data lives next to the software, where users find it: beside the launcher in a package
-    (not inside the backend folder, which an update replaces), else in the checkout."""
+    """Data lives next to the software, where users find it: beside the program in an
+    installed copy (not inside the backend folder, which an update replaces), else in the
+    checkout."""
     return (package_root() or REPO) / "data"

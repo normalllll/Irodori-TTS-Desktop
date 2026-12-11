@@ -344,7 +344,7 @@ def find_installer() -> list[str]:
     python = Path(sys.executable)
     names = ("uv.exe", "uv") if os.name == "nt" else ("uv",)
     candidates = [python.parent / name for name in names]
-    # A checkout keeps uv in its own runtime/; a directory bundle next to its app/ folder.
+    # A checkout keeps uv in its own runtime/; an installed copy beside its backend folder.
     here = Path(__file__).resolve()
     candidates += [here.parents[i] / "runtime" / name for i in (2, 3) for name in names]
     found = next((str(path) for path in candidates if path.is_file()), None) or shutil.which("uv")

@@ -1,4 +1,4 @@
-"""Read-only upstream locations for source checkouts and assembled directory apps."""
+"""Read-only locations of the pinned fork, in a checkout or an installed copy."""
 
 import sys
 from pathlib import Path
@@ -11,7 +11,7 @@ UPSTREAM_ROOT = _checkout if (_checkout / "irodori_tts/model.py").is_file() else
 
 
 def upstream_file(relative: str) -> Path:
-    """Assembled apps already contain baseline files underneath their app root."""
+    """A file of the pinned fork, by its path in the fork."""
     return UPSTREAM_ROOT / relative
 
 

@@ -153,13 +153,22 @@ fn abandon(mut child: Child, message: impl std::fmt::Display) -> LaunchError {
 
 /// Spawns the process and waits until it is ready.
 fn launch(app: &AppHandle, generation: u64) -> Result<Child, LaunchError> {
-    let python = paths::python();
-    let data_dir = paths::data_dir();
+    let layout = paths::Layout::current();
+    let python = layout.python();
+    let data_dir = layout.data_dir();
+    let cache_dir = layout.cache_dir();
     std::fs::create_dir_all(&data_dir)?;
     let token = process::new_token()?;
     log::info!("Starting the backend with {}", python.display());
 
-    let mut child = process::spawn(&python, &paths::backend_dir(), &data_dir, &token)?;
+    let mut child = process::spawn(&process::Launch {
+        python: &python,
+        dir: &layout.backend_dir(),
+        data_dir: &data_dir,
+        cache_dir: cache_dir.as_deref(),
+        isolated: layout.is_installed(),
+        token: &token,
+    })?;
     let job = match job::contain(&child) {
         Ok(job) => job,
         Err(error) => return Err(abandon(child, error)),

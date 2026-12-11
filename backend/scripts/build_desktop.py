@@ -1,28 +1,77 @@
-"""Assemble the pinned upstream baseline plus the desktop modules into a directory app."""
+"""Build the Windows installer.
+
+The backend, its Python runtime, FFmpeg, 7-Zip and the speech recognition add-ons are staged
+as one folder whose layout is the installed one, then `bun tauri build` bundles that folder
+as the app's resources into an NSIS installer (app/src-tauri/target/release/bundle/nsis).
+
+    .venv/Scripts/python.exe -m scripts.build_desktop [--ffmpeg <zip>]
+    .venv/Scripts/python.exe -m scripts.build_desktop --stage-only <dir>
+
+Installed layout (Tauri's resource folder is the folder of the exe; app/src-tauri/src/paths.rs
+reads the same names):
+
+    Irodori-TTS-Desktop.exe
+    python/       CPython 3.12 with the runtime packages of backend/.venv;
+                  Lib/site-packages/irodori-backend.pth puts backend/ on its path
+    backend/      irodori_tts, irodori_cli.py, examples, third_party/Irodori-TTS (the pinned fork)
+    runtime/      ffmpeg/, 7zip/
+    resources/    addons/ (shipped); huggingface/ and torch/ (downloads, written at run time)
+    data/         the user's data (written at run time)
+"""
 
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import io
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import tomllib
 import zipfile
+from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 
-from irodori_tts.desktop import asr
-from irodori_tts.desktop.exports import environment_report
-from irodori_tts.desktop.resources import RESOURCE_SPEC
-from irodori_tts.desktop.storage import digest, now, write_json
 from irodori_tts.upstream import UPSTREAM_COMMIT, UPSTREAM_ROOT, UPSTREAM_URL
 
 REPO = Path(__file__).resolve().parents[1]
+APP = REPO.parent / "app"
 FFMPEG = REPO / "runtime/ffmpeg"
+DEFAULT_STAGE = REPO / "build/desktop/stage"
+
+PYTHON = "python"
+BACKEND = "backend"
+RUNTIME = "runtime"
+RESOURCES = "resources"
+BACKEND_PATH_FILE = "irodori-backend.pth"
+MANIFEST = f"{BACKEND}/package-manifest.json"
+# Written while the app is used; never part of a build.
+USER_STATE = ("data", f"{RESOURCES}/huggingface", f"{RESOURCES}/torch")
+# Optional dependency groups that only development needs.
+DEV_EXTRAS = frozenset({"dev"})
+# A folder holding this file was made by this script and may be replaced by it.
+STAGE_MARKER = ".irodori-stage"
+# Standard library parts the app never runs.
+STDLIB_SKIP = frozenset({"test", "idlelib", "turtledemo"})
 
 
-def git_at(directory, *arguments, check=True):
+def normalize(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def ignore_artifacts(directory, names):
+    return [
+        name
+        for name in names
+        if name in {"__pycache__", ".locks", ".git"} or name.endswith((".pyc", ".lock"))
+    ]
+
+
+def git_at(directory: Path, *arguments: str, check=True):
     return subprocess.run(
         ["git", "-c", f"safe.directory={directory.as_posix()}", "-C", str(directory), *arguments],
         capture_output=True,
@@ -30,14 +79,16 @@ def git_at(directory, *arguments, check=True):
     )
 
 
-def source_provenance():
+def source_provenance() -> dict:
     head = git_at(UPSTREAM_ROOT, "rev-parse", "HEAD").stdout.decode().strip()
     dirty = git_at(
         UPSTREAM_ROOT, "status", "--porcelain=v1", "--untracked-files=all"
     ).stdout.decode()
-    link = git_at(REPO, "ls-files", "--stage", "--", "third_party/Irodori-TTS").stdout.decode().split()
+    link = (
+        git_at(REPO, "ls-files", "--stage", "--", "third_party/Irodori-TTS").stdout.decode().split()
+    )
     if head != UPSTREAM_COMMIT or dirty or link[:2] != ["160000", UPSTREAM_COMMIT]:
-        raise RuntimeError("Build requires the exact clean pinned upstream submodule and gitlink")
+        raise RuntimeError("The build needs the clean pinned fork submodule and its gitlink")
     commit = git_at(REPO, "rev-parse", "--verify", "HEAD", check=False)
     status = git_at(REPO, "status", "--porcelain=v1", "--untracked-files=all").stdout.decode()
     return {
@@ -46,152 +97,186 @@ def source_provenance():
             "project": "Irodori-TTS-Desktop",
             "commit": commit.stdout.decode().strip() if commit.returncode == 0 else None,
             "state": "uncommitted" if status or commit.returncode != 0 else "committed",
-            "unborn": commit.returncode != 0,
-            "working_tree_status": status.splitlines(),
         },
     }
 
 
-def assemble_app(app, provenance):
-    # Export actual fixed Git objects; the dirty outer checkout is never copied
-    # into upstream. Runtime apps are flat complete packages, with no Git lookup.
+# ---------------------------------------------------------------------------------------------
+# Python runtime
+
+
+def runtime_requirements(pyproject: Path) -> list[str]:
+    """The project's dependencies and every optional group except the development ones."""
+    project = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]
+    requirements = list(project.get("dependencies", []))
+    for extra, entries in project.get("optional-dependencies", {}).items():
+        if extra not in DEV_EXTRAS:
+            requirements += entries
+    return requirements
+
+
+def required_distributions(
+    requirements: Iterable[str], installed: dict[str, importlib.metadata.Distribution]
+) -> set[str]:
+    """The normalized names of the installed distributions the requirements need, followed
+    through each distribution's own requirements (with the extras asked for)."""
+    from packaging.requirements import Requirement
+
+    needed: set[str] = set()
+    seen: set[tuple[str, frozenset[str]]] = set()
+    pending = [(Requirement(text), frozenset()) for text in requirements]
+    while pending:
+        requirement, extras = pending.pop()
+        name = normalize(requirement.name)
+        if requirement.marker and not any(
+            requirement.marker.evaluate({"extra": extra}) for extra in (extras or {""})
+        ):
+            continue
+        if name not in installed:
+            continue
+        wanted = frozenset(requirement.extras)
+        if (name, wanted) in seen:
+            continue
+        seen.add((name, wanted))
+        needed.add(name)
+        pending += [(Requirement(text), wanted) for text in installed[name].requires or []]
+    return needed
+
+
+def excluded_files(site: Path, keep: set[str]) -> tuple[list[str], set[Path]]:
+    """The distributions in site-packages that are not kept, and their files there."""
+    names, files = [], set()
+    for distribution in importlib.metadata.distributions(path=[str(site)]):
+        name = normalize(distribution.metadata["Name"])
+        if name in keep:
+            continue
+        names.append(name)
+        for entry in distribution.files or []:
+            path = (site / entry).resolve()
+            if path.is_relative_to(site.resolve()):
+                files.add(path)
+    return sorted(names), files
+
+
+def copy_tree(source: Path, target: Path, skip=lambda path: False):
+    """Copy the files of source into target, leaving out bytecode, caches and what skip
+    names. Folders left without files are not created (the installer has none either)."""
+    for directory, folders, files in os.walk(source):
+        here = Path(directory)
+        folders[:] = [name for name in folders if not ignore_artifacts(here, [name])]
+        folders[:] = [name for name in folders if not skip(here / name)]
+        destination = target / here.relative_to(source)
+        for name in files:
+            path = here / name
+            if ignore_artifacts(here, [name]) or skip(path):
+                continue
+            destination.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, destination / name)
+
+
+def stage_python(stage: Path, base: Path, site: Path, pyproject: Path) -> list[str]:
+    """The base interpreter of the virtual environment, with the environment's packages in
+    its own site-packages: a self-contained Python that needs no pyvenv.cfg. Returns the
+    distributions left out."""
+    installed = {
+        normalize(distribution.metadata["Name"]): distribution
+        for distribution in importlib.metadata.distributions(path=[str(site)])
+    }
+    keep = required_distributions(runtime_requirements(pyproject), installed)
+    left_out, skipped = excluded_files(site, keep)
+    target = stage / PYTHON
+    base_site = (base / "Lib/site-packages").resolve()
+    stdlib = {(base / "Lib" / name).resolve() for name in STDLIB_SKIP}
+    copy_tree(
+        base,
+        target,
+        lambda path: (
+            path.resolve() in stdlib
+            or path.resolve() == base_site
+            or path.resolve() == (base / "Scripts").resolve()
+        ),
+    )
+    copy_tree(
+        site,
+        target / "Lib/site-packages",
+        lambda path: (
+            path.resolve() in skipped or path.name in {"_virtualenv.pth", "_virtualenv.py"}
+        ),
+    )
+    (target / "Lib/site-packages" / BACKEND_PATH_FILE).write_text(
+        f"../../../{BACKEND}\n", encoding="utf-8"
+    )
+    return left_out
+
+
+# ---------------------------------------------------------------------------------------------
+# Backend, tools and add-ons
+
+
+def stage_backend(stage: Path, provenance: dict):
+    """The backend code, and the fork at its pinned commit from Git's objects (never the
+    working tree of the submodule)."""
+    target = stage / BACKEND
+    target.mkdir(parents=True)
+    for name in ("irodori_tts", "examples"):
+        copy_tree(REPO / name, target / name)
+    shutil.copy2(REPO / "irodori_cli.py", target / "irodori_cli.py")
+    upstream = target / "third_party/Irodori-TTS"
+    upstream.mkdir(parents=True)
     archive = git_at(UPSTREAM_ROOT, "archive", "--format=zip", UPSTREAM_COMMIT).stdout
     with zipfile.ZipFile(io.BytesIO(archive)) as baseline:
         for name in baseline.namelist():
-            if not (app / name).resolve().is_relative_to(app.resolve()):
-                raise ValueError("Unexpected upstream archive path")
-        baseline.extractall(app)
-    for path in REPO.glob("*.py"):
-        shutil.copy2(path, app / path.name)
-    for name in ("irodori_tts", "examples"):
-        shutil.copytree(REPO / name, app / name, dirs_exist_ok=True, ignore=ignore_artifacts)
-    write_json(app / "UPSTREAM_SOURCE.json", provenance["upstream"])
+            if not (upstream / name).resolve().is_relative_to(upstream.resolve()):
+                raise ValueError(f"Unexpected path in the fork's archive: {name}")
+        baseline.extractall(upstream)
+    (target / "UPSTREAM_SOURCE.json").write_text(
+        json.dumps(provenance["upstream"], indent=2), encoding="utf-8"
+    )
 
 
-def bundle_addons(destination):
-    """Speech recognition add-ons are installed here, at build time, into resources/addons
-    (where a launcher's IRODORI_CACHE makes the application look). Users never install Python
-    packages. An add-on already current is kept, and one current in the checkout's own cache
-    is copied, so a build needs no network."""
-    root = destination / "resources/addons"
-    local = REPO / ".cache/addons"
+def stage_addons(stage: Path, source: Path, *, offline=False) -> list[str]:
+    """The speech recognition add-ons the checkout has installed (in its .cache/addons), so
+    users never install Python packages. A missing one is installed into the stage, or left
+    out when offline. Returns the ones left out."""
+    from irodori_tts.desktop import asr
+
+    root = stage / RESOURCES / "addons"
+    missing = []
     for key in asr.ADDONS:
-        if asr.addon_state(key, root)["ready"]:
-            continue
-        if asr.addon_state(key, local)["ready"]:
-            print(f"Copying the {key} add-on into the package", flush=True)
-            shutil.rmtree(root / key, ignore_errors=True)
-            shutil.copytree(local / key, root / key, ignore=ignore_artifacts)
-            continue
-        print(f"Installing the {key} add-on into the package", flush=True)
-        asr.install_addon(key, root=root, progress=lambda line: print(line, flush=True))
+        if asr.addon_state(key, source)["ready"]:
+            print(f"Copying the {key} add-on", flush=True)
+            copy_tree(source / key, root / key)
+        elif offline:
+            print(f"Leaving out the {key} add-on: it is not installed in {source}", flush=True)
+            missing.append(key)
+        else:
+            print(f"Installing the {key} add-on", flush=True)
+            asr.install_addon(key, root=root, progress=lambda line: print(line, flush=True))
+    return missing
 
 
-LAUNCHER = "Irodori-TTS-Desktop.exe"
-
-
-def msvc_environment():
-    """vcvars64.bat of the newest Visual Studio with the C++ tools, found through vswhere."""
-    vswhere = (
-        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
-        / "Microsoft Visual Studio/Installer/vswhere.exe"
-    )
-    found = ""
-    if vswhere.is_file():
-        found = subprocess.run(
-            [
-                str(vswhere),
-                "-latest",
-                "-products",
-                "*",
-                "-requires",
-                "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-                "-property",
-                "installationPath",
-            ],
-            capture_output=True,
-            text=True,
-        ).stdout.strip()
-    vcvars = Path(found) / "VC/Auxiliary/Build/vcvars64.bat" if found else None
-    if not vcvars or not vcvars.is_file():
-        raise RuntimeError(
-            "The launcher needs Visual Studio's C++ build tools (MSVC and the Windows SDK)"
-        )
-    return vcvars
-
-
-def build_launcher(destination):
-    """Compile scripts/launcher/launcher.c into the package's exe, with the app icon and
-    version details. The C runtime is linked in, so the exe needs nothing installed."""
-    work = REPO / "build/launcher"
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True)
-    version = re.search(
-        r'^version = "([^"]+)"', (REPO / "pyproject.toml").read_text(encoding="utf-8"), re.M
-    )[1]
-    numbers = ",".join((version.split(".") + ["0"] * 4)[:4])
-    icon = (REPO / "irodori_tts/desktop/assets/icon.ico").as_posix()
-    (work / "launcher.rc").write_text(
-        f'1 ICON "{icon}"\n'
-        "1 VERSIONINFO\n"
-        f"FILEVERSION {numbers}\nPRODUCTVERSION {numbers}\n"
-        "FILEOS 0x40004\nFILETYPE 0x1\n"
-        'BEGIN\n BLOCK "StringFileInfo"\n BEGIN\n  BLOCK "040904B0"\n  BEGIN\n'
-        '   VALUE "CompanyName", "Irodori-TTS-Desktop"\n'
-        '   VALUE "FileDescription", "Irodori TTS Desktop"\n'
-        f'   VALUE "FileVersion", "{version}"\n'
-        '   VALUE "ProductName", "Irodori TTS Desktop"\n'
-        f'   VALUE "ProductVersion", "{version}"\n'
-        f'   VALUE "OriginalFilename", "{LAUNCHER}"\n'
-        '  END\n END\n BLOCK "VarFileInfo"\n BEGIN\n  VALUE "Translation", 0x409, 1200\n END\n'
-        "END\n",
-        encoding="utf-8",
-    )
-    source = REPO / "scripts/launcher/launcher.c"
-    (work / "build.bat").write_text(
-        "@echo off\r\n"
-        f'call "{msvc_environment()}" >nul || exit /b 1\r\n'
-        "rc /nologo /c 65001 /fo launcher.res launcher.rc || exit /b 1\r\n"
-        # /Brepro: the same source gives the same exe, so a rebuild changes nothing.
-        f'cl /nologo /utf-8 /O1 /MT /W4 /WX /Brepro /DUNICODE /D_UNICODE "{source}" launcher.res'
-        f" /Fe:{LAUNCHER} /link /Brepro /SUBSYSTEM:WINDOWS user32.lib || exit /b 1\r\n",
-        encoding="utf-8",
-    )
-    result = subprocess.run(
-        ["cmd", "/c", str(work / "build.bat")],
-        cwd=work,
-        capture_output=True,
-        text=True,
-        errors="replace",
-    )
-    if result.returncode:
-        raise RuntimeError(f"Building the launcher failed:\n{result.stdout}{result.stderr}")
-    shutil.copy2(work / LAUNCHER, destination / LAUNCHER)
-
-
-def seven_zip():
+def seven_zip() -> Path:
     for candidate in (
         shutil.which("7z"),
         Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "7-Zip/7z.exe",
     ):
         if candidate and Path(candidate).is_file():
-            return str(candidate)
+            return Path(candidate)
     raise RuntimeError("The build needs 7-Zip (7z.exe on PATH or in Program Files)")
 
 
-def bundle_seven_zip(destination):
-    """The package carries 7-Zip's console program, which imports 7z model packages. Its
-    license travels with it, as the LGPL asks."""
-    source = Path(seven_zip()).parent
-    target = destination / "runtime/7zip"
-    target.mkdir(parents=True, exist_ok=True)
+def stage_seven_zip(stage: Path):
+    """7-Zip's console program imports 7z model packages."""
+    source = seven_zip().parent
+    target = stage / RUNTIME / "7zip"
+    target.mkdir(parents=True)
     for name in ("7z.exe", "7z.dll", "License.txt"):
         shutil.copy2(source / name, target / name)
 
 
-def unpack_ffmpeg(archive, target=FFMPEG):
+def unpack_ffmpeg(archive: Path, target: Path = FFMPEG):
     """Keep what the application uses of an FFmpeg 'shared' build zip (BtbN's FFmpeg-Builds
-    layout): the libraries torchaudio loads, the programs, and the license."""
+    layout): the libraries torchcodec loads, the programs, and the license."""
     with zipfile.ZipFile(archive) as source:
         wanted = {}
         for info in source.infolist():
@@ -211,189 +296,221 @@ def unpack_ffmpeg(archive, target=FFMPEG):
                 shutil.copyfileobj(stream, out)
 
 
-def bundle_ffmpeg(destination, source=FFMPEG):
-    """The package carries FFmpeg: speech cannot be read or written without it. Its license
-    travels with it."""
+def stage_ffmpeg(stage: Path, source: Path = FFMPEG):
+    """Speech cannot be read or written without FFmpeg."""
     if not any(source.glob("avcodec-*.dll")):
         raise RuntimeError(
             "The build needs FFmpeg: pass --ffmpeg with a win64 'shared' build zip once"
         )
-    target = destination / "runtime/ffmpeg"
-    shutil.rmtree(target, ignore_errors=True)
-    shutil.copytree(source, target)
+    shutil.copytree(source, stage / RUNTIME / "ffmpeg")
 
 
-# What a package collects while it is used: the user's data and downloads. Neither belongs in
-# a build's manifest or archive.
-USER_STATE = ("data", "resources/huggingface", "resources/torch")
-
-
-def precompile(destination):
-    """Ship compiled bytecode, so the first start does not compile thousands of modules, nor
-    every start when the folder is read-only. The runtime and add-ons never change after the
-    build, so their bytecode is not checked against the sources; the app's is."""
-    import compileall
-    import py_compile
-
+def precompile(stage: Path):
+    """Ship bytecode, compiled by the staged Python, so the first start does not compile
+    thousands of modules. The runtime and add-ons never change after the build, so their
+    bytecode is not checked against the sources; the backend's is."""
     print("Compiling bytecode", flush=True)
-    mode = py_compile.PycInvalidationMode
     for folder, invalidation in (
-        (destination / "runtime/python/Lib", mode.UNCHECKED_HASH),
-        (destination / "resources/addons", mode.UNCHECKED_HASH),
-        (destination / "app", mode.CHECKED_HASH),
+        (stage / PYTHON / "Lib", "unchecked-hash"),
+        (stage / RESOURCES / "addons", "unchecked-hash"),
+        (stage / BACKEND, "checked-hash"),
     ):
-        # A few third-party files only parse on other Python versions; they are never
-        # imported here, so their failure is not the build's.
-        compileall.compile_dir(folder, quiet=2, workers=0, invalidation_mode=invalidation)
+        if not folder.is_dir():
+            continue
+        # -qq: a few third-party files only parse on other Python versions, and old ones
+        # warn about their escapes; they are never imported, so neither is the build's concern.
+        subprocess.run(
+            [
+                str(stage / PYTHON / "python.exe"),
+                "-I",
+                "-W",
+                "ignore",
+                "-m",
+                "compileall",
+                "-qq",
+                "-j",
+                "0",
+                "--invalidation-mode",
+                invalidation,
+                str(folder),
+            ],
+            env=isolated_environment(),
+        )
 
 
-def write_archive(destination):
-    """dist/<package>.7z with the package folder at its top, for handing to users. 7-Zip
-    compresses on every core; the data and downloads of a package that was tried stay out."""
-    archive = destination.with_suffix(".7z")
-    partial = archive.with_name(f"{archive.name}.partial")
-    partial.unlink(missing_ok=True)
-    print(f"Writing {archive.name}", flush=True)
-    subprocess.run(
-        [
-            seven_zip(),
-            "a",
-            "-t7z",
-            "-mx=5",
-            "-mmt=on",
-            "-bso0",
-            "-bsp0",
-            str(partial),
-            destination.name,
-            *(f"-x!{destination.name}\\{Path(state)}" for state in USER_STATE),
-        ],
-        cwd=destination.parent,
-        check=True,
+# ---------------------------------------------------------------------------------------------
+# Checks and the manifest
+
+
+def isolated_environment() -> dict[str, str]:
+    """The environment without anything that points Python at other packages."""
+    return {
+        key: value
+        for key, value in os.environ.items()
+        if not key.upper().startswith(("PYTHON", "VIRTUAL_ENV", "UV_", "CONDA"))
+    }
+
+
+def check_stage(stage: Path):
+    """The staged Python finds the server and the worker on its own: isolated mode (-I), run
+    from outside the backend folder, with no Python variables set."""
+    python = stage / PYTHON / "python.exe"
+    code = (
+        "import irodori_tts.server.app, irodori_tts.desktop.worker, irodori_tts.upstream as u;"
+        "print(u.UPSTREAM_ROOT)"
     )
-    partial.replace(archive)
-    return archive
+    with tempfile.TemporaryDirectory() as elsewhere:
+        result = subprocess.run(
+            [str(python), "-I", "-c", code],
+            cwd=elsewhere,
+            env=isolated_environment(),
+            capture_output=True,
+            text=True,
+        )
+    if result.returncode:
+        raise RuntimeError(f"The staged Python cannot import the backend:\n{result.stderr}")
+    upstream = Path(result.stdout.strip())
+    if upstream.resolve() != (stage / BACKEND / "third_party/Irodori-TTS").resolve():
+        raise RuntimeError(f"The staged backend loads the fork from {upstream}")
 
 
-def ignore_artifacts(directory, names):
-    return [
-        name
-        for name in names
-        if name in {"__pycache__", ".locks", ".git"} or name.endswith((".pyc", ".lock"))
-    ]
+def manifest_files(stage: Path) -> dict[str, dict]:
+    from irodori_tts.desktop.storage import digest
+
+    user_state = [stage / state for state in USER_STATE]
+    files = {}
+    for path in sorted(stage.rglob("*")):
+        relative = path.relative_to(stage).as_posix()
+        if (
+            path.is_file()
+            and relative not in (MANIFEST, STAGE_MARKER)
+            and not any(path.is_relative_to(state) for state in user_state)
+            and "__pycache__" not in path.parts
+            and not path.name.endswith(".pyc")
+        ):
+            files[relative] = {"size": path.stat().st_size, "sha256": digest(path)}
+    return files
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=REPO / "dist/Irodori-TTS-Desktop")
-    parser.add_argument("--refresh-app", action="store_true")
+def write_manifest(stage: Path, provenance: dict, left_out: list[str]):
+    from irodori_tts.desktop.exports import environment_report
+    from irodori_tts.desktop.resources import RESOURCE_SPEC
+    from irodori_tts.desktop.storage import now, write_json
+
+    print("Hashing the staged files", flush=True)
+    files = manifest_files(stage)
+    write_json(
+        stage / MANIFEST,
+        {
+            "format_version": 4,
+            "created": now(),
+            **provenance,
+            "left_out_distributions": left_out,
+            "resources": RESOURCE_SPEC,
+            "environment": environment_report(),
+            "files": files,
+            "total_bytes": sum(entry["size"] for entry in files.values()),
+        },
+    )
+    return files
+
+
+# ---------------------------------------------------------------------------------------------
+# The stage and the installer
+
+
+def prepare_stage(stage: Path):
+    """An empty folder for the stage. Only a folder this script staged before (or an empty
+    one) is replaced."""
+    if stage.exists():
+        if any(stage.iterdir()) and not (stage / STAGE_MARKER).is_file():
+            raise ValueError(f"{stage} is not empty and was not staged by this script")
+        shutil.rmtree(stage)
+    stage.mkdir(parents=True)
+    (stage / STAGE_MARKER).write_text("", encoding="utf-8")
+
+
+def tauri_resources(stage: Path) -> dict[str, str]:
+    """Tauri's bundle.resources: each top-level folder of the stage at the same name in the
+    resource folder."""
+    return {
+        path.resolve().as_posix(): path.name for path in sorted(stage.iterdir()) if path.is_dir()
+    }
+
+
+def build_stage(stage: Path, *, compile_bytecode=True, offline=False) -> dict:
+    provenance = source_provenance()
+    prepare_stage(stage)
+    print("Copying the Python runtime", flush=True)
+    left_out = stage_python(
+        stage,
+        Path(sys.base_prefix),
+        Path(sys.prefix) / "Lib/site-packages",
+        REPO / "pyproject.toml",
+    )
+    print(f"Left out (development only): {', '.join(left_out) or 'nothing'}", flush=True)
+    print("Copying the backend", flush=True)
+    stage_backend(stage, provenance)
+    stage_ffmpeg(stage)
+    stage_seven_zip(stage)
+    missing_addons = stage_addons(stage, REPO / ".cache/addons", offline=offline)
+    if compile_bytecode:
+        precompile(stage)
+    check_stage(stage)
+    files = write_manifest(stage, provenance, left_out)
+    total = sum(entry["size"] for entry in files.values())
+    print(f"Staged {len(files)} files, {total / 1024**3:.2f} GiB, in {stage}", flush=True)
+    if missing_addons:
+        print(f"Add-ons left out: {', '.join(missing_addons)}", flush=True)
+    return provenance
+
+
+def build_installer(stage: Path):
+    config = stage.parent / "tauri.bundle.json"
+    config.write_text(
+        json.dumps({"bundle": {"resources": tauri_resources(stage)}}, indent=2), encoding="utf-8"
+    )
+    bun = shutil.which("bun")
+    if not bun:
+        raise RuntimeError("The build needs Bun on PATH")
+    print("Building the installer", flush=True)
+    subprocess.run([bun, "run", "tauri", "build", "--config", str(config)], cwd=APP, check=True)
+    bundle = APP / "src-tauri/target/release/bundle/nsis"
+    for installer in sorted(bundle.glob("*.exe")):
+        print(f"Built {installer}", flush=True)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
-        "--archive", action="store_true", help="also write dist/<package>.7z with 7-Zip"
+        "--stage-only",
+        type=Path,
+        metavar="DIR",
+        help="stage the installed layout into DIR and check it, without building the installer",
     )
     parser.add_argument(
         "--ffmpeg",
         type=Path,
-        help="an FFmpeg win64 'shared' build zip, unpacked into runtime/ffmpeg for this and later builds",
+        help="an FFmpeg win64 'shared' build zip, unpacked into runtime/ffmpeg for this and "
+        "later builds",
     )
-    args = parser.parse_args()
-    # First, like the compiler check below: nothing is worth copying without it.
+    parser.add_argument(
+        "--no-bytecode", action="store_true", help="skip compiling the staged Python files"
+    )
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="leave out add-ons the checkout has not installed instead of downloading them",
+    )
+    args = parser.parse_args(argv)
     if args.ffmpeg:
         unpack_ffmpeg(args.ffmpeg)
-    if not any(FFMPEG.glob("avcodec-*.dll")):
-        raise RuntimeError(
-            "The build needs FFmpeg: pass --ffmpeg with a win64 'shared' build zip once"
-        )
-    from scripts.translations import compile_catalogs, validate
-
-    validate()
-    compile_catalogs()
-    provenance = source_provenance()
-    destination = args.output.resolve()
-    allowed = (REPO / "dist").resolve()
-    if not destination.is_relative_to(allowed) or destination == allowed:
-        raise ValueError("Build output must be a dedicated directory inside this project's dist")
-    destination.mkdir(parents=True, exist_ok=True)
-    # First, so a missing compiler stops the build before gigabytes are copied.
-    build_launcher(destination)
-    app = destination / "app"
-    if app.exists():
-        if not app.resolve().is_relative_to(allowed):
-            raise ValueError("Application directory resolves outside dist")
-        shutil.rmtree(app)
-    app.mkdir()
-    assemble_app(app, provenance)
-    runtime = destination / "runtime/python"
-    if not args.refresh_app:
-        print("Copying independent Python standard library and CUDA/Qt environment", flush=True)
-        shutil.copytree(Path(sys.base_prefix), runtime, dirs_exist_ok=True, ignore=ignore_artifacts)
-        site = runtime / "Lib/site-packages"
-        shutil.copytree(
-            Path(sys.prefix) / "Lib/site-packages",
-            site,
-            dirs_exist_ok=True,
-            ignore=ignore_artifacts,
-        )
-        for name in ("_virtualenv.pth", "_virtualenv.py"):
-            (site / name).unlink(missing_ok=True)
-        # No venv metadata, machine-specific Python path, or credentials are shipped.
-    # Models are not shipped: every one of them can be downloaded (or imported from another
-    # user's files) in the application, which verifies pinned files against model_pins.json
-    # and base models against their download or their package's own record.
-    packaged_hub = destination / "resources/huggingface/hub"
-    if packaged_hub.exists():
-        if not packaged_hub.resolve().is_relative_to(allowed):
-            raise ValueError("Resource directory resolves outside dist")
-        shutil.rmtree(packaged_hub)
-    bundle_addons(destination)
-    bundle_seven_zip(destination)
-    bundle_ffmpeg(destination)
-    shutil.copy2(REPO / "LICENSE", destination / "LICENSE")
-    # Files an earlier build left at the top level.
-    for name in (
-        "Launch.vbs",
-        "Irodori-TTS.exe",
-        "DO-NOT-DISTRIBUTE.txt",
-        "THIRD_PARTY_NOTICES.md",
-        "dependencies.json",
-        "requirements-snapshot.txt",
-        "package-manifest.json",
-    ):
-        (destination / name).unlink(missing_ok=True)
-    precompile(destination)
-    print("Hashing package contents", flush=True)
-    manifest = app / "package-manifest.json"
-    user_state = [destination / state for state in USER_STATE]
-    files = {}
-    for path in destination.rglob("*"):
-        if (
-            path.is_file()
-            and path != manifest
-            and not any(path.is_relative_to(state) for state in user_state)
-            and "__pycache__" not in path.parts
-            and not path.name.endswith(".pyc")
-            and (not path.name.endswith(".lock") or path.name == "uv.lock")
-        ):
-            files[path.relative_to(destination).as_posix()] = {
-                "size": path.stat().st_size,
-                "sha256": digest(path),
-            }
-    write_json(
-        manifest,
-        {
-            "format_version": 3,
-            "created": now(),
-            "independent_runtime": True,
-            **provenance,
-            "resources": RESOURCE_SPEC,
-            "environment": environment_report(),
-            "hardware": "Windows x64, NVIDIA CUDA-capable GPU, compatible installed NVIDIA driver; development RTX 5080/CUDA 12.8",
-            "files": files,
-            "total_bytes": sum(value["size"] for value in files.values()),
-        },
-    )
-    print(f"Built {destination}; {len(files)} files", flush=True)
-    if args.archive:
-        print(f"Wrote {write_archive(destination)}", flush=True)
+    stage = (args.stage_only or DEFAULT_STAGE).resolve()
+    build_stage(stage, compile_bytecode=not args.no_bytecode, offline=args.offline)
+    if not args.stage_only:
+        build_installer(stage)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

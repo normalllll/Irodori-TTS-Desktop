@@ -83,8 +83,38 @@ pub fn forward_errors(stream: impl Read + Send + 'static) {
     thread::spawn(move || for_each_line(stream, |line| log::warn!(target: "backend", "{line}")));
 }
 
-pub fn spawn(python: &Path, dir: &Path, data_dir: &Path, token: &str) -> io::Result<Child> {
-    let mut command = Command::new(python);
+/// What the backend process is started with.
+pub struct Launch<'a> {
+    pub python: &'a Path,
+    pub dir: &'a Path,
+    pub data_dir: &'a Path,
+    /// Downloads and add-ons, when the app decides where they go.
+    pub cache_dir: Option<&'a Path>,
+    /// Shut out every other Python's settings and packages (the bundled runtime).
+    pub isolated: bool,
+    pub token: &'a str,
+}
+
+/// Python variables that would point the bundled runtime at another installation.
+const FOREIGN_PYTHON_VARIABLES: [&str; 3] = ["PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP"];
+
+pub fn command(launch: &Launch) -> Command {
+    let mut command = Command::new(launch.python);
+    if launch.isolated {
+        // -I ignores the PYTHON* variables below, so their effect is asked for by option.
+        command.args(["-I", "-X", "utf8", "-u"]);
+        for name in FOREIGN_PYTHON_VARIABLES {
+            command.env_remove(name);
+        }
+        // Workers do not run isolated; they inherit this.
+        command.env("PYTHONNOUSERSITE", "1");
+    }
+    if let Some(cache) = launch.cache_dir {
+        command
+            .env("IRODORI_CACHE", cache)
+            .env("HF_HOME", cache.join("huggingface"))
+            .env("TORCH_HOME", cache.join("torch"));
+    }
     command
         .args([
             "-m",
@@ -94,10 +124,10 @@ pub fn spawn(python: &Path, dir: &Path, data_dir: &Path, token: &str) -> io::Res
             "--port",
             "0",
         ])
-        .args(["--token", token])
+        .args(["--token", launch.token])
         .arg("--data-dir")
-        .arg(data_dir)
-        .current_dir(dir)
+        .arg(launch.data_dir)
+        .current_dir(launch.dir)
         // The ready line has to arrive at once, and logs in one known encoding.
         .env("PYTHONUNBUFFERED", "1")
         .env("PYTHONUTF8", "1")
@@ -110,7 +140,11 @@ pub fn spawn(python: &Path, dir: &Path, data_dir: &Path, token: &str) -> io::Res
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }
-    command.spawn()
+    command
+}
+
+pub fn spawn(launch: &Launch) -> io::Result<Child> {
+    command(launch).spawn()
 }
 
 /// 32 random bytes as hex.
@@ -174,6 +208,66 @@ mod tests {
             Err(ReadyError::TimedOut)
         );
         drop(writer);
+    }
+
+    fn launch<'a>(cache_dir: Option<&'a Path>, isolated: bool) -> Launch<'a> {
+        Launch {
+            python: Path::new("python.exe"),
+            dir: Path::new("backend"),
+            data_dir: Path::new("data"),
+            cache_dir,
+            isolated,
+            token: "t",
+        }
+    }
+
+    fn arguments(command: &Command) -> Vec<String> {
+        command
+            .get_args()
+            .map(|argument| argument.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    fn variable(command: &Command, name: &str) -> Option<Option<String>> {
+        command
+            .get_envs()
+            .find(|(key, _)| *key == name)
+            .map(|(_, value)| value.map(|value| value.to_string_lossy().into_owned()))
+    }
+
+    #[test]
+    fn the_bundled_runtime_runs_isolated_with_the_installed_cache() {
+        let cache = Path::new("resources");
+        let command = command(&launch(Some(cache), true));
+        let arguments = arguments(&command);
+        assert_eq!(
+            arguments[..6],
+            ["-I", "-X", "utf8", "-u", "-m", "irodori_tts.server"]
+        );
+        assert!(arguments.ends_with(&["--data-dir".into(), "data".into()]));
+        for name in FOREIGN_PYTHON_VARIABLES {
+            assert_eq!(variable(&command, name), Some(None), "{name} is removed");
+        }
+        assert_eq!(
+            variable(&command, "PYTHONNOUSERSITE"),
+            Some(Some("1".into()))
+        );
+        let path = |relative: &str| Some(Some(cache.join(relative).to_string_lossy().into()));
+        assert_eq!(
+            variable(&command, "IRODORI_CACHE"),
+            Some(Some("resources".into()))
+        );
+        assert_eq!(variable(&command, "HF_HOME"), path("huggingface"));
+        assert_eq!(variable(&command, "TORCH_HOME"), path("torch"));
+        assert_eq!(command.get_current_dir(), Some(Path::new("backend")));
+    }
+
+    #[test]
+    fn a_checkout_runs_the_virtual_environment_as_it_is() {
+        let command = command(&launch(None, false));
+        assert_eq!(arguments(&command)[..2], ["-m", "irodori_tts.server"]);
+        assert_eq!(variable(&command, "PYTHONHOME"), None);
+        assert_eq!(variable(&command, "IRODORI_CACHE"), None);
     }
 
     #[test]
