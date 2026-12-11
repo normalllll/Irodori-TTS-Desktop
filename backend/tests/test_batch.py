@@ -190,7 +190,10 @@ class BatchWorkerTests(unittest.TestCase):
         result, runtime, _ = self.run_batch(
             self.payload(self.items(("一", None, None)) * 2, seed=None)
         )
-        self.assertEqual([r.seed for r in runtime.requests], [None, None])
+        seeds = [r.seed for r in runtime.requests]
+        # Each item draws its own seed, one a browser holds exactly and the settings take again.
+        self.assertEqual(len(set(seeds)), 2)
+        self.assertTrue(all(0 <= seed < 2**31 for seed in seeds))
         self.assertEqual(result["count"], 2)
 
     def test_progress_covers_the_whole_batch_and_never_moves_back(self):

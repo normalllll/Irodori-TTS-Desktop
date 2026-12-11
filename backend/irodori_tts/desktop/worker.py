@@ -563,6 +563,12 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
     # A training preview is always a single clip.
     request["num_candidates"] = int(request.get("num_candidates") or 1) if generating else 1
 
+    if request.get("seed") is None:
+        # The record keeps the seed to reproduce the audio: one the settings can take again and a
+        # browser can hold exactly, not the sampler's own 64-bit pick.
+        import secrets
+
+        request["seed"] = int(secrets.randbits(31))
     segments = split_text(request["text"]) if generating else []
     if len(segments) > 1:
         batch = 1 if model == model_files.LOW_VRAM else SEGMENT_BATCH
