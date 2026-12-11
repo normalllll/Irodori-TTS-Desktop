@@ -1490,9 +1490,9 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.base = Path(self.temp.name)
         self.folder = self.base / "voices"
         (self.folder / "sub").mkdir(parents=True)
-        # 25.3 s with pauses of 0.6 / 0.4 / 0.8 s, a 3 s clip, and one in a subfolder.
+        # 25 s with pauses of 0.3 / 0.4 / 0.8 s, a 3 s clip, and one in a subfolder.
         self.long = np.concatenate(
-            [tone(5), silence(0.6), tone(5.5), silence(0.4), tone(7), silence(0.8), tone(6)]
+            [tone(5), silence(0.3), tone(5.5), silence(0.4), tone(7), silence(0.8), tone(6)]
         )
         sf.write(self.folder / "long.wav", self.long, 16000)
         sf.write(self.folder / "short.wav", tone(3), 16000)
@@ -1501,22 +1501,69 @@ class AutomaticTranscriptionTests(unittest.TestCase):
 
     # ----- splitting -----
 
-    def test_cuts_fall_in_the_latest_silences_and_cover_the_recording(self):
+    def test_clips_end_at_pauses_and_leave_the_long_pause_out(self):
         segments = split_points(self.long, 16000)
         self.assertEqual(len(segments), 3)
         self.assertEqual(segments[0][0], 0.0)
         self.assertAlmostEqual(segments[-1][1], len(self.long) / 16000)
-        for (_, end), (start, _) in zip(segments, segments[1:], strict=False):
-            self.assertEqual(end, start)
         for start, end in segments:
             self.assertLessEqual(end - start, 12.0)
             self.assertGreaterEqual(end - start, 1.0)
-        # 11.1-11.5 s is the last pause inside the first 12 s, 18.5-19.3 s inside the next 12.
-        self.assertTrue(11.1 <= segments[0][1] <= 11.5, segments)
-        self.assertTrue(18.5 <= segments[1][1] <= 19.3, segments)
-        for _, cut in segments[:-1]:
+        # The first phrase (0-18.2 s, short pauses only) is cut in its last pause inside 12 s,
+        # 10.8-11.2 s, and runs on to the 0.8 s pause without a gap.
+        self.assertTrue(10.8 <= segments[0][1] <= 11.2, segments)
+        self.assertEqual(segments[0][1], segments[1][0])
+        # The 0.8 s pause at 18.2-19 s ends a phrase: a little silence stays on each side and
+        # the middle is left out.
+        self.assertAlmostEqual(segments[1][1], 18.2 + 0.15, places=2)
+        self.assertAlmostEqual(segments[2][0], 19.0 - 0.15, places=2)
+        for _, cut in segments[:1]:
             window = self.long[round((cut - 0.05) * 16000) : round((cut + 0.05) * 16000)]
             self.assertLess(float(np.abs(window).max()), 0.01)
+
+    def test_silence_at_the_ends_and_noise_between_lines_are_left_out(self):
+        audio = np.concatenate(
+            [
+                silence(3),
+                tone(4),
+                silence(2),
+                # A breath far below the speech level, and a click.
+                tone(1.5, level=0.01),
+                silence(2),
+                tone(0.03),
+                silence(2),
+                tone(5),
+                silence(4),
+            ]
+        )
+        segments = split_points(audio, 16000)
+        self.assertEqual(len(segments), 2, segments)
+        self.assertAlmostEqual(segments[0][0], 3 - 0.15, places=2)
+        self.assertAlmostEqual(segments[0][1], 7 + 0.15, places=2)
+        self.assertAlmostEqual(segments[1][0], 14.53 - 0.15, places=2)
+        self.assertAlmostEqual(segments[1][1], 19.53 + 0.15, places=2)
+        # A long recording with no speech in it leaves nothing.
+        self.assertEqual(split_points(silence(20), 16000), [])
+
+    def test_a_short_line_joins_its_neighbour_and_a_lone_fragment_is_left_out(self):
+        audio = np.concatenate(
+            [
+                tone(5),
+                silence(0.7),
+                # A short reply right after a line stays with it.
+                tone(0.6),
+                silence(3),
+                # A fragment with long pauses on both sides is too short to keep.
+                tone(0.5),
+                silence(3),
+                tone(6),
+            ]
+        )
+        segments = split_points(audio, 16000)
+        self.assertEqual(len(segments), 2, segments)
+        self.assertEqual(segments[0][0], 0.0)
+        self.assertAlmostEqual(segments[0][1], 6.3 + 0.15, places=2)
+        self.assertAlmostEqual(segments[1][0], 12.8 - 0.15, places=2)
 
     def test_whisper_decodes_greedily_and_writes_no_more_tokens_than_its_clips_need(self):
         self.assertEqual(asr.WHISPER_LARGE_V3_SETTINGS["num_beams"], 1)

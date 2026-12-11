@@ -1,4 +1,5 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu'
+import { Checkmark16Regular } from '@fluentui/react-icons'
 import type { ReactElement, ReactNode } from 'react'
 import { cn } from './cn'
 import { LIST_ITEM, POPUP } from './popup'
@@ -54,6 +55,24 @@ export function MenuItem({ danger, className, ...props }: MenuItemProps) {
       className={cn(LIST_ITEM, danger && 'text-danger-strong', className)}
       {...props}
     />
+  )
+}
+
+export type MenuCheckboxItemProps = Omit<BaseMenu.CheckboxItem.Props, 'className'> & {
+  className?: string
+}
+
+/** An item that turns a choice on and off, with a tick while it is on; the menu stays open. */
+export function MenuCheckboxItem({ className, children, ...props }: MenuCheckboxItemProps) {
+  return (
+    <BaseMenu.CheckboxItem className={cn(LIST_ITEM, 'gap-2', className)} {...props}>
+      <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">
+        <BaseMenu.CheckboxItemIndicator>
+          <Checkmark16Regular />
+        </BaseMenu.CheckboxItemIndicator>
+      </span>
+      {children}
+    </BaseMenu.CheckboxItem>
   )
 }
 

@@ -8,9 +8,12 @@ export interface SettingsState {
   theme: ThemePreference
   language: Language
   reduceMotion: boolean
+  /** Recordings imported for transcription are cut at silences when longer than 12 s. */
+  splitLongRecordings: boolean
   setTheme: (theme: ThemePreference) => void
   setLanguage: (language: Language) => void
   setReduceMotion: (reduceMotion: boolean) => void
+  setSplitLongRecordings: (split: boolean) => void
 }
 
 export const SETTINGS_KEY = 'irodori.settings'
@@ -25,9 +28,11 @@ export const useSettingsStore = create<SettingsState>()(
       theme: 'system',
       language: systemLanguage(),
       reduceMotion: false,
+      splitLongRecordings: true,
       setTheme: (theme) => set({ theme }),
       setLanguage: (language) => set({ language }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
+      setSplitLongRecordings: (splitLongRecordings) => set({ splitLongRecordings }),
     }),
     { name: SETTINGS_KEY },
   ),
