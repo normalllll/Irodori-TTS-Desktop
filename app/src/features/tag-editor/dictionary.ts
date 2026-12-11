@@ -1,4 +1,5 @@
 import data from '@tags/dictionary.json'
+import vocabularyData from '@tags/vocabulary.json'
 
 export type Category = 'tone' | 'sound' | 'pause'
 export type UiLanguage = 'zh' | 'en'
@@ -22,12 +23,34 @@ export interface Phrase {
   tier: number
   group: string | null
   common: boolean
+  /** A description of the training data that the panels do not offer; zh repeats en. */
+  rare?: boolean
 }
 
 export interface DictionaryData {
   scopes: Scope[]
   groups: Group[]
   phrases: Phrase[]
+}
+
+/** vocabulary.json: [en, tier, kind index, family index, adult, combo] per description. */
+export interface VocabularyData {
+  kinds: string[]
+  families: string[]
+  phrases: [string, number, number, number, number, number][]
+}
+
+/** The descriptions of a vocabulary as phrases, named by their English text. */
+export function vocabularyPhrases(data: VocabularyData): Phrase[] {
+  return data.phrases.map(([en, tier, kind]) => ({
+    en,
+    zh: en,
+    category: data.kinds[kind] as Category,
+    tier,
+    group: null,
+    common: false,
+    rare: true,
+  }))
 }
 
 /** The scope tags the model reads, in the order the backend matches misspellings against. */
@@ -48,14 +71,19 @@ export class TagDictionary {
   readonly scopes: Scope[]
   readonly groups: Group[]
   readonly phrases: Phrase[]
+  /** The panels' phrases, then every other description the model knows: what a search reads. */
+  readonly searchable: Phrase[]
   private readonly byPhrase = new Map<string, Phrase>()
   private readonly byScope = new Map<string, Scope>()
 
-  constructor(data: DictionaryData) {
+  constructor(data: DictionaryData, vocabulary: Phrase[] = []) {
     this.scopes = data.scopes
     this.groups = data.groups
     this.phrases = data.phrases
     for (const phrase of data.phrases) this.byPhrase.set(phrase.en.toLowerCase(), phrase)
+    const rare = vocabulary.filter((phrase) => !this.byPhrase.has(phrase.en.toLowerCase()))
+    for (const phrase of rare) this.byPhrase.set(phrase.en.toLowerCase(), phrase)
+    this.searchable = [...data.phrases, ...rare]
     for (const scope of data.scopes) this.byScope.set(scope.tag, scope)
   }
 
@@ -76,7 +104,10 @@ export class TagDictionary {
   }
 }
 
-export const dictionary = new TagDictionary(data as DictionaryData)
+export const dictionary = new TagDictionary(
+  data as DictionaryData,
+  vocabularyPhrases(vocabularyData as unknown as VocabularyData),
+)
 
 /** [start, end, phrase] of each comma-separated phrase inside a [...] tag, offsets into content. */
 export function phrasesOf(content: string): [number, number, string][] {

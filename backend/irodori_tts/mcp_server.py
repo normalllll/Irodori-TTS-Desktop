@@ -1,9 +1,11 @@
-"""A stdio MCP server that generates speech through the desktop app's local HTTP API.
+"""A stdio MCP server that generates speech through the desktop app's local HTTP API and
+helps an agent write the tags of the text.
 
 It speaks JSON-RPC 2.0 over stdin/stdout itself (one JSON message per line) and calls the API
 with urllib, so it needs nothing beyond the standard library. Start it with
-`python -m irodori_tts.mcp_server [--port N]`; the app must be running with its Local API
-switched on in Settings.
+`python -m irodori_tts.mcp_server [--port N]`. Generation needs the app running with its
+Local API switched on in Settings; the tag tools and guides work without it. The agent
+guide skills/irodori-tts-desktop/SKILL.md is the server's instructions to the client.
 """
 
 from __future__ import annotations
@@ -17,14 +19,38 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from irodori_tts.desktop.tags.advice import SITUATIONS, review
+from irodori_tts.desktop.tags.vocabulary import load_vocabulary
+from irodori_tts.upstream import UPSTREAM_ROOT
+
 DEFAULT_PORT = 7863
 PROTOCOL_VERSION = "2024-11-05"
 SUPPORTED_VERSIONS = ("2025-06-18", "2025-03-26", PROTOCOL_VERSION)
-SERVER_INFO = {"name": "irodori-tts", "version": "0.1.1"}
+SERVER_INFO = {"name": "irodori-tts", "version": "0.2.0"}
 # How long synthesize waits for its audio, and how often it asks.
 WAIT_SECONDS = 900.0
 POLL_SECONDS = 0.5
 FINISHED = {"completed", "failed", "stopped", "interrupted"}
+SKILL = Path(__file__).resolve().parents[2] / "skills/irodori-tts-desktop"
+MODEL_SKILL = UPSTREAM_ROOT / "skills/irodori-tts"
+# The guides read_guide serves, by name; vocabulary/<page> serves a page of the skill's index.
+GUIDES = {
+    "skill": SKILL / "SKILL.md",
+    "tags": MODEL_SKILL / "references/tags.md",
+    "adult": MODEL_SKILL / "references/adult.md",
+    "captions": MODEL_SKILL / "references/captions.md",
+    "voice": MODEL_SKILL / "references/voice.md",
+    "running": MODEL_SKILL / "references/running.md",
+    "upstream-skill": MODEL_SKILL / "SKILL.md",
+    "tag-examples": UPSTREAM_ROOT / "docs/tag_examples.md",
+    "training": UPSTREAM_ROOT / "docs/training.md",
+}
+FALLBACK_INSTRUCTIONS = (
+    "Irodori TTS Desktop speaks Japanese. Tag the text in English before synthesizing: a "
+    "delivery tag such as [calm, gentle] at the start and sound tags such as "
+    "[soft inhalation] after punctuation; untagged text sounds flat. Call read_guide('skill') "
+    "for the rules and check_text before synthesize."
+)
 
 SETTINGS_SCHEMA = {
     "voice_id": {
@@ -68,7 +94,8 @@ TOOLS = [
         "description": (
             "Generate Japanese speech for one text and wait for it. Returns the path of the "
             "saved WAV file and its duration. Omitted settings use the voice's saved settings "
-            "in the app. Only one task runs at a time."
+            "in the app. Only one task runs at a time. Tag the text first and run check_text "
+            "on it: untagged text sounds flat."
         ),
         "inputSchema": {
             "type": "object",
@@ -129,6 +156,107 @@ TOOLS = [
         },
     },
 ]
+
+
+TOOLS += [
+    {
+        "name": "search_tags",
+        "description": (
+            "Find tag wordings the model knows: descriptions of its training data whose words "
+            "start with every word of the query, most frequent (tier 1) first. Use it for a "
+            "nuance the guides' lists lack. Adult vocabulary only with adult=true."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "English words, such as 'shaky sob'."},
+                "kind": {
+                    "type": "string",
+                    "enum": ["tone", "sound", "pause"],
+                    "description": "tone: delivery tags; sound and pause: event tags.",
+                },
+                "family": {
+                    "type": "string",
+                    "description": "A vocabulary page name, such as 'gasp' or 'narration'.",
+                },
+                "adult": {"type": "boolean", "description": "Include adult-scene vocabulary."},
+                "max_tier": {
+                    "type": "integer",
+                    "enum": [1, 2, 3],
+                    "description": "3 also returns rare wordings; default 2.",
+                },
+                "combinations": {
+                    "type": "boolean",
+                    "description": "Include wordings that join two with 'and' or 'with'.",
+                },
+                "limit": {"type": "integer", "description": "Default 30, at most 200."},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "check_text",
+        "description": (
+            "Review a tagged text before synthesizing it: broken or invented tags, wordings "
+            "the model rarely or never saw (with frequent ones near them), adult vocabulary "
+            "outside an adult scene, a missing delivery tag, sounds inside a word, and the "
+            "number of tags against what the situation and length usually carry."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string"},
+                "situation": {
+                    "type": "string",
+                    "enum": list(SITUATIONS),
+                    "description": (
+                        "plain: narration, announcements, talk; acted: characters and "
+                        "emotional speech; breathy: whispered, close-mic, intimate; adult: "
+                        "adult scenes. Default acted."
+                    ),
+                },
+                "seconds": {
+                    "type": "number",
+                    "description": "Expected length; estimated from the text when omitted.",
+                },
+            },
+            "required": ["text"],
+        },
+    },
+    {
+        "name": "read_guide",
+        "description": (
+            "Read a guide on writing the text: skill (the rules and the vocabulary index), "
+            "tags, adult, captions, voice, running, tag-examples, upstream-skill, training, or "
+            "vocabulary/<page> for a page of the index. Read one when it is needed, not all."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}},
+            "required": ["name"],
+        },
+    },
+]
+
+
+def guide_path(name: str) -> Path | None:
+    if name.startswith("vocabulary/"):
+        page = name.removeprefix("vocabulary/").removesuffix(".md")
+        if page.replace("-", "").isalnum():
+            return SKILL / "vocabulary" / f"{page}.md"
+        return None
+    return GUIDES.get(name)
+
+
+def instructions() -> str:
+    """The agent guide without its front matter, for the client to keep in context."""
+    try:
+        text = GUIDES["skill"].read_text(encoding="utf-8")
+    except OSError:
+        return FALLBACK_INSTRUCTIONS
+    if text.startswith("---"):
+        text = text.split("---", 2)[2]
+    return text.strip()
 
 
 class ToolError(Exception):
@@ -231,6 +359,54 @@ class McpServer:
             raise ToolError("task_id must be a string.")
         return self.client.json("GET", f"/v1/tasks/{task_id}")
 
+    def search_tags(self, arguments):
+        query = arguments.get("query")
+        if not isinstance(query, str):
+            raise ToolError("query must be a string.")
+        limit = arguments.get("limit", 30)
+        max_tier = arguments.get("max_tier", 2)
+        if not isinstance(limit, int) or not isinstance(max_tier, int):
+            raise ToolError("limit and max_tier must be integers.")
+        found = load_vocabulary().search(
+            query,
+            kind=arguments.get("kind"),
+            family=arguments.get("family"),
+            adult=bool(arguments.get("adult")),
+            max_tier=max_tier,
+            combos=bool(arguments.get("combinations")),
+            limit=max(1, min(limit, 200)),
+        )
+        if not found:
+            return "No wording matches. Try fewer or shorter words, or a higher max_tier."
+        # One line a wording keeps a long list cheap to read.
+        return "\n".join(
+            f"{entry.en} | tier {entry.tier} | {entry.kind} | {entry.family}" for entry in found
+        )
+
+    def check_text(self, arguments):
+        text = arguments.get("text")
+        if not isinstance(text, str):
+            raise ToolError("text must be a string.")
+        seconds = arguments.get("seconds")
+        if seconds is not None and (not isinstance(seconds, int | float) or seconds <= 0):
+            raise ToolError("seconds must be a positive number.")
+        try:
+            return review(text, arguments.get("situation", "acted"), seconds)
+        except ValueError as exc:
+            raise ToolError(str(exc)) from exc
+
+    def read_guide(self, arguments):
+        name = arguments.get("name")
+        path = guide_path(name) if isinstance(name, str) else None
+        if path is None:
+            raise ToolError(
+                f"Unknown guide: {name}. Guides: {', '.join(GUIDES)}, vocabulary/<page>."
+            )
+        try:
+            return path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise ToolError(f"The guide {name} is not in this copy of the app.") from exc
+
     def wait(self, task_id: str) -> dict:
         deadline = self.clock() + WAIT_SECONDS
         while True:
@@ -263,8 +439,12 @@ class McpServer:
             result = handler(arguments)
         except ToolError as exc:
             return {"content": [{"type": "text", "text": str(exc)}], "isError": True}
+        # A guide is markdown and goes as it is; anything else as JSON.
+        text = (
+            result if isinstance(result, str) else json.dumps(result, ensure_ascii=False, indent=2)
+        )
         return {
-            "content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False, indent=2)}],
+            "content": [{"type": "text", "text": text}],
             "isError": False,
         }
 
@@ -278,6 +458,7 @@ class McpServer:
                     else PROTOCOL_VERSION,
                     "capabilities": {"tools": {}},
                     "serverInfo": SERVER_INFO,
+                    "instructions": instructions(),
                 }
             case "ping":
                 return {}

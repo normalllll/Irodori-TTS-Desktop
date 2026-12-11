@@ -16,7 +16,9 @@
 - `backend/irodori_tts/__init__.py` adds the submodule's package and scripts to the import
   path. Do not add import hooks or monkey patches.
 - To update the fork: rebase its `desktop-support` branch on the original project, then update
-  the submodule and `UPSTREAM_COMMIT` in `backend/irodori_tts/upstream.py`.
+  the submodule and `UPSTREAM_COMMIT` in `backend/irodori_tts/upstream.py`, and run
+  `backend/scripts/build_tag_vocabulary.py` so the tag vocabulary and the agent guide's pages
+  follow the fork's `docs/tags.csv` (a test fails while they are stale).
 - `backend/irodori_cli.py infer|train` runs the fork's command-line tools.
 - The root `.git` also holds the absorbed submodule metadata; keep it when rewriting history.
 

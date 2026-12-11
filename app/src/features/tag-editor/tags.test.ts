@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { dictionary } from './dictionary'
 import { searchPhrases } from './search'
 import { chipInfo, countSpoken, countTags, estimateSeconds, scanTags } from './tags'
 
@@ -97,6 +98,19 @@ describe('searchPhrases', () => {
     const common = results.slice(1, firstRare)
     const tiers = common.map((phrase) => phrase.tier)
     expect(tiers).toEqual([...tiers].sort((a, b) => a - b))
+  })
+
+  it('reaches the rest of the model vocabulary after the panel phrases', () => {
+    const results = searchPhrases('sobbing gasp')
+    const rare = results.find((phrase) => phrase.en === 'choked sobbing gasp')
+    expect(rare?.rare).toBe(true)
+    expect(rare?.category).toBe('sound')
+    for (const tier of [1, 2, 3]) {
+      const ofTier = results.filter((phrase) => phrase.tier === tier && !phrase.common)
+      const firstRare = ofTier.findIndex((phrase) => phrase.rare)
+      if (firstRare >= 0) expect(ofTier.slice(firstRare).every((phrase) => phrase.rare)).toBe(true)
+    }
+    expect(dictionary.knows('choked sobbing gasp')).toBe(true)
   })
 
   it('lists common phrases for an empty query and honours the filter', () => {

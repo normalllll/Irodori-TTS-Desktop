@@ -14,6 +14,8 @@ from pathlib import Path
 
 from irodori_tts.text_normalization import SCOPED_ANNOTATION_TAGS
 
+from .vocabulary import load_vocabulary
+
 DICTIONARY = Path(__file__).with_name("dictionary.json")
 CATEGORIES = ("tone", "sound", "pause")
 # Categories of things that happen once, unlike a tone, which holds until the next one.
@@ -64,7 +66,9 @@ def _text(entry: dict, key: str, where: str) -> str:
     return value
 
 
-def parse_dictionary(data) -> Dictionary:
+def parse_dictionary(data, known: dict[str, str] | None = None) -> Dictionary:
+    """The dictionary of data. known adds {phrase: category} pairs that the checker and the
+    splitter recognise without the editor offering them; data's own phrases take precedence."""
     if not isinstance(data, dict) or set(data) != {"scopes", "groups", "phrases"}:
         raise ValueError("tag dictionary: expected exactly scopes, groups and phrases")
     scopes = _entries(data, "scopes", ("tag", "zh", "en"))
@@ -80,7 +84,7 @@ def parse_dictionary(data) -> Dictionary:
     ids = [group["id"] for group in groups]
     if len(set(ids)) != len(ids):
         raise ValueError("tag dictionary: group ids must be unique")
-    categories = {}
+    categories = dict(known or {})
     phrases = _entries(data, "phrases", ("en", "zh", "category", "tier", "group", "common"))
     for index, phrase in enumerate(phrases):
         where = f"phrases[{index}]"
@@ -100,4 +104,6 @@ def parse_dictionary(data) -> Dictionary:
 
 @cache
 def load_dictionary(path: Path = DICTIONARY) -> Dictionary:
-    return parse_dictionary(json.loads(Path(path).read_text(encoding="utf-8")))
+    """The editor's dictionary, knowing as well every description of the training data."""
+    known = {entry.en: entry.kind for entry in load_vocabulary().entries.values()}
+    return parse_dictionary(json.loads(Path(path).read_text(encoding="utf-8")), known)
