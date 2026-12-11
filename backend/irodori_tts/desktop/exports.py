@@ -658,7 +658,10 @@ def device_report(*, timeout=15):
     try:
         report["torch"] = importlib.metadata.version("torch")
     except importlib.metadata.PackageNotFoundError:
-        pass
+        # A compute environment installed after this process started is not on its path.
+        from .pytorch_layer import installed_version
+
+        report["torch"] = installed_version()
     try:
         import psutil
 

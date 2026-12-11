@@ -605,6 +605,19 @@ class SocketTests(unittest.TestCase):
         status, headers, raw = self.request("GET", "/v1/audio/r1")
         self.assertEqual((status, headers["Content-Type"], raw), (200, "audio/wav", b"RIFFdata"))
 
+    def test_the_pytorch_source_is_a_site_of_the_manifest(self):
+        from irodori_tts.desktop import pytorch_layer
+
+        auth = {"Authorization": "Bearer token"}
+        with patch.object(pytorch_layer, "language", return_value="zh_CN"):
+            shown = self.app.get("/v1/settings", headers=auth).json()["settings"]
+        self.assertEqual(shown["pytorch_source"], "aliyun")
+        answer = self.app.patch("/v1/settings", json={"pytorch_source": "elsewhere"}, headers=auth)
+        self.assertEqual(answer.status_code, 422)
+        answer = self.app.patch("/v1/settings", json={"pytorch_source": "sjtu"}, headers=auth)
+        self.assertEqual(answer.json()["settings"]["pytorch_source"], "sjtu")
+        self.assertEqual(self.state.store.settings["pytorch_source"], "sjtu")
+
     def test_switching_off_stops_listening_and_a_port_in_use_is_reported(self):
         auth = {"Authorization": "Bearer token"}
         self.app.patch("/v1/settings", json={"api_enabled": False}, headers=auth)
