@@ -1162,6 +1162,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/generation/references/{name}/audio': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Reference Audio
+     * @description A reference recording's copy in the data folder, by its file name (the last part of a
+     *     reference's `path`). Range requests are answered.
+     */
+    get: operations['reference_audio_v1_generation_references__name__audio_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/generation': {
     parameters: {
       query?: never
@@ -2324,6 +2345,13 @@ export interface components {
       /** Files */
       files: string[]
     }
+    /** PytorchSourceView */
+    PytorchSourceView: {
+      /** Key */
+      key: string
+      /** Host */
+      host: string
+    }
     /**
      * RecommendRequest
      * @description The new-run form's values (0 or null where the recommendation decides).
@@ -2414,6 +2442,8 @@ export interface components {
       speech_ready: boolean
       /** Compute Ready */
       compute_ready: boolean
+      /** Pytorch Sources */
+      pytorch_sources: components['schemas']['PytorchSourceView'][]
       /** Size Gb */
       size_gb: number | null
       /** Bases */
@@ -2501,6 +2531,8 @@ export interface components {
       download_source: string
       /** Download Endpoint */
       download_endpoint: string
+      /** Pytorch Source */
+      pytorch_source: string
       /** Api Enabled */
       api_enabled: boolean
       /** Api Port */
@@ -2540,6 +2572,8 @@ export interface components {
       download_source?: ('huggingface' | 'hf_mirror' | 'modelscope' | 'custom') | null
       /** Download Endpoint */
       download_endpoint?: string | null
+      /** Pytorch Source */
+      pytorch_source?: string | null
       /** Api Enabled */
       api_enabled?: boolean | null
       /** Api Port */
@@ -5084,6 +5118,41 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Reference']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  reference_audio_v1_generation_references__name__audio_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        name: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'audio/aiff': unknown
+          'audio/flac': unknown
+          'audio/mpeg': unknown
+          'audio/ogg': unknown
+          'audio/wav': unknown
         }
       }
       /** @description Validation Error */

@@ -59,7 +59,7 @@ bun tauri dev
 
 目录里的基础模型跟随其 Hugging Face 仓库的最新提交。
 
-**设置 → 下载源**决定模型和更新从哪里下载：Hugging Face；hf-mirror.com 镜像，文件和版本与 Hugging Face 相同；魔搭 ModelScope，用于大文件；或者一个提供 Hugging Face API 的自定义地址。
+**模型下载源**（在**开始使用**和**设置**里）决定模型和更新从哪里下载：Hugging Face；hf-mirror.com 镜像，文件和版本与 Hugging Face 相同；魔搭 ModelScope，用于大文件；或者一个提供 Hugging Face API 的自定义地址。**PyTorch 下载源**决定计算环境从哪里下载：PyTorch 官网，或阿里云、南京大学、上海交通大学的镜像；下载失败时会依次换用其他站点。
 
 ### 转写模型
 

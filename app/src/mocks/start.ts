@@ -44,9 +44,9 @@ const COMPUTE = 'pytorch'
 const CATALOGUE: Entry[] = [
   {
     key: COMPUTE,
-    title: base('pytorch.title', { label: 'PyTorch 2.11 · CUDA 12.8' }),
+    title: { key: 'pytorch.title' },
     tier: 'speech',
-    reason: { key: 'pytorch.reason' },
+    reason: base('pytorch.reason', { label: 'PyTorch 2.11 · CUDA 12.8' }),
     backend: null,
     base: null,
     variant: null,
@@ -134,7 +134,10 @@ interface Download {
   status: 'running' | 'stopped' | 'completed'
 }
 
-const FAILURE = { key: 'resources.download_incomplete', params: { file: 'model.safetensors' } }
+const FAILURE = {
+  key: 'connection.download_failed',
+  params: { reason: { key: 'connection.timeout' } },
+}
 const MB_PER_TICK = 60
 const TICK_MS = 500
 
@@ -311,6 +314,12 @@ function resources(): ResourcesResponse {
     ready: speech,
     speech_ready: speech,
     compute_ready: installed.has(COMPUTE),
+    pytorch_sources: [
+      { key: 'official', host: 'download.pytorch.org' },
+      { key: 'aliyun', host: 'mirrors.aliyun.com' },
+      { key: 'nju', host: 'mirror.nju.edu.cn' },
+      { key: 'sjtu', host: 'mirror.sjtu.edu.cn' },
+    ],
     size_gb: speech ? 5.2 : null,
     bases: speech
       ? [
