@@ -7,7 +7,6 @@ import { useTaskFollow } from '@/api/taskEvents'
 import type { TaskEvent } from '@/api/types'
 import { createRun, recommend, runKeys, type Run, type TrainValues } from '@/api/training'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/components/ui/cn'
 import { Collapsible } from '@/components/ui/collapsible'
 import { Select } from '@/components/ui/select'
 import { TextField } from '@/components/ui/text-field'
@@ -22,7 +21,6 @@ import {
   validateRunForm,
   type FormField,
 } from './state'
-import { PANEL } from './ui'
 
 type Fields = Record<FormField, string>
 
@@ -218,9 +216,9 @@ export function NewRunForm({ project, runs, busy, onCancel, onStarted }: NewRunF
   return (
     <section
       aria-label={t('page_models.new_run')}
-      className={cn(PANEL, 'flex min-h-0 flex-1 flex-col overflow-hidden')}
+      className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      <div className="flex shrink-0 flex-col gap-1 px-[26px] pt-[22px] pb-3">
+      <div className="flex shrink-0 flex-col gap-1 px-1 pt-2 pb-3">
         <h3 className="m-0 text-lg font-extrabold">{t('page_models.new_run')}</h3>
         {!project.initialized && (
           <p className="m-0 text-[13px] break-words text-fg-4">
@@ -228,7 +226,7 @@ export function NewRunForm({ project, runs, busy, onCancel, onStarted }: NewRunF
           </p>
         )}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[26px] pb-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-4">
         <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3.5 max-[1180px]:grid-cols-1">
           <TextField
             label={t('page_models.run_name')}
@@ -253,7 +251,7 @@ export function NewRunForm({ project, runs, busy, onCancel, onStarted }: NewRunF
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-accent-soft px-3.5 py-2.5 text-accent-soft-fg">
+        <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-accent-soft px-3.5 py-2.5 text-accent-soft-fg">
           <p className="m-0 min-w-0 flex-1 text-[12.5px] font-semibold break-words">
             {recommendError ??
               (recommending
@@ -280,7 +278,7 @@ export function NewRunForm({ project, runs, busy, onCancel, onStarted }: NewRunF
           </div>
         </Collapsible>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-fill-strong px-[26px] py-3.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-1 pt-3">
         <p className="m-0 min-w-0 flex-1 text-xs break-words text-muted">
           {busy
             ? t('page_models.wait_for_task')

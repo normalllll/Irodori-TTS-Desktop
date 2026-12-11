@@ -1,14 +1,11 @@
 import type { ComponentProps } from 'react'
 import { cn } from '@/components/ui/cn'
 
-/** A card of the right-hand column. */
+/** A section of the right-hand column, which is one grey block. */
 export function Panel({ className, ...props }: ComponentProps<'section'>) {
   return (
     <section
-      className={cn(
-        'flex flex-col rounded-panel bg-surface p-4 shadow-panel tight:px-3 tight:py-2.5',
-        className,
-      )}
+      className={cn('flex flex-col px-4 py-2.5 tight:px-3 tight:py-1.5', className)}
       {...props}
     />
   )

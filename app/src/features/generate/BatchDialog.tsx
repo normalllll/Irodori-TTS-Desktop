@@ -55,7 +55,7 @@ function Items({ items }: { items: readonly ParsedItem[] }) {
           {items.map((item, index) => {
             const problem = itemProblem(t, item)
             return (
-              <tr key={index} className="border-t border-border align-top">
+              <tr key={index} className="align-top">
                 <td className="py-1.5 pl-3 text-muted">{item.row}</td>
                 <td lang="ja" className="truncate py-1.5 pr-2" title={item.text}>
                   {item.text}

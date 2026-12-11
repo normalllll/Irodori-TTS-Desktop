@@ -33,7 +33,7 @@ import {
   type PreprocessProgress,
   type StepState,
 } from './state'
-import { IconButton, PANEL, SectionLabel } from './ui'
+import { IconButton, SectionLabel, WELL } from './ui'
 
 export interface PreprocessStepProps {
   project: Project
@@ -186,10 +186,10 @@ export function PreprocessStep({
   }[head]
 
   return (
-    <div className="flex min-h-0 flex-1 gap-3.5">
+    <div className="flex min-h-0 flex-1 gap-[18px]">
       <section
         aria-label={t('page_models.step_preprocess')}
-        className={cn(PANEL, 'flex min-w-0 flex-1 flex-col gap-4 overflow-hidden p-[22px]')}
+        className="flex min-w-0 flex-1 flex-col gap-4 overflow-hidden pt-2 pl-1"
       >
         <div className="flex shrink-0 items-start gap-3">
           <span
@@ -291,7 +291,7 @@ export function PreprocessStep({
           )}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-fill-strong pt-3.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pt-1">
           {head === 'running' ? (
             <Button size="pill" onClick={() => void stop()}>
               {t('page_models.stop_preprocess')}
@@ -320,8 +320,8 @@ export function PreprocessStep({
       <section
         aria-label={t('page_models.issues_label')}
         className={cn(
-          PANEL,
-          'flex w-[clamp(300px,36%,400px)] shrink-0 flex-col gap-3 overflow-hidden p-[18px]',
+          WELL,
+          'flex w-[clamp(300px,34.6%,400px)] shrink-0 flex-col gap-3 overflow-hidden px-[18px] py-4',
         )}
       >
         <div className="flex items-center gap-2">
@@ -339,7 +339,7 @@ export function PreprocessStep({
             {t('page_models.exclude_all')}
           </button>
         </div>
-        <div role="list" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div role="list" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
           {issues.length === 0 && (
             <p className="m-0 py-2 text-xs text-muted">
               {running ? t('page_models.issues_wait') : t('page_models.no_issues')}
@@ -349,7 +349,7 @@ export function PreprocessStep({
             <div
               role="listitem"
               key={`${issue.material_id ?? 'project'}-${index}`}
-              className="flex items-start gap-1 border-b border-dashed border-border py-2 last:border-b-0"
+              className="flex items-start gap-1 rounded-[12px] bg-field py-2 pr-1.5 pl-3"
             >
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span
@@ -380,7 +380,7 @@ export function PreprocessStep({
             </div>
           ))}
         </div>
-        <dl className="m-0 grid shrink-0 grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 border-t border-fill-strong pt-3 text-[12.5px]">
+        <dl className="m-0 grid shrink-0 grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 pt-2 text-[12.5px]">
           <dt className="text-muted">{t('page_models.stat_included')}</dt>
           <dd className="m-0 font-bold tabular-nums">
             {t('page_models.count_recordings', { count: included.length })}

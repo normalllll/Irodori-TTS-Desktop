@@ -40,7 +40,7 @@ import {
   VOICE_PROBLEM_TEXT,
   voiceProblem,
 } from './state'
-import { PANEL, PlayButton, SectionLabel, TONE_DOT } from './ui'
+import { PlayButton, SectionLabel, TONE_DOT, WELL } from './ui'
 import { usePlayer } from './usePlayer'
 
 /** `null` shows the run that trains or the newest; `new` shows the new-run form. */
@@ -79,7 +79,7 @@ export function RunSwitcher({
     <div
       role="group"
       aria-label={t('page_models.runs_label')}
-      className="flex min-w-0 shrink items-center gap-0.5 rounded-pill bg-surface p-1 shadow-pill"
+      className="flex min-w-0 shrink items-center gap-1 rounded-pill bg-fill p-1"
     >
       {shown.map((run) => (
         <button
@@ -89,10 +89,10 @@ export function RunSwitcher({
           onClick={() => onSelect(run.id)}
           title={run.name}
           className={cn(
-            'flex h-[30px] min-w-16 items-center gap-1.5 rounded-pill border-0 px-3 text-[12.5px] font-bold',
+            'flex h-[29px] min-w-16 items-center gap-1.5 rounded-pill border-0 px-3 text-[12.5px] font-bold',
             !creating && run.id === current?.id
-              ? 'bg-accent-soft text-accent-soft-fg'
-              : 'bg-transparent text-fg-2',
+              ? 'bg-raised text-accent-text shadow-control'
+              : 'bg-transparent text-fg-2 hover:text-fg',
           )}
         >
           <span
@@ -108,7 +108,7 @@ export function RunSwitcher({
           trigger={
             <button
               type="button"
-              className="h-[30px] shrink-0 rounded-pill border-0 bg-transparent px-2.5 text-[12.5px] font-bold text-fg-2"
+              className="h-[29px] shrink-0 rounded-pill border-0 bg-transparent px-2.5 text-[12.5px] font-bold text-fg-2"
             >
               {t('page_models.more_runs', { count: rest.length })}
             </button>
@@ -129,7 +129,7 @@ export function RunSwitcher({
         type="button"
         aria-pressed={creating}
         onClick={() => onSelect('new')}
-        className="flex h-[30px] shrink-0 items-center gap-1 rounded-pill border-0 bg-accent px-3 text-[12.5px] font-bold whitespace-nowrap text-white"
+        className="flex h-[29px] shrink-0 items-center gap-1 rounded-pill border-0 bg-accent px-3 text-[12.5px] font-bold whitespace-nowrap text-white"
       >
         <Add16Regular aria-hidden className="size-3.5" />
         {t('page_models.new_run')}
@@ -162,12 +162,7 @@ export function TrainingStep({
 
   if (task?.kind === 'initialize') {
     return (
-      <section
-        className={cn(
-          PANEL,
-          'flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center',
-        )}
-      >
+      <section className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
         <p className="m-0 text-base font-extrabold">{t('page_models.preprocessing_then_train')}</p>
         <p className="m-0 text-[13px] text-fg-4">
           {task.total
@@ -336,7 +331,7 @@ function RunDetail({
     <>
       <section
         aria-label={t('page_models.track_label')}
-        className="flex shrink-0 flex-col gap-3.5 rounded-panel bg-surface px-[26px] pt-[22px] pb-[18px] shadow-panel"
+        className="flex shrink-0 flex-col gap-3.5 px-1 pt-2 pb-2"
       >
         <div className="flex items-end gap-5">
           <div className="flex min-w-0 shrink-0 flex-col gap-1">
@@ -446,8 +441,9 @@ function RunDetail({
           </div>
         </div>
 
-        {/* A low window takes its height from the chart, so the samples below keep two rows. */}
-        <div className="relative h-[clamp(140px,calc(100dvh-534px),190px)]">
+        {/* A low window takes its height from the chart, so the samples below keep two rows. The
+            margin keeps the knobs at either end on the sheet. */}
+        <div className="relative mx-3 h-[clamp(140px,calc(100dvh-534px),190px)]">
           <LossChart points={points} total={total} className="absolute inset-x-0 top-0 bottom-10" />
           <div className="absolute inset-x-0 bottom-5 h-1.5 rounded-[3px] bg-border">
             <div
@@ -480,7 +476,7 @@ function RunDetail({
             )
           })}
         </div>
-        <div className="flex justify-between font-display text-[11.5px] font-semibold text-muted tabular-nums">
+        <div className="mx-3 flex justify-between font-display text-[11.5px] font-semibold text-muted tabular-nums">
           {ticks.map((tick, index) => (
             <span key={index}>
               {index === ticks.length - 1 ? t('page_models.steps_value', { step: tick }) : tick}
@@ -489,7 +485,7 @@ function RunDetail({
         </div>
       </section>
 
-      <div className="flex min-h-0 flex-1 gap-3.5">
+      <div className="flex min-h-0 flex-1 gap-[18px]">
         <Samples
           project={project}
           run={run}
@@ -503,8 +499,8 @@ function RunDetail({
         <section
           aria-label={t('page_models.run_settings')}
           className={cn(
-            PANEL,
-            'flex w-[320px] shrink-0 flex-col gap-2.5 overflow-hidden p-[18px] max-[1180px]:w-[280px]',
+            WELL,
+            'flex w-[320px] shrink-0 flex-col gap-2.5 overflow-hidden px-[18px] py-4 max-[1180px]:w-[280px]',
           )}
         >
           <div className="flex items-center gap-2">
@@ -543,10 +539,7 @@ function RunDetail({
                 new Date(run.created).toLocaleString(i18n.language),
               ],
             ].map(([key, value]) => (
-              <div
-                key={String(key)}
-                className="flex shrink-0 items-center gap-2 border-b border-dashed border-border py-[5px]"
-              >
+              <div key={String(key)} className="flex shrink-0 items-center gap-2 py-[5px]">
                 <dt className="min-w-0 flex-1 text-[12.5px] text-muted">{key}</dt>
                 <dd className="m-0 font-display text-[13px] font-bold tabular-nums">{value}</dd>
               </div>
@@ -589,7 +582,7 @@ function Samples({
   return (
     <section
       aria-label={t('page_models.samples')}
-      className={cn(PANEL, 'flex min-w-0 flex-1 flex-col gap-3 overflow-hidden p-[18px]')}
+      className={cn(WELL, 'flex min-w-0 flex-1 flex-col gap-3 overflow-hidden px-[18px] py-4')}
     >
       <div className="flex items-center gap-2.5">
         <SectionLabel>{t('page_models.samples')}</SectionLabel>
@@ -598,7 +591,7 @@ function Samples({
       {text && (
         <div
           lang="ja"
-          className="shrink-0 rounded-[8px] bg-fill px-3 py-2 font-ja text-sm font-medium text-fg-2"
+          className="shrink-0 rounded-[12px] bg-field px-3 py-2 font-ja text-sm font-medium text-fg-2"
         >
           {text}
         </div>
@@ -711,8 +704,8 @@ function SampleRow({
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center gap-3 rounded-[11px] px-2.5 py-2 transition-colors duration-200',
-        primary ? 'bg-tone-soft shadow-[inset_0_0_0_2px_var(--pink)]' : 'bg-fill',
+        'flex shrink-0 items-center gap-3 rounded-[14px] px-2.5 py-2 transition-colors duration-200',
+        primary ? 'bg-tone-soft shadow-[inset_0_0_0_2px_var(--pink)]' : 'bg-field',
       )}
     >
       <PlayButton

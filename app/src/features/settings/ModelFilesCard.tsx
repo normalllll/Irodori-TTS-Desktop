@@ -153,7 +153,7 @@ export function ModelFilesCard() {
         </Button>
       </Row>
       {settings && <DownloadSource settings={settings} />}
-      <div className="flex flex-wrap items-center gap-2 border-t border-fill-strong pt-2.5">
+      <div className="flex flex-wrap items-center gap-2 pt-1">
         {missing && (
           <Button
             variant="primary"

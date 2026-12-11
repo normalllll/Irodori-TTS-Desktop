@@ -109,7 +109,7 @@ export function OutputPanel({ record }: { record: HistoryRecord | null }) {
     <section
       aria-label={t('page_generate.output')}
       className={cn(
-        'flex shrink-0 flex-col gap-2 rounded-panel bg-surface px-5 shadow-panel',
+        'flex shrink-0 flex-col gap-2 px-1',
         short ? 'h-[140px] py-3' : 'h-[206px] py-3.5',
       )}
     >

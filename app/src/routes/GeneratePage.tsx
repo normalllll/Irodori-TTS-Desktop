@@ -98,10 +98,10 @@ export function GeneratePage() {
       : generation.error
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 gap-4">
+    <div className="flex h-full min-h-0 min-w-0 gap-[18px]">
       <div className="flex min-w-0 flex-1 flex-col gap-3.5">
         <header className="flex min-w-0 items-center gap-4">
-          <h1 className="m-0 shrink-0 text-[26px] leading-9 font-black">
+          <h1 className="m-0 shrink-0 text-[26px] leading-9 font-bold">
             {t('app_shell.nav_generate')}
           </h1>
           <VoicePicker voices={voices.data ?? []} voiceId={voiceId} onSelect={selectVoice} />
@@ -111,7 +111,8 @@ export function GeneratePage() {
           </span>
         </header>
 
-        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel bg-surface shadow-panel">
+        {/* The editor has a fill of its own, on which its current line is lit in the sheet colour. */}
+        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-fill [--row-active:var(--surface)]">
           <TagEditor
             value={text}
             onChange={setText}
@@ -163,7 +164,7 @@ export function GeneratePage() {
 
       <aside
         aria-label={t('page_generate.parameters')}
-        className="flex w-[324px] shrink-0 flex-col gap-3 overflow-x-hidden overflow-y-auto pr-2 tight:gap-2"
+        className="well scrollbar-clear-corner flex w-[324px] shrink-0 flex-col gap-1 overflow-x-hidden overflow-y-auto py-1.5 tight:gap-0 tight:py-1"
       >
         <SourcePanel voice={voice} />
         <GuidancePanel voice={voice} />

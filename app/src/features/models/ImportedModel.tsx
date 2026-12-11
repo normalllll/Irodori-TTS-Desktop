@@ -1,7 +1,7 @@
 import { ArrowSync16Regular } from '@fluentui/react-icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isMessage, showApiError, translateMessage } from '@/api/messages'
 import {
@@ -20,7 +20,7 @@ import { MiniWaveform } from '@/features/audio/MiniWaveform'
 import { pickSaveFile } from '@/platform/files'
 import { voiceStateText } from './ModelList'
 import { formatLearningRate } from './state'
-import { PANEL, PlayButton, SectionLabel } from './ui'
+import { PlayButton, SectionLabel, WELL } from './ui'
 import { usePlayer } from './usePlayer'
 
 /** An imported model or a checkpoint saved apart: its sample, what it is, and what to do with it. */
@@ -31,6 +31,18 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
   const [sampling, setSampling] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
   const path = voice.preview ? `${voicePreviewPath(voice.id)}?v=${version}` : null
+  // The waveform fills its row, as wide as the window makes it.
+  const box = useRef<HTMLSpanElement>(null)
+  const [waveWidth, setWaveWidth] = useState(420)
+  useEffect(() => {
+    const element = box.current
+    if (!element) return
+    const observer = new ResizeObserver(() =>
+      setWaveWidth(Math.max(40, Math.floor(element.clientWidth))),
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
   const player = usePlayer(path)
 
   useTaskEvents(
@@ -118,33 +130,43 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
     <>
       <header className="flex min-h-11 flex-wrap items-center gap-4">
         {narrowMenu}
-        <h2 className="m-0 min-w-0 truncate text-[22px] font-black" title={voice.name}>
+        <h2
+          className="m-0 min-w-0 truncate font-display text-[23px] font-extrabold"
+          title={voice.name}
+        >
           {voice.name}
         </h2>
         <span className="flex-1" />
         <span className="text-xs font-semibold text-muted">{voiceStateText(t, voice)}</span>
       </header>
-      <div className="flex min-h-0 flex-1 gap-3.5">
+      <div className="flex min-h-0 flex-1 gap-[18px]">
         <section
           aria-label={t('page_models.sample')}
-          className={cn(PANEL, 'flex min-w-0 flex-1 flex-col gap-3.5 overflow-hidden p-[18px]')}
+          className="flex min-w-0 flex-1 flex-col gap-3.5 overflow-hidden pt-2 pl-1"
         >
           <div className="flex items-center gap-2.5">
             <SectionLabel>{t('page_models.sample')}</SectionLabel>
             <Button size="sm" disabled={!!sampling} onClick={() => void regenerate()}>
               <ArrowSync16Regular aria-hidden />
-              {sampling ? t('page_models.sampling') : t('page_models.regenerate')}
+              {sampling
+                ? t('page_models.sampling')
+                : t(path ? 'page_models.regenerate' : 'page_models.make_sample')}
             </Button>
           </div>
           {voice.preview_text && (
             <div
               lang="ja"
-              className="rounded-[8px] bg-fill px-3 py-2 font-ja text-sm font-medium text-fg-2"
+              className="rounded-[12px] bg-fill px-3 py-2 font-ja text-sm font-medium text-fg-2"
             >
               {voice.preview_text}
             </div>
           )}
-          <div className="flex shrink-0 items-center gap-3 rounded-[11px] bg-tone-soft px-2.5 py-2 shadow-[inset_0_0_0_2px_var(--pink)]">
+          <div
+            className={cn(
+              'flex shrink-0 items-center gap-3 rounded-[14px] px-2.5 py-2',
+              path ? 'bg-tone-soft shadow-[inset_0_0_0_2px_var(--pink)]' : 'bg-fill',
+            )}
+          >
             <PlayButton
               playing={player.playing}
               disabled={!path}
@@ -152,9 +174,9 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
               label={t('ui.play')}
               className="bg-pink"
             />
-            <span className="flex h-[26px] min-w-0 flex-1 items-center overflow-hidden">
+            <span ref={box} className="flex h-[26px] min-w-0 flex-1 items-center overflow-hidden">
               {path ? (
-                <MiniWaveform path={path} width={420} height={26} color="--pink" />
+                <MiniWaveform path={path} width={waveWidth} height={26} color="--pink" />
               ) : (
                 <span className="text-xs text-muted">{t('page_models.no_sample')}</span>
               )}
@@ -164,7 +186,7 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
             <p className="m-0 text-xs font-bold break-words text-danger-text">{problem}</p>
           )}
           <span className="flex-1" />
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-fill-strong pt-3.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 pt-1">
             <Button
               variant="danger"
               size="pill"
@@ -190,19 +212,17 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
         <section
           aria-label={t('page_models.details')}
           className={cn(
-            PANEL,
-            'flex w-[320px] shrink-0 flex-col gap-2.5 overflow-hidden p-[18px] max-[1180px]:w-[280px]',
+            WELL,
+            'flex w-[320px] shrink-0 flex-col gap-2.5 overflow-hidden px-[18px] py-4 max-[1180px]:w-[280px]',
           )}
         >
           <SectionLabel className="flex-none">{t('page_models.details')}</SectionLabel>
           <dl className="m-0 flex min-h-0 flex-1 flex-col overflow-y-auto">
             {details.map(([key, value]) => (
-              <div
-                key={key}
-                className="flex shrink-0 items-center gap-2 border-b border-dashed border-border py-[5px]"
-              >
-                <dt className="min-w-0 flex-1 truncate text-[12.5px] text-muted">{key}</dt>
-                <dd className="m-0 max-w-[60%] truncate text-[13px] font-bold" title={value}>
+              <div key={key} className="flex shrink-0 items-baseline gap-3 py-[5px]">
+                <dt className="shrink-0 text-[12.5px] whitespace-nowrap text-muted">{key}</dt>
+                {/* A value too long for the column wraps rather than hiding its end. */}
+                <dd className="m-0 ml-auto min-w-0 text-right text-[13px] font-bold break-words">
                   {value}
                 </dd>
               </div>

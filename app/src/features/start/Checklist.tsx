@@ -22,12 +22,9 @@ const MARKS: Record<ModelState, CheckState> = {
 
 function Panel({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) {
   return (
-    <section
-      aria-label={title}
-      className="flex min-w-0 flex-col gap-1 rounded-panel bg-surface p-4 shadow-panel"
-    >
+    <section aria-label={title} className="flex min-w-0 flex-col gap-1.5">
       <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <h2 className="m-0 text-sm font-extrabold">{title}</h2>
+        <h2 className="m-0 text-base font-extrabold">{title}</h2>
         {meta && <span className="text-xs break-words text-muted">{meta}</span>}
       </header>
       {children}
@@ -219,7 +216,7 @@ function Models({ downloads }: { downloads: Downloads }) {
 
 export function Checklist({ downloads }: { downloads: Downloads }) {
   return (
-    <div className="grid grid-cols-1 items-start gap-3.5 min-[960px]:grid-cols-[360px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-x-12 gap-y-6 pt-2 min-[960px]:grid-cols-[340px_minmax(0,1fr)]">
       <Computer downloads={downloads} />
       <Models downloads={downloads} />
     </div>

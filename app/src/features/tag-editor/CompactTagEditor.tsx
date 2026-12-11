@@ -160,7 +160,7 @@ export function CompactTagEditor({
     <div className={cn('flex min-w-0 flex-col gap-1', className)}>
       <div
         ref={host}
-        className="flex min-h-[48px] flex-col overflow-hidden rounded-[10px] bg-fill py-[5px] pr-1 pl-3 focus-within:shadow-[inset_0_0_0_1.5px_var(--accent)]"
+        className="flex min-h-[48px] flex-col overflow-hidden rounded-[12px] bg-field py-[5px] pr-1 pl-3 focus-within:shadow-[inset_0_0_0_1.5px_var(--accent)]"
         style={{ maxHeight: `${maxLines * 29 + 10}px` }}
       />
       {message && first && (

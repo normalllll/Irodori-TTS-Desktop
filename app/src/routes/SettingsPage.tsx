@@ -11,13 +11,13 @@ export function SettingsPage() {
   return (
     <Page title={t('app_shell.nav_settings')}>
       <div className="min-h-0 flex-1 overflow-y-auto pb-1">
-        <div className="grid grid-cols-1 items-start gap-3.5 min-[960px]:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-3.5">
+        <div className="grid grid-cols-1 items-start gap-x-12 gap-y-8 pt-2 pr-1 min-[960px]:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-8">
             <GeneralCard />
             <ModelFilesCard />
             <DiagnosticsCard />
           </div>
-          <div className="flex min-w-0 flex-col gap-3.5">
+          <div className="flex min-w-0 flex-col gap-8">
             <EnvironmentCard />
             <StorageCard />
           </div>

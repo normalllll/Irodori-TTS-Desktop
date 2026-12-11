@@ -38,11 +38,15 @@
   "task_stopping": "Stopping…",
   "task_unknown": "Task",
   "task_view": "View",
+  "theme_to_dark": "Switch to the dark theme",
+  "theme_to_light": "Switch to the light theme",
   "toast_dismiss": "Dismiss",
   "toast_stop_failed": "Could not stop the task",
   "toast_task_failed": "{task} failed",
   "window_close": "Close",
   "window_maximize": "Maximize",
   "window_minimize": "Minimize",
-  "window_restore": "Restore down"
+  "window_restore": "Restore down",
+  "status_starting": "Starting",
+  "status_stopped": "Backend not running"
 }

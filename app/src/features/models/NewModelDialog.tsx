@@ -112,7 +112,7 @@ export function NewModelDialog({
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => event.key === 'Enter' && name.trim() && void create()}
         />
-        <div className="flex flex-col gap-1.5 border-t border-fill-strong pt-3.5">
+        <div className="flex flex-col gap-1.5 pt-2">
           <span className="text-xs font-bold text-muted">{t('page_models.open_or_import')}</span>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" disabled={working} onClick={() => void openFolder()}>

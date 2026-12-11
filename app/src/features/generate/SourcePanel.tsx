@@ -27,7 +27,7 @@ function ReferenceRow({ reference, onRemove }: { reference: Reference; onRemove:
   const { t } = useTranslation()
   const name = reference.name ?? reference.path
   return (
-    <li className="flex min-w-0 items-center gap-2.5 rounded-card bg-fill px-2 py-[7px] tight:py-1 tight:leading-tight">
+    <li className="flex min-w-0 items-center gap-2.5 rounded-card bg-field px-2 py-[7px] tight:py-1 tight:leading-tight">
       {reference.missing ? (
         <span className="size-[30px] shrink-0" />
       ) : (

@@ -88,9 +88,9 @@ export function ModelsPage() {
     : undefined
 
   return (
-    <div ref={root} className="flex h-full min-h-[460px] min-w-0 gap-4">
+    <div ref={root} className="flex h-full min-h-[460px] min-w-0 gap-6">
       {!narrow && <ModelList {...listProps} />}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         {projectId ? (
           <ProjectView
             key={projectId}
@@ -106,7 +106,7 @@ export function ModelsPage() {
           <>
             {menu && <div>{menu}</div>}
             <EmptyState
-              className="flex-1 rounded-panel bg-surface"
+              className="flex-1"
               title={t('page_models.empty_title')}
               description={t('page_models.empty_hint')}
               action={
