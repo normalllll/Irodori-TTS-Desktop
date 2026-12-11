@@ -57,7 +57,7 @@ export function GenerateButton({
       onClick={() => (running ? void generation.stop() : onGenerate())}
       className={cn(
         'flex shrink-0 items-center gap-3 rounded-pill border-0 bg-accent pr-[26px] text-[17px] font-extrabold whitespace-nowrap text-white',
-        'shadow-[0_6px_16px_rgba(39,183,237,0.35)] enabled:hover:brightness-95 disabled:opacity-50 disabled:shadow-none',
+        'shadow-[0_6px_16px_rgba(39,183,237,0.35)] enabled:hover:shade disabled:opacity-50 disabled:shadow-none',
         compact ? 'h-11 pl-1' : 'h-[52px] pl-2',
       )}
     >

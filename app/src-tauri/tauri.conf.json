@@ -20,7 +20,8 @@
         "minHeight": 640,
         "decorations": false,
         "shadow": true,
-        "dragDropEnabled": true
+        "dragDropEnabled": true,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-prefer-compositing-to-lcd-text"
       }
     ],
     "security": {

@@ -156,7 +156,7 @@ function CardBody({
               className="border-0 bg-transparent p-0"
               onClick={() => onReplace(`[${phrase.en}]`, phrase)}
             >
-              <Chip category={phrase.category} className="h-7 hover:brightness-95">
+              <Chip category={phrase.category} className="h-7 hover:shade">
                 {phraseLabel(phrase, language)}
               </Chip>
             </button>

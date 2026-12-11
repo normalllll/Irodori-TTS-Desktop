@@ -18,7 +18,7 @@ export function Collapsible({ label, children, className, ...root }: Collapsible
   const { t } = useTranslation()
   return (
     <BaseCollapsible.Root {...root} className={cn('flex min-w-0 flex-col gap-2.5', className)}>
-      <BaseCollapsible.Trigger className="group flex h-[34px] items-center gap-1.5 self-start rounded-pill border-0 bg-fill-strong px-3.5 text-[13px] font-bold whitespace-nowrap text-fg hover:brightness-95">
+      <BaseCollapsible.Trigger className="group flex h-[34px] items-center gap-1.5 self-start rounded-pill border-0 bg-fill-strong px-3.5 text-[13px] font-bold whitespace-nowrap text-fg hover:shade">
         {label ?? t('ui.more')}
         <CaretDown12Filled
           aria-hidden

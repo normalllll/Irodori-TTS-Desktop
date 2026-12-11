@@ -82,6 +82,12 @@
   --radius-pill: 999px;
 }
 
+/* A hover that darkens the background a little. A filter would do it too, but text under a filter
+   is drawn in a layer of its own, without subpixel antialiasing, so it blurs while hovered. */
+@utility shade {
+  background-image: linear-gradient(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.05));
+}
+
 @layer base {
   html,
   body,

@@ -29,7 +29,7 @@ export function Button({ variant = 'default', size = 'md', className, ...props }
     <BaseButton
       className={cn(
         'inline-flex shrink-0 items-center gap-1.5 border-0 font-bold whitespace-nowrap',
-        'transition-[filter,color] enabled:hover:brightness-95 disabled:opacity-50',
+        'transition-colors enabled:hover:shade disabled:opacity-50',
         VARIANTS[variant],
         SIZES[size],
         className,
