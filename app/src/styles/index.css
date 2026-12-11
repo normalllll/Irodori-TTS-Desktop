@@ -183,6 +183,13 @@
   }
 }
 
+/* Set on the root element while the theme changes, for the style recalculation that applies it. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
+
 /* Set on the root element by the OS preference or the in-app setting. */
 :root[data-reduce-motion='true'] *,
 :root[data-reduce-motion='true'] *::before,

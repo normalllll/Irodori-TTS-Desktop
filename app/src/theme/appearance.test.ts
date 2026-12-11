@@ -24,6 +24,8 @@ describe('appearance', () => {
 
     useSettingsStore.getState().setTheme('light')
     expect(root.dataset.theme).toBe('light')
+    // Transitions are held only while the new colours are computed.
+    expect(root.dataset.themeSwitching).toBeUndefined()
     stop()
   })
 

@@ -25,7 +25,15 @@ export function startAppearanceSync({
 
   const apply = () => {
     const { theme, language, reduceMotion } = useSettingsStore.getState()
-    root.dataset.theme = theme === 'system' ? (dark.matches ? 'dark' : 'light') : theme
+    const resolved = theme === 'system' ? (dark.matches ? 'dark' : 'light') : theme
+    if (root.dataset.theme !== resolved) {
+      // Colours switch at once: a colour transition would start from the old theme, and one that
+      // waits for a frame (the window hidden or covered) shows the old colours on the new theme.
+      root.dataset.themeSwitching = ''
+      root.dataset.theme = resolved
+      void getComputedStyle(root).color
+      delete root.dataset.themeSwitching
+    }
     root.dataset.reduceMotion = String(reduceMotion || reducedMotion.matches)
     root.lang = language
     if (theme !== preference) {
