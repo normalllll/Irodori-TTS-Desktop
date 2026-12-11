@@ -1,4 +1,4 @@
-name: Feature request / 功能建议
+name: Feature request
 description: Suggest a new feature or a change to how something works.
 labels: [enhancement]
 body:
@@ -12,7 +12,7 @@ body:
   - type: textarea
     id: problem
     attributes:
-      label: The problem / 要解决的问题
+      label: The problem
       description: What you are trying to do, and what makes it hard or impossible now.
     validations:
       required: true
@@ -20,7 +20,7 @@ body:
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed change / 建议的做法
+      label: Proposed change
       description: How it should work from your side, meaning what you would press, see or get.
     validations:
       required: true
@@ -28,23 +28,23 @@ body:
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives and workarounds / 替代方案
+      label: Alternatives and workarounds
       description: Other ways it could work, and what you do today instead.
 
   - type: dropdown
     id: area
     attributes:
-      label: Area / 涉及功能
+      label: Area
       multiple: true
       options:
         - Getting started, downloads, model import or export
         - Generate
-        - Long text or emoji tags
+        - Text and tags
         - Importing or transcribing recordings
         - Training
         - Models page, history or exports
         - Settings, theme or language
-        - Packaging or other platforms
+        - Installation or other platforms
         - Other
     validations:
       required: true
@@ -52,13 +52,13 @@ body:
   - type: textarea
     id: context
     attributes:
-      label: Context / 补充信息
+      label: Context
       description: Your hardware if it matters (GPU and video memory), the base model, examples, mockups or links to similar tools.
 
   - type: dropdown
     id: contribute
     attributes:
-      label: Would you work on it? / 是否愿意参与实现
+      label: Would you work on it?
       options:
         - Yes, with a pull request
         - I can test it
