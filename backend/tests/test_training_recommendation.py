@@ -37,9 +37,9 @@ def gpu(free=12, capability=8.9):
 
 class PlanningTests(unittest.TestCase):
     def test_duration_and_available_memory_change_layout_without_changing_quality_budget(self):
-        short = plan_training(project_with_lengths([3] * 50), {}, gpu(free=10))
-        long = plan_training(project_with_lengths([60] * 50), {}, gpu(free=10))
-        busy = plan_training(project_with_lengths([3] * 50), {}, gpu(free=8))
+        short = plan_training(project_with_lengths([3] * 50), {}, gpu(free=8))
+        long = plan_training(project_with_lengths([60] * 50), {}, gpu(free=8))
+        busy = plan_training(project_with_lengths([3] * 50), {}, gpu(free=7))
         self.assertGreater(short["values"]["batch_size"], long["values"]["batch_size"])
         self.assertGreater(short["values"]["batch_size"], busy["values"]["batch_size"])
         for result in (short, long, busy):
@@ -52,12 +52,12 @@ class PlanningTests(unittest.TestCase):
     def test_rare_long_recording_is_not_hidden_by_percentiles(self):
         short = project_with_lengths([1] * 100)
         tail = project_with_lengths([1] * 99 + [60])
-        result = plan_training(tail, {}, gpu(free=10))
+        result = plan_training(tail, {}, gpu(free=8))
         self.assertEqual(result["profile"]["p90_seconds"], 1)
         self.assertEqual(result["profile"]["maximum_seconds"], 60)
         self.assertLess(
             result["values"]["batch_size"],
-            plan_training(short, {}, gpu(free=10))["values"]["batch_size"],
+            plan_training(short, {}, gpu(free=8))["values"]["batch_size"],
         )
 
     def test_unknown_low_memory_fp32_and_expanded_training_use_conservative_layouts(self):
@@ -82,6 +82,14 @@ class PlanningTests(unittest.TestCase):
         self.assertEqual(result["profile"]["count"], 20)
         self.assertEqual(result["profile"]["maximum_seconds"], 2)
         self.assertEqual(result["values"]["max_steps"], 188)
+
+    def test_large_projects_stop_at_the_step_cap(self):
+        values = plan_training(project_with_lengths([3] * 886), {}, gpu())["values"]
+        self.assertEqual(values["max_steps"], 3500)
+        self.assertEqual(values["save_every"], 700)
+        self.assertEqual(values["warmup_steps"], 175)
+        below = plan_training(project_with_lengths([3] * 260), {}, gpu())["values"]
+        self.assertEqual(below["max_steps"], 3250)
 
     def test_small_projects_do_not_repeat_recordings_to_fill_a_large_batch(self):
         for count in range(1, 20):
@@ -109,6 +117,17 @@ class MeasuredLayoutTests(unittest.TestCase):
         self.assertEqual(values["batch_size"], 8)
         self.assertEqual(values["gradient_accumulation_steps"], 1)
         self.assertTrue(values["gradient_checkpointing"])
+
+    def test_an_eight_gigabyte_card_trains_in_batches_of_four_when_the_desktop_leaves_room(self):
+        # Game voice lines on an 8 GB card with the desktop holding 0.8 GiB.
+        project = project_with_lengths([3] * 259 + [12])
+        device = {**gpu(), "total_mib": 8151, "used_mib": 820, "compute_cap": 12.0}
+        values = plan_training(project, {}, device)["values"]
+        self.assertEqual(values["batch_size"], 4)
+        self.assertEqual(values["gradient_accumulation_steps"], 2)
+        # With more of the card taken, the batch shrinks rather than running past its memory.
+        busy = plan_training(project, {}, {**device, "used_mib": 1536})["values"]
+        self.assertEqual(busy["batch_size"], 1)
 
 
 class BaseMemoryTests(unittest.TestCase):
