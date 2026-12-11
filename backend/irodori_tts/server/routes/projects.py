@@ -17,6 +17,7 @@ from irodori_tts.desktop.materials import (
     mark_reviewed,
     material_issues,
     needs_review,
+    not_japanese,
     project_peaks,
     remove_materials,
     set_voice_captions,
@@ -50,6 +51,8 @@ class Material(Record):
     duration: float | None = None
     error: str | dict | None = None
     needs_review: bool = False
+    # Whisper heard another language; the speech model only speaks Japanese.
+    not_japanese: bool = False
     # The audio's content hash; its waveform outline is drawn from it.
     sha256: str | None = None
     # Listed by a transcription that is still running: the text is not final (or not there).
@@ -119,6 +122,7 @@ def project_view(state: ServerState, root: Path, project: dict | None = None) ->
             **json_value(item),
             "style_captions": item.get("style_captions") or [],
             "needs_review": needs_review(item),
+            "not_japanese": not_japanese(item),
             # A mark left by a transcription that no longer runs means nothing.
             "transcribing": busy and bool(item.get("transcribing")),
         }

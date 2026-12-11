@@ -32,6 +32,7 @@ from irodori_tts.desktop.materials import (
     import_materials,
     mark_reviewed,
     materials_fingerprint,
+    not_japanese,
     project_peaks,
     waveform_peaks,
 )
@@ -1511,16 +1512,24 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             def eval(self):
                 return self
 
-            def generate(self, features, **kwargs):
-                generated.append((features.count, kwargs))
-                return [[0]] * features.count
+            def get_encoder(self):
+                return lambda features: features
+
+            def detect_language(self, encoder_outputs):
+                return SimpleNamespace(
+                    view=lambda _shape: SimpleNamespace(tolist=lambda: [7] * encoder_outputs.count)
+                )
+
+            def generate(self, encoder_outputs, **kwargs):
+                generated.append((encoder_outputs.count, kwargs))
+                return [[0]] * encoder_outputs.count
 
         processor = SimpleNamespace(
             feature_extractor=lambda clips, **_: SimpleNamespace(
                 input_features=Features(len(clips))
             ),
             batch_decode=lambda tokens, **_: [" short "] * len(tokens),
-            tokenizer=None,
+            tokenizer=SimpleNamespace(convert_ids_to_tokens=lambda ids: ["<|ja|>"] * len(ids)),
         )
 
         def pipeline(*_args, **_kwargs):
@@ -1546,6 +1555,8 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         # Clips that fit Whisper's 30 s window are decoded together; a longer one is cut into
         # windows by the pipeline. The order of the texts is the order of the clips.
         self.assertEqual(texts, ["short", "long", "short"])
+        # A clip decoded in a window carries the language whisper detected in it.
+        self.assertEqual([getattr(text, "language", None) for text in texts], ["ja", None, "ja"])
         # 7 s at 20 tokens a second and a margin; a long recording is capped by the model.
         self.assertEqual(generated, [(2, {"num_beams": 1, "max_new_tokens": 156})])
         self.assertEqual(chunked, [(1, {"num_beams": 1, "max_new_tokens": 440})])
@@ -2098,6 +2109,46 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             asr.download_models([asr.BACKENDS[0]], cancel=lambda: True)
 
     # ----- review -----
+
+    def test_a_recording_heard_in_another_language_is_flagged_even_when_both_agree(self):
+        units = [{"id": "a", "length": 1}, {"id": "b", "length": 1}, {"id": "c", "length": 1}]
+        backends = [asr.BACKENDS[0], asr.BACKENDS[1]]
+        main = [asr.Heard("今は夜です", "zh"), asr.Heard("今は夜です", "ja"), "今は夜です"]
+        entries = asr.entries_for(units, backends, [main, ["今は夜です"] * 3])
+        flags = [(e["asr"].get("language"), e["asr"]["needs_review"]) for e in entries]
+        self.assertEqual(flags, [("zh", True), ("ja", False), (None, False)])
+        self.assertEqual([not_japanese(e) for e in entries], [True, False, False])
+        # Once someone has looked at it, it is no longer pointed out.
+        reviewed = {**entries[0], "asr": {**entries[0]["asr"], "needs_review": False}}
+        self.assertFalse(not_japanese(reviewed))
+
+    def test_recordings_in_another_language_wait_outside_training_until_checked(self):
+        def load(paths, batch):
+            return asr.Recognizer(
+                lambda clips: [asr.Heard("今は夜です", "zh")] * len(clips), lambda: None
+            )
+
+        def check(paths, batch):
+            return asr.Recognizer(lambda clips: ["今は夜です"] * len(clips), lambda: None)
+
+        with patch.dict(asr.LOADERS, {"whisper-large-v3": load, "qwen3-asr": check}):
+            self.run_import(main="whisper-large-v3", check="qwen3-asr")
+        items = load_project(self.root)["materials"]
+        self.assertTrue(items and all(not_japanese(item) for item in items))
+        self.assertFalse(any(item["included"] for item in items))
+        # Pressing Save says it is Japanese after all: the flag goes and it trains again.
+        first = items[0]
+        edit_material(
+            self.root,
+            first["id"],
+            text=first["text"],
+            style_captions=[],
+            included=False,
+            reviewed=True,
+        )
+        saved = next(i for i in load_project(self.root)["materials"] if i["id"] == first["id"])
+        self.assertFalse(not_japanese(saved))
+        self.assertTrue(saved["included"])
 
     def test_review_flag_clears_on_edit_or_explicit_review_but_not_on_toggle(self):
         calls, patched = self.fake_backends()
