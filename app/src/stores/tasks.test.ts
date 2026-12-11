@@ -56,6 +56,14 @@ describe('task store', () => {
     expect(task()).toMatchObject({ status: 'stopping', step: 11 })
   })
 
+  it('keeps the stage the steps count', () => {
+    apply('progress', { step: 100, total: 2754, stage: 'download' })
+    apply('progress', { step: 0, total: 4300, stage: 'unpack' })
+    expect(task()).toMatchObject({ stage: 'unpack', step: 0, total: 4300 })
+    apply('progress', { step: 50 })
+    expect(task()?.stage).toBe('unpack')
+  })
+
   it('keeps the latest loss', () => {
     apply('running', { step: 0, total: 40 })
     expect(task()?.loss).toBeUndefined()

@@ -12,6 +12,7 @@ import type { TaskEvent } from '@/api/types'
 import { useTaskStore } from '@/stores/tasks'
 import { mockWav } from './audio'
 import { mockUrl, refusal } from './http'
+import { mockComputeReady } from './start'
 
 /*
  * The routes of the Generate page. The voices of `GET /v1/models` come from the mock of the
@@ -344,6 +345,7 @@ export const generateHandlers: HttpHandler[] = [
   http.post(
     mockUrl('/v1/generation'),
     guarded(async ({ request }) => {
+      if (!mockComputeReady()) return error(400, 'pytorch.needed')
       if (task) return error(409, 'api.busy')
       const body = (await request.json()) as {
         text: string

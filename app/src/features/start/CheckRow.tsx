@@ -29,7 +29,30 @@ export interface CheckRowProps {
   /** Why it failed, on a line of its own. */
   problem?: string
   progress?: { percent: number | null; text: string }
-  action?: { label: string; onClick: () => void; disabled?: boolean; hint?: string }
+  action?: CheckAction
+  /** Another way to the same end, before the action. */
+  secondary?: CheckAction
+}
+
+export interface CheckAction {
+  label: string
+  onClick: () => void
+  disabled?: boolean
+  hint?: string
+}
+
+function ActionButton({ action, title }: { action: CheckAction; title: string }) {
+  return (
+    <Button
+      size="sm"
+      disabled={action.disabled}
+      title={action.hint}
+      aria-label={`${action.label} ${title}`}
+      onClick={action.onClick}
+    >
+      {action.label}
+    </Button>
+  )
 }
 
 export function CheckRow({
@@ -40,6 +63,7 @@ export function CheckRow({
   problem,
   progress,
   action,
+  secondary,
 }: CheckRowProps) {
   const { t } = useTranslation()
   const mark = MARK[state]
@@ -73,17 +97,8 @@ export function CheckRow({
           </div>
         )}
       </div>
-      {action && (
-        <Button
-          size="sm"
-          disabled={action.disabled}
-          title={action.hint}
-          aria-label={`${action.label} ${title}`}
-          onClick={action.onClick}
-        >
-          {action.label}
-        </Button>
-      )}
+      {secondary && <ActionButton action={secondary} title={title} />}
+      {action && <ActionButton action={action} title={title} />}
     </li>
   )
 }

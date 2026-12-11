@@ -1,11 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { showApiError } from '@/api/messages'
-import { startDownloads, useAsr, useEnvironment, useResources } from '@/api/resources'
+import {
+  importPytorch,
+  startDownloads,
+  useAsr,
+  useEnvironment,
+  useResources,
+} from '@/api/resources'
 import { stopCurrentTask } from '@/api/settings'
+import { pickFiles } from '@/platform/files'
 import { useTaskStore } from '@/stores/tasks'
 import { beginDownload, useDownloadStore } from './downloadStore'
-import { runningDownload, summarize } from './logic'
+import { COMPUTE_KEY, runningDownload, summarize } from './logic'
 import { useTaskDetail } from './useTaskDetail'
 
 /** The state of the model downloads and what can be done with them. */
@@ -47,6 +54,24 @@ export function useDownloads() {
     }
   }
 
+  /** Installs the compute environment from the wheel files the user picks. */
+  const importCompute = async () => {
+    const files = await pickFiles({
+      multiple: true,
+      filters: [{ name: t('pytorch.import_filter'), extensions: ['whl'] }],
+    })
+    if (!files || files.length === 0) return
+    const previous = useDownloadStore.getState()
+    beginDownload({ [COMPUTE_KEY]: 0 })
+    try {
+      await importPytorch(files)
+    } catch (error) {
+      useDownloadStore.setState(previous)
+      showApiError(t, t('pytorch.import_failed_title'), error)
+      void queryClient.invalidateQueries()
+    }
+  }
+
   const pause = async () => {
     try {
       await stopCurrentTask()
@@ -70,6 +95,7 @@ export function useDownloads() {
     failed,
     summary,
     start,
+    importCompute,
     pause,
   }
 }

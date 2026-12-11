@@ -24,6 +24,7 @@ import enPageModels from '@locales/en/page_models.json'
 import enPageSettings from '@locales/en/page_settings.json'
 import enPageStart from '@locales/en/page_start.json'
 import enPrepareManifest from '@locales/en/prepare_manifest.json'
+import enPytorch from '@locales/en/pytorch.json'
 import enResources from '@locales/en/resources.json'
 import enSettings from '@locales/en/settings.json'
 import enSettingsPage from '@locales/en/settings_page.json'
@@ -59,6 +60,7 @@ import zhCNPageModels from '@locales/zh-CN/page_models.json'
 import zhCNPageSettings from '@locales/zh-CN/page_settings.json'
 import zhCNPageStart from '@locales/zh-CN/page_start.json'
 import zhCNPrepareManifest from '@locales/zh-CN/prepare_manifest.json'
+import zhCNPytorch from '@locales/zh-CN/pytorch.json'
 import zhCNResources from '@locales/zh-CN/resources.json'
 import zhCNSettings from '@locales/zh-CN/settings.json'
 import zhCNSettingsPage from '@locales/zh-CN/settings_page.json'
@@ -97,6 +99,7 @@ export const catalogues = {
     page_settings: enPageSettings,
     page_start: enPageStart,
     prepare_manifest: enPrepareManifest,
+    pytorch: enPytorch,
     resources: enResources,
     settings: enSettings,
     settings_page: enSettingsPage,
@@ -134,6 +137,7 @@ export const catalogues = {
     page_settings: zhCNPageSettings,
     page_start: zhCNPageStart,
     prepare_manifest: zhCNPrepareManifest,
+    pytorch: zhCNPytorch,
     resources: zhCNResources,
     settings: zhCNSettings,
     settings_page: zhCNSettingsPage,

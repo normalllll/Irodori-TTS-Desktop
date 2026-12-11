@@ -31,7 +31,7 @@ describe('start page', () => {
   it('downloads what is missing and shows the progress', async () => {
     const { page, errors } = await open('missing')
     const summary = page.getByRole('region', { name: 'Summary' })
-    await summary.getByRole('heading', { name: '3 things left' }).waitFor()
+    await summary.getByRole('heading', { name: '4 things left' }).waitFor()
     await page.getByRole('img', { name: 'Something is still needed' }).waitFor()
 
     await settle(page)
@@ -45,6 +45,51 @@ describe('start page', () => {
     await page
       .getByRole('button', { name: /^Continue / })
       .first()
+      .waitFor()
+    expect(errors).toEqual([])
+  }, 60_000)
+
+  it('lists the compute environment first and imports it from wheel files', async () => {
+    const { page, errors } = await open('missing')
+    const models = page.getByRole('region', { name: 'Models' })
+    const title = 'Compute environment (PyTorch 2.11 · CUDA 12.8)'
+    const row = models.getByRole('listitem').filter({ hasText: title })
+    await row.waitFor()
+    expect(await models.getByRole('listitem').first().innerText()).toContain(title)
+    await row.getByText('2.8 GB', { exact: true }).waitFor()
+    await row.getByRole('button', { name: `Download ${title}` }).waitFor()
+
+    await settle(page)
+    await row.getByRole('button', { name: `Import wheels… ${title}` }).click()
+    await row
+      .getByText(/^Downloading/)
+      .first()
+      .waitFor()
+    await page.getByRole('region', { name: 'Status' }).getByText(title.split(' (')[0]!).waitFor()
+    await row.getByText(/^Downloaded/).waitFor({ timeout: 40_000 })
+    await page
+      .getByRole('region', { name: 'Summary' })
+      .getByRole('heading', { name: '3 things left' })
+      .waitFor()
+    expect(errors).toEqual([])
+  }, 60_000)
+
+  it('refuses to generate until the compute environment is there', async () => {
+    const { page, errors } = await openApp(
+      browser,
+      new URL('/generate?voice=r-sora-1&scenario=missing', server.url),
+      SIZES.laptop,
+    )
+    await page.getByRole('img', { name: 'Something is still needed' }).waitFor()
+    const main = page.locator('main')
+    await main.getByRole('button', { name: 'Clear', exact: true }).click()
+    await page.locator('.cm-content').click()
+    await page.keyboard.insertText('こんにちは。')
+    await page.keyboard.press('Escape')
+    await main.getByRole('button', { name: 'Generate', exact: true }).click()
+    await main
+      .getByRole('alert')
+      .getByText('Download the compute environment on the Start page first.')
       .waitFor()
     expect(errors).toEqual([])
   }, 60_000)

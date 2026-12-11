@@ -5,7 +5,7 @@ import { showApiError, translateMessage } from '@/api/messages'
 import { detectEnvironment, resourceKeys, type DownloadView } from '@/api/resources'
 import { CheckRow, type CheckRowProps, type CheckState } from './CheckRow'
 import { formatProgress, formatSize } from './format'
-import { asMessage, cardNeed, modelState, type ModelState } from './logic'
+import { asMessage, cardNeed, COMPUTE_KEY, modelState, type ModelState } from './logic'
 import type { Downloads } from './useDownloads'
 
 const TIERS = ['speech', 'recommended', 'optional'] as const
@@ -163,13 +163,29 @@ function ModelRow({ item, downloads }: { item: DownloadView; downloads: Download
   let progress: CheckRowProps['progress']
   if (state === 'downloading' && task) {
     const parts: string[] = []
+    // The compute environment is checked and unpacked after its download.
+    const stage = item.key === COMPUTE_KEY ? task.stage : undefined
+    if (stage) parts.push(t(`pytorch.stage_${stage}`))
     if (task.total > 0) parts.push(formatProgress(task.step * 1e6, task.total * 1e6))
-    if (rate) parts.push(t('page_start.rate', { rate: rate.toFixed(1) }))
+    if (rate && (!stage || stage === 'download')) {
+      parts.push(t('page_start.rate', { rate: rate.toFixed(1) }))
+    }
     progress = {
       percent: task.total > 0 ? Math.min(100, (task.step / task.total) * 100) : null,
       text: parts.join(' · '),
     }
   }
+
+  // The compute environment can also come from wheel files fetched on another computer.
+  const secondary =
+    item.key === COMPUTE_KEY && action
+      ? {
+          label: t('pytorch.import'),
+          onClick: () => void downloads.importCompute(),
+          disabled: busy,
+          hint: action.hint,
+        }
+      : undefined
 
   const failure = state === 'failed' ? downloads.failures[item.key] : undefined
   return (
@@ -181,6 +197,7 @@ function ModelRow({ item, downloads }: { item: DownloadView; downloads: Download
       problem={failure !== undefined ? translateMessage(t, failure) : undefined}
       progress={progress}
       action={action}
+      secondary={secondary}
     />
   )
 }

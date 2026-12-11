@@ -10,8 +10,16 @@ import type { RunningTask } from '@/stores/tasks'
 /** A text field of the API, which the schema describes too loosely to translate. */
 export const asMessage = (value: unknown): Message => value as Message
 
-/** Task kinds that fetch models. */
-export const DOWNLOAD_KINDS: ReadonlySet<string> = new Set(['resources', 'models', 'addon'])
+/** Task kinds that fetch models or the compute environment. */
+export const DOWNLOAD_KINDS: ReadonlySet<string> = new Set([
+  'resources',
+  'models',
+  'addon',
+  'pytorch',
+])
+
+/** The compute environment (PyTorch), listed first among the required downloads. */
+export const COMPUTE_KEY = 'pytorch'
 
 /** Card memory the backend leaves to the system on top of a model's own peak, in GB. */
 const FIT_RESERVE_GB = 1.5
@@ -83,6 +91,7 @@ export function chosenDownloads(
   memoryGb: number | null | undefined,
 ): DownloadView[] {
   const wanted = recommendedKeys(resources.downloads, asr, memoryGb)
+  if (!resources.compute_ready) wanted.add(COMPUTE_KEY)
   let repair: string | undefined
   if (!resources.speech_ready) {
     const required = requiredItem(resources.downloads, asr, memoryGb)
@@ -149,7 +158,7 @@ export function summarize({
     ? 'downloading'
     : chosen.some((item) => failed.has(item.key))
       ? 'failed'
-      : open === 0 && resources.speech_ready
+      : open === 0 && resources.speech_ready && resources.compute_ready
         ? 'ready'
         : 'missing'
   return {
@@ -159,7 +168,10 @@ export function summarize({
     freeBytes: resources.disk_free,
     keys: chosen.map((item) => item.key),
     blockers: blocking,
-    primary: chosen.length > 0 || !resources.speech_ready ? 'download' : 'create',
+    primary:
+      chosen.length > 0 || !resources.speech_ready || !resources.compute_ready
+        ? 'download'
+        : 'create',
   }
 }
 
