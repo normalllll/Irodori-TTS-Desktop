@@ -94,7 +94,8 @@ export function NavRail() {
   const { t } = useTranslation()
   const resources = useResources().data
   // The start page lists what is still needed before anything can be generated.
-  const incomplete = resources !== undefined && !resources.speech_ready
+  const incomplete =
+    resources !== undefined && (!resources.speech_ready || !resources.compute_ready)
   return (
     <nav
       aria-label={t('app_shell.nav_label')}

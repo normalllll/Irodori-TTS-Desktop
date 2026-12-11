@@ -244,6 +244,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/resources/pytorch/import': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Import Pytorch */
+    post: operations['import_pytorch_v1_resources_pytorch_import_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/resources/verify': {
     parameters: {
       query?: never
@@ -2300,6 +2317,14 @@ export interface components {
       busy: boolean
     }
     /**
+     * PytorchImportRequest
+     * @description Wheel files of the compute environment on this machine.
+     */
+    PytorchImportRequest: {
+      /** Files */
+      files: string[]
+    }
+    /**
      * RecommendRequest
      * @description The new-run form's values (0 or null where the recommendation decides).
      */
@@ -2387,6 +2412,8 @@ export interface components {
       ready: boolean
       /** Speech Ready */
       speech_ready: boolean
+      /** Compute Ready */
+      compute_ready: boolean
       /** Size Gb */
       size_gb: number | null
       /** Bases */
@@ -3305,6 +3332,39 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['DownloadRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TaskStarted']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  import_pytorch_v1_resources_pytorch_import_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PytorchImportRequest']
       }
     }
     responses: {

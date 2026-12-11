@@ -24,13 +24,16 @@ const low = item('variant:v5-small:low_vram', {
   variant: 'low_vram',
   reason: { key: 'models.low_vram_reason', params: { need: 5 } } as unknown as Item['reason'],
 })
+const compute = (installed = false) =>
+  item('pytorch', { base: null, reason: { key: 'pytorch.reason' } as Item['reason'], installed })
 const whisper = (installed = false) =>
   item('whisper', { tier: 'recommended', backend: 'whisper', base: null, installed })
 
 const resources = (downloads: Item[], extra: Partial<ResourcesResponse> = {}): ResourcesResponse =>
   ({
     ready: false,
-    speech_ready: downloads.some((d) => d.tier === 'speech' && d.installed),
+    speech_ready: downloads.some((d) => d.tier === 'speech' && d.key !== 'pytorch' && d.installed),
+    compute_ready: downloads.every((d) => d.key !== 'pytorch' || d.installed),
     size_gb: null,
     bases: [],
     downloads,
@@ -71,6 +74,39 @@ describe('what the main button downloads', () => {
 
   it('leaves installed models out', () => {
     expect(keys([speech(true), low, whisper(true)], 12)).toEqual([])
+  })
+
+  it('takes the compute environment first while it is missing', () => {
+    expect(keys([compute(), speech(), low, whisper()], 12)).toEqual([
+      'pytorch',
+      'speech',
+      'whisper',
+    ])
+    expect(keys([compute(), speech(true), low, whisper(true)], 12)).toEqual(['pytorch'])
+    expect(keys([compute(true), speech(true), low, whisper(true)], 12)).toEqual([])
+  })
+})
+
+describe('the compute environment', () => {
+  it('keeps the summary from being ready while it is missing', () => {
+    expect(summary([compute(), speech(true), whisper(true)])).toMatchObject({
+      state: 'missing',
+      open: 1,
+      keys: ['pytorch'],
+      neededBytes: 1000,
+      primary: 'download',
+    })
+    expect(summary([compute(true), speech(true), whisper(true)])).toMatchObject({
+      state: 'ready',
+      open: 0,
+      primary: 'create',
+    })
+  })
+
+  it('shows a failed download as failed', () => {
+    expect(
+      summary([compute(), speech(true), whisper(true)], { failed: new Set(['pytorch']) }).state,
+    ).toBe('failed')
   })
 })
 

@@ -17,6 +17,20 @@ describe('download events', () => {
     expect(reduceDownload(asked, event('progress', { item: 'b' })).current).toBe('b')
   })
 
+  it('follows the compute environment, whose task is its own kind', () => {
+    const started = begin(NO_DOWNLOADS, { pytorch: 2_754 })
+    const running = reduceDownload(started, {
+      ...event('progress', { item: 'pytorch', stage: 'unpack' }),
+      kind: 'pytorch',
+    })
+    expect(running.current).toBe('pytorch')
+    const failed = reduceDownload(running, {
+      ...event('error', { message: 'no space' }),
+      kind: 'pytorch',
+    })
+    expect(failed.failures).toEqual({ pytorch: 'no space' })
+  })
+
   it('ignores other kinds of task', () => {
     expect(reduceDownload(asked, { ...event('progress', { item: 'a' }), kind: 'train' })).toBe(
       asked,

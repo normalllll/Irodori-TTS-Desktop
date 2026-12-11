@@ -12,6 +12,8 @@ export interface RunningTask {
   total: number
   /** Training only, once the first step is done. */
   loss?: number
+  /** The part of the work the step counts, for tasks that report several in turn. */
+  stage?: string
 }
 
 export interface TaskFailure {
@@ -60,6 +62,7 @@ export function reduceTaskEvent(tasks: Tasks, event: TaskEvent): Tasks {
       step: numberField(event, 'step') ?? previous?.step ?? 0,
       total: numberField(event, 'total') ?? previous?.total ?? 0,
       loss: numberField(event, 'loss') ?? previous?.loss,
+      stage: typeof event.stage === 'string' ? event.stage : previous?.stage,
     },
   }
 }

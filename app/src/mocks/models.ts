@@ -7,6 +7,7 @@ import type { TaskEvent } from '@/api/types'
 import { useTaskStore } from '@/stores/tasks'
 import { mockWav } from './audio'
 import { mockUrl, refusal } from './http'
+import { mockComputeReady } from './start'
 
 /**
  * The models page's backend: projects with their recordings, preprocessing, training runs and
@@ -884,6 +885,7 @@ export const modelsHandlers: HttpHandler[] = [
   http.post(
     mockUrl('/v1/projects/:id/transcribe'),
     guarded(async ({ params, request }) => {
+      if (!mockComputeReady()) return error(400, 'pytorch.needed')
       const project = findProject(params.id)
       if (!project) return error(404, 'api.unknown_project')
       const body = (await request.json()) as { folder?: string | null; materials?: string[] | null }
@@ -941,6 +943,7 @@ export const modelsHandlers: HttpHandler[] = [
   http.post(
     mockUrl('/v1/projects/:id/initialize'),
     guarded(async ({ params, request }) => {
+      if (!mockComputeReady()) return error(400, 'pytorch.needed')
       const project = findProject(params.id)
       if (!project) return error(404, 'api.unknown_project')
       if ([...tasks.values()].some((task) => !task.ended && task.kind !== 'recommend')) {
@@ -997,6 +1000,7 @@ export const modelsHandlers: HttpHandler[] = [
   http.post(
     mockUrl('/v1/projects/:id/runs'),
     guarded(async ({ params, request }) => {
+      if (!mockComputeReady()) return error(400, 'pytorch.needed')
       const project = findProject(params.id)
       if (!project) return error(404, 'api.unknown_project')
       if (!project.initialized) {
@@ -1033,6 +1037,7 @@ export const modelsHandlers: HttpHandler[] = [
   http.post(
     mockUrl('/v1/projects/:id/runs/:run/resume'),
     guarded(({ params }) => {
+      if (!mockComputeReady()) return error(400, 'pytorch.needed')
       const run = findRun(params.id, params.run)
       const project = findProject(params.id)
       if (!run || !project) return error(404, 'api.unknown_run')
@@ -1095,6 +1100,7 @@ export const modelsHandlers: HttpHandler[] = [
   http.post(
     mockUrl('/v1/projects/:id/runs/:run/sample'),
     guarded(async ({ params, request }) => {
+      if (!mockComputeReady()) return error(400, 'pytorch.needed')
       const run = findRun(params.id, params.run)
       if (!run) return error(404, 'api.unknown_run')
       const { checkpoint } = (await request.json()) as { checkpoint?: string | null }
@@ -1196,6 +1202,7 @@ export const modelsHandlers: HttpHandler[] = [
   http.post(
     mockUrl('/v1/models/:id/sample'),
     guarded(({ params }) => {
+      if (!mockComputeReady()) return error(400, 'pytorch.needed')
       const voice = voices.find((item) => item.id === params.id)
       if (!voice) return error(404, 'api.unknown_voice')
       const task = newTask('model_sample', undefined, { voice_id: voice.id } as Partial<TaskView>)

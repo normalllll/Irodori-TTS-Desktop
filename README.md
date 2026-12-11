@@ -53,10 +53,12 @@ The app starts the backend from `backend/.venv`. Development details are in
 
 ## First steps
 
-The first start opens **Getting started**, which checks the computer and downloads the base
-model and the recommended transcription models; downloads continue in the background and a
-stopped download continues where it ended. Without network access, **Import from files** takes
-a base model folder or `.safetensors` file whose `tokenizer/` folder sits beside it.
+The first start opens **Getting started**, which checks the computer and downloads the compute
+environment (PyTorch with CUDA, about 2.6 GB, kept across app updates), the base model and the
+recommended transcription models; downloads continue in the background and a stopped download
+continues where it ended. Without network access, **Import from files** takes a base model
+folder or `.safetensors` file whose `tokenizer/` folder sits beside it, and **Import wheels**
+takes the `torch` and `torchaudio` wheel files the compute environment names.
 
 1. Try the base model on **Generate**.
 2. On **Models**, create a **New model** and import a folder of recordings; transcripts are
@@ -103,7 +105,7 @@ Recordings longer than 12 seconds are cut at pauses.
 ## Data
 
 An installed app keeps the user's data in the `data` folder beside `Irodori-TTS-Desktop.exe`,
-and downloaded models in `resources`; uninstalling keeps both. A source checkout uses
+and downloaded models and PyTorch in `resources`; uninstalling and updating keep both. A source checkout uses
 `backend/data` and `backend/.cache`. Keep a project's folder whole when moving or backing it up.
 **Settings** shows the folders, the space each item takes, and exports a diagnostics package
 (environment, task records and crash logs; no recordings, transcripts or models).

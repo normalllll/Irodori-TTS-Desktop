@@ -10,8 +10,8 @@ import { mockUrl, refusal } from './http'
 /**
  * Picked with `?scenario=` on the address the app is opened at:
  * `training` (default) has models missing and the simulated training running; the others are
- * idle apart from what they describe: `missing`, `downloading`, `failed`, `ready` and `long`
- * (very long paths and names).
+ * idle apart from what they describe: `missing` (the compute environment too), `downloading`,
+ * `failed`, `ready` and `long` (very long paths and names).
  */
 export type Scenario = 'training' | 'missing' | 'downloading' | 'failed' | 'ready' | 'long'
 
@@ -39,7 +39,19 @@ interface Entry {
 const NAME = 'Irodori-TTS v5 Small'
 const base = (key: string, params: Record<string, unknown>) => ({ key, params })
 
+const COMPUTE = 'pytorch'
+
 const CATALOGUE: Entry[] = [
+  {
+    key: COMPUTE,
+    title: base('pytorch.title', { label: 'PyTorch 2.11 · CUDA 12.8' }),
+    tier: 'speech',
+    reason: { key: 'pytorch.reason' },
+    backend: null,
+    base: null,
+    variant: null,
+    size: 2_754_860_811,
+  },
   {
     key: 'speech',
     title: base('models.base_title', { name: NAME }),
@@ -114,6 +126,7 @@ const ASR: AsrResponse = {
 
 interface Download {
   id: string
+  kind: 'models' | 'pytorch'
   keys: string[]
   index: number
   /** Megabytes of the current model. */
@@ -146,15 +159,18 @@ export function resetStartMock(next: Scenario = 'training'): void {
   announced = false
   installed = new Set(
     next === 'ready'
-      ? ['speech', 'variant:v5-small:low_vram', 'whisper-large-v3', 'qwen3-asr']
+      ? [COMPUTE, 'speech', 'variant:v5-small:low_vram', 'whisper-large-v3', 'qwen3-asr']
       : next === 'failed'
-        ? ['speech', 'whisper-large-v3']
-        : [],
+        ? [COMPUTE, 'speech', 'whisper-large-v3']
+        : next === 'missing'
+          ? []
+          : [COMPUTE],
   )
   if (next === 'failed') failed = { id: 'mock-download-failed', item: 'qwen3-asr' }
   if (next === 'downloading') {
     download = {
       id: 'mock-download-0',
+      kind: 'models',
       keys: ['speech', 'whisper-large-v3', 'qwen3-asr'],
       index: 0,
       step: 1240,
@@ -172,11 +188,12 @@ function progress(task: Download): TaskEvent {
   const key = task.keys[task.index]!
   return {
     task_id: task.id,
-    kind: 'models',
+    kind: task.kind,
     event: 'progress',
     step: task.step,
     total: megabytes(key),
     item: key,
+    ...(task.kind === 'pytorch' ? { stage: 'download' } : {}),
   }
 }
 
@@ -196,7 +213,7 @@ function tick(): void {
   task.status = 'completed'
   publish({
     task_id: task.id,
-    kind: 'models',
+    kind: task.kind,
     event: 'result',
     result: { status: 'completed' },
   })
@@ -240,7 +257,7 @@ function records(): TaskView[] {
     tasks.push(
       taskView({
         id: download.id,
-        kind: 'models',
+        kind: download.kind,
         status: download.status,
         step: download.step,
         total: megabytes(key),
@@ -287,10 +304,13 @@ function resources(): ResourcesResponse {
     installed: installed.has(item.key),
     missing_size: installed.has(item.key) ? 0 : item.size,
   }))
-  const speech = CATALOGUE.some((item) => item.tier === 'speech' && installed.has(item.key))
+  const speech = CATALOGUE.some(
+    (item) => item.tier === 'speech' && item.key !== COMPUTE && installed.has(item.key),
+  )
   return {
     ready: speech,
     speech_ready: speech,
+    compute_ready: installed.has(COMPUTE),
     size_gb: speech ? 5.2 : null,
     bases: speech
       ? [
@@ -337,7 +357,16 @@ const busy = () => Object.keys(useTaskStore.getState().tasks).length > 0
 
 function startDownload(keys: string[]) {
   sequence += 1
-  download = { id: `mock-download-${sequence}`, keys, index: 0, step: 0, status: 'running' }
+  // As the backend does, the compute environment comes first.
+  const ordered = [...keys].sort((a, b) => Number(b === COMPUTE) - Number(a === COMPUTE))
+  download = {
+    id: `mock-download-${sequence}`,
+    kind: ordered.length === 1 && ordered[0] === COMPUTE ? 'pytorch' : 'models',
+    keys: ordered,
+    index: 0,
+    step: 0,
+    status: 'running',
+  }
   failed = null
   publish(progress(download))
   follow()
@@ -347,7 +376,7 @@ function startDownload(keys: string[]) {
 function stopDownload(): boolean {
   if (download?.status !== 'running') return false
   download.status = 'stopped'
-  publish({ task_id: download.id, kind: 'models', event: 'cancelled' })
+  publish({ task_id: download.id, kind: download.kind, event: 'cancelled' })
   return true
 }
 
@@ -397,6 +426,13 @@ export const startHandlers: HttpHandler[] = [
         return HttpResponse.json({ task_id: startDownload(['speech']) })
       }),
     ),
+  ),
+  http.post(
+    mockUrl('/v1/resources/pytorch/import'),
+    guard(() => {
+      if (busy()) return busyRefusal()
+      return HttpResponse.json({ task_id: startDownload([COMPUTE]) })
+    }),
   ),
   http.post(
     mockUrl('/v1/resources/bases/import'),
@@ -451,6 +487,9 @@ if (scenario !== 'training') {
     }
   })
 }
+
+/** Whether tasks that compute can start: the backend refuses them without PyTorch. */
+export const mockComputeReady = (): boolean => installed.has(COMPUTE)
 
 /** For the settings mock, which shows the same folders. */
 export const mockEnvironment = environment

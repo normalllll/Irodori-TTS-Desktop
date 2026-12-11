@@ -53,6 +53,10 @@ export const detectEnvironment = () => api.get<EnvironmentResponse>('/v1/environ
 export const startDownloads = (keys: string[]) =>
   api.post<Schema<'TaskStarted'>>('/v1/resources/downloads', { keys })
 
+/** Installs the compute environment from wheel files on this computer. */
+export const importPytorch = (files: string[]) =>
+  api.post<Schema<'TaskStarted'>>('/v1/resources/pytorch/import', { files })
+
 export const verifyResources = () => api.post<Schema<'TaskStarted'>>('/v1/resources/verify')
 
 export const repairResources = () => api.post<Schema<'TaskStarted'>>('/v1/resources/repair')
