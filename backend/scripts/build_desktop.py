@@ -11,12 +11,18 @@ Installed layout (Tauri's resource folder is the folder of the exe; app/src-taur
 reads the same names):
 
     Irodori-TTS-Desktop.exe
-    python/       CPython 3.12 with the runtime packages of backend/.venv;
-                  Lib/site-packages/irodori-backend.pth puts backend/ on its path
-    backend/      irodori_tts, irodori_cli.py, examples, third_party/Irodori-TTS (the pinned fork)
+    python/       CPython 3.12 with the runtime packages of backend/.venv except PyTorch;
+                  Lib/site-packages/irodori-backend.pth puts backend/ on its path and
+                  pytorch-layer.pth resources/pytorch/
+    backend/      irodori_tts, irodori_cli.py, examples, third_party/Irodori-TTS (the pinned
+                  fork), pytorch-manifest.json (the PyTorch wheels this release needs)
     runtime/      ffmpeg/, 7zip/
-    resources/    addons/ (shipped); huggingface/ and torch/ (downloads, written at run time)
+    resources/    addons/ (shipped); pytorch/, huggingface/ and torch/ (downloads, written at
+                  run time and kept across updates)
     data/         the user's data (written at run time)
+
+PyTorch (4 GB of the environment) is not in the installer: the app downloads its wheels on
+first run into resources/pytorch/ (irodori_tts/desktop/pytorch_layer.py).
 """
 
 from __future__ import annotations
@@ -48,9 +54,19 @@ BACKEND = "backend"
 RUNTIME = "runtime"
 RESOURCES = "resources"
 BACKEND_PATH_FILE = "irodori-backend.pth"
+LAYER_PATH_FILE = "pytorch-layer.pth"
 MANIFEST = f"{BACKEND}/package-manifest.json"
+PYTORCH_MANIFEST = f"{BACKEND}/pytorch-manifest.json"
+# Distributions the app downloads on first run instead of shipping (pytorch_layer).
+LAYERED = frozenset({"torch", "torchaudio"})
 # Written while the app is used; never part of a build.
-USER_STATE = ("data", f"{RESOURCES}/huggingface", f"{RESOURCES}/torch")
+USER_STATE = (
+    "data",
+    f"{RESOURCES}/huggingface",
+    f"{RESOURCES}/torch",
+    f"{RESOURCES}/pytorch",
+    f"{RESOURCES}/pytorch-download",
+)
 # Optional dependency groups that only development needs.
 DEV_EXTRAS = frozenset({"dev"})
 # A folder holding this file was made by this script and may be replaced by it.
@@ -176,14 +192,16 @@ def copy_tree(source: Path, target: Path, skip=lambda path: False):
 
 def stage_python(stage: Path, base: Path, site: Path, pyproject: Path) -> list[str]:
     """The base interpreter of the virtual environment, with the environment's packages in
-    its own site-packages: a self-contained Python that needs no pyvenv.cfg. Returns the
-    distributions left out."""
+    its own site-packages: a self-contained Python that needs no pyvenv.cfg. PyTorch is left
+    out (its own dependencies stay) and found in the layer folder once the app has it.
+    Returns the development distributions left out."""
     installed = {
         normalize(distribution.metadata["Name"]): distribution
         for distribution in importlib.metadata.distributions(path=[str(site)])
     }
-    keep = required_distributions(runtime_requirements(pyproject), installed)
+    keep = required_distributions(runtime_requirements(pyproject), installed) - LAYERED
     left_out, skipped = excluded_files(site, keep)
+    left_out = [name for name in left_out if name not in LAYERED]
     target = stage / PYTHON
     base_site = (base / "Lib/site-packages").resolve()
     stdlib = {(base / "Lib" / name).resolve() for name in STDLIB_SKIP}
@@ -206,7 +224,33 @@ def stage_python(stage: Path, base: Path, site: Path, pyproject: Path) -> list[s
     (target / "Lib/site-packages" / BACKEND_PATH_FILE).write_text(
         f"../../../{BACKEND}\n", encoding="utf-8"
     )
+    # site.py adds the folder once it exists; until then the line is skipped.
+    (target / "Lib/site-packages" / LAYER_PATH_FILE).write_text(
+        f"../../../{RESOURCES}/pytorch\n", encoding="utf-8"
+    )
     return left_out
+
+
+def stage_pytorch_manifest(stage: Path, site: Path) -> dict:
+    """The PyTorch wheels this release needs: the pins, which must be the versions the
+    environment runs."""
+    from irodori_tts.desktop.pytorch_layer import PINS, parse_requirement
+
+    data = json.loads(PINS.read_text(encoding="utf-8"))
+    requirement = parse_requirement(data)
+    expected = f"{requirement.version}+{requirement.tag}"
+    found = {
+        normalize(distribution.metadata["Name"]): distribution.version
+        for distribution in importlib.metadata.distributions(path=[str(site)])
+    }
+    for name in sorted(LAYERED):
+        if found.get(name) != expected:
+            raise RuntimeError(
+                f"{PINS.name} pins PyTorch {expected}, the environment has {name} "
+                f"{found.get(name)}: run scripts.pin_pytorch"
+            )
+    (stage / PYTORCH_MANIFEST).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return data
 
 
 # ---------------------------------------------------------------------------------------------
@@ -356,7 +400,9 @@ def check_stage(stage: Path):
     from outside the backend folder, with no Python variables set."""
     python = stage / PYTHON / "python.exe"
     code = (
-        "import irodori_tts.server.app, irodori_tts.desktop.worker, irodori_tts.upstream as u;"
+        "import importlib.util as i, irodori_tts.server.app, irodori_tts.desktop.worker,"
+        " irodori_tts.upstream as u;"
+        "assert i.find_spec('torch') is None, 'torch is in the staged Python';"
         "print(u.UPSTREAM_ROOT)"
     )
     with tempfile.TemporaryDirectory() as elsewhere:
@@ -372,6 +418,112 @@ def check_stage(stage: Path):
     upstream = Path(result.stdout.strip())
     if upstream.resolve() != (stage / BACKEND / "third_party/Irodori-TTS").resolve():
         raise RuntimeError(f"The staged backend loads the fork from {upstream}")
+
+
+def check_server(stage: Path, timeout=120.0):
+    """The staged Python starts the server (which needs no PyTorch) and it listens."""
+    import queue
+    import threading
+
+    with tempfile.TemporaryDirectory() as elsewhere:
+        environment = {**isolated_environment(), "IRODORI_CACHE": str(Path(elsewhere) / "cache")}
+        process = subprocess.Popen(
+            [
+                str(stage / PYTHON / "python.exe"),
+                "-I",
+                "-m",
+                "irodori_tts.server",
+                "--token",
+                "stage-check",
+                "--data-dir",
+                str(Path(elsewhere) / "data"),
+            ],
+            cwd=stage / BACKEND,
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        lines: queue.Queue = queue.Queue()
+
+        def read():
+            for line in process.stdout:
+                lines.put(line)
+            lines.put(None)
+
+        threading.Thread(target=read, daemon=True).start()
+        output = []
+        try:
+            while True:
+                try:
+                    line = lines.get(timeout=timeout)
+                except queue.Empty:
+                    raise RuntimeError(
+                        "The staged server did not start:\n" + "".join(output)
+                    ) from None
+                if line is None:
+                    raise RuntimeError("The staged server exited:\n" + "".join(output))
+                output.append(line)
+                if line.startswith('{"event": "ready"'):
+                    return
+        finally:
+            process.kill()
+            process.wait()
+
+
+def fill_layer(layer: Path, site: Path):
+    """The layer folder as the app unpacks it, from the environment's installed torch and
+    torchaudio (hard links where the volume allows, copies otherwise)."""
+    for distribution in importlib.metadata.distributions(path=[str(site)]):
+        if normalize(distribution.metadata["Name"]) not in LAYERED:
+            continue
+        for entry in distribution.files or []:
+            source = (site / entry).resolve()
+            if not source.is_relative_to(site.resolve()) or not source.is_file():
+                continue
+            if "__pycache__" in source.parts:
+                continue
+            target = layer / source.relative_to(site.resolve())
+            target.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                os.link(source, target)
+            except OSError:
+                shutil.copy2(source, target)
+
+
+def check_layer(stage: Path, site: Path):
+    """With a layer folder filled from this environment, a worker-style process of the staged
+    Python imports torch and torchaudio from it and sees CUDA. The folder is removed after."""
+    layer = stage / RESOURCES / "pytorch"
+    print("Checking the staged Python with a local PyTorch layer", flush=True)
+    try:
+        fill_layer(layer, site)
+        code = (
+            "import json, torch, torchaudio;"
+            "print(json.dumps({'torch': torch.__file__, 'torchaudio': torchaudio.__file__,"
+            " 'cuda': torch.cuda.is_available()}))"
+        )
+        with tempfile.TemporaryDirectory() as elsewhere:
+            result = subprocess.run(
+                [str(stage / PYTHON / "python.exe"), "-I", "-c", code],
+                cwd=elsewhere,
+                env=isolated_environment(),
+                capture_output=True,
+                text=True,
+            )
+        if result.returncode:
+            raise RuntimeError(f"The staged Python cannot import the layer:\n{result.stderr}")
+        found = json.loads(result.stdout.strip().splitlines()[-1])
+        for name in ("torch", "torchaudio"):
+            if not Path(found[name]).resolve().is_relative_to(layer.resolve()):
+                raise RuntimeError(f"The staged Python loads {name} from {found[name]}")
+        if not found["cuda"]:
+            raise RuntimeError("PyTorch from the layer sees no CUDA device")
+        print("PyTorch from the layer imports and sees CUDA", flush=True)
+    finally:
+        shutil.rmtree(layer, ignore_errors=True)
 
 
 def manifest_files(stage: Path) -> dict[str, dict]:
@@ -438,28 +590,33 @@ def tauri_resources(stage: Path) -> dict[str, str]:
     }
 
 
-def build_stage(stage: Path, *, compile_bytecode=True, offline=False) -> dict:
+def build_stage(stage: Path, *, compile_bytecode=True, offline=False, layer_check=False) -> dict:
     provenance = source_provenance()
     prepare_stage(stage)
     print("Copying the Python runtime", flush=True)
-    left_out = stage_python(
-        stage,
-        Path(sys.base_prefix),
-        Path(sys.prefix) / "Lib/site-packages",
-        REPO / "pyproject.toml",
-    )
+    site = Path(sys.prefix) / "Lib/site-packages"
+    left_out = stage_python(stage, Path(sys.base_prefix), site, REPO / "pyproject.toml")
     print(f"Left out (development only): {', '.join(left_out) or 'nothing'}", flush=True)
     print("Copying the backend", flush=True)
     stage_backend(stage, provenance)
+    pytorch = stage_pytorch_manifest(stage, site)
     stage_ffmpeg(stage)
     stage_seven_zip(stage)
     missing_addons = stage_addons(stage, REPO / ".cache/addons", offline=offline)
     if compile_bytecode:
         precompile(stage)
     check_stage(stage)
+    check_server(stage)
+    if layer_check:
+        check_layer(stage, site)
     files = write_manifest(stage, provenance, left_out)
     total = sum(entry["size"] for entry in files.values())
     print(f"Staged {len(files)} files, {total / 1024**3:.2f} GiB, in {stage}", flush=True)
+    print(
+        f"PyTorch {pytorch['version']}+{pytorch['tag']} is downloaded on first run "
+        f"({sum(wheel['size'] for wheel in pytorch['wheels']) / 1024**3:.2f} GiB of wheels)",
+        flush=True,
+    )
     if missing_addons:
         print(f"Add-ons left out: {', '.join(missing_addons)}", flush=True)
     return provenance
@@ -506,7 +663,12 @@ def main(argv=None):
     if args.ffmpeg:
         unpack_ffmpeg(args.ffmpeg)
     stage = (args.stage_only or DEFAULT_STAGE).resolve()
-    build_stage(stage, compile_bytecode=not args.no_bytecode, offline=args.offline)
+    build_stage(
+        stage,
+        compile_bytecode=not args.no_bytecode,
+        offline=args.offline,
+        layer_check=bool(args.stage_only),
+    )
     if not args.stage_only:
         build_installer(stage)
     return 0
