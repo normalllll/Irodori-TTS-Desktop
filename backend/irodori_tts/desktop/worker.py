@@ -739,7 +739,15 @@ def batch_generate(payload: dict, channel: TaskChannel, resources: dict, runtime
 PROGRESS_INTERVAL = 0.25
 
 # Tasks that only move files: no speech model and no GPU.
-FILE_TASKS = {"transcribe", "addon", "models", "import_models", "export_models", "recommend"}
+FILE_TASKS = {
+    "transcribe",
+    "addon",
+    "models",
+    "import_models",
+    "export_models",
+    "recommend",
+    "pytorch",
+}
 
 
 def progress_pacer():
@@ -868,6 +876,42 @@ def export_models(payload: dict, channel: TaskChannel) -> dict:
     return {"status": "completed", **result}
 
 
+PYTORCH_STAGES = {
+    "download": "pytorch.downloading",
+    "verify": "pytorch.verifying",
+    "unpack": "pytorch.unpacking",
+}
+
+
+def install_pytorch(payload: dict, channel: TaskChannel) -> dict:
+    """The compute environment: its wheels downloaded or picked, checked and unpacked."""
+    from . import pytorch_layer
+
+    due = progress_pacer()
+    shown = {"stage": None}
+
+    def report(stage, done, total, source):
+        changed = stage != shown["stage"]
+        if not due(changed or done >= total):
+            return
+        shown["stage"] = stage
+        channel.emit(
+            "progress",
+            step=round(done / 1000**2),
+            total=round(total / 1000**2),
+            item="pytorch",
+            stage=stage,
+            source=source,
+            message=t(
+                PYTORCH_STAGES[stage],
+                done=fmt(done / 1000**3, ".2f"),
+                total=fmt(total / 1000**3, ".2f"),
+            ),
+        )
+
+    return pytorch_layer.run_task(payload, report, channel.stopped)
+
+
 def task_bases(payload: dict) -> list[str] | None:
     """The bases a task checks and uses: the resources task all of them; a generation or a
     sample its own; training the run's; preprocessing none (it needs only the codec)."""
@@ -931,6 +975,8 @@ def execute(payload: dict, runtime=None):
             result = asr.run_import(payload, channel)
         elif payload["kind"] == "addon":
             result = install_addons(payload, channel)
+        elif payload["kind"] == "pytorch":
+            result = install_pytorch(payload, channel)
         elif payload["kind"] == "models":
             result = download_asr_models(payload, channel)
         elif payload["kind"] == "import_models":

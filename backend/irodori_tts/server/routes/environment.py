@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, StrictBool, StrictInt, StrictStr
 
-from irodori_tts.desktop import APP_VERSION, messages
+from irodori_tts.desktop import APP_VERSION, messages, pytorch_layer
 from irodori_tts.desktop.exports import cuda_of, storage_entries
 from irodori_tts.desktop.messages import BusinessError, t
 from irodori_tts.desktop.paths import REPO
@@ -16,6 +16,7 @@ from irodori_tts.desktop.resources import cache_root, long_paths_enabled, paths_
 from irodori_tts.desktop.storage import project_lock, remove_tree
 
 from ..common import Accepted, Record, State, json_value
+from ..errors import ApiError
 from ..external import sync_external
 
 router = APIRouter(tags=["environment"])
@@ -131,6 +132,8 @@ class Settings(Record):
     watermark: bool
     download_source: str
     download_endpoint: str
+    # The site PyTorch downloads from first, the language's default until one is chosen.
+    pytorch_source: str
     api_enabled: bool
     api_port: int
     project_root: str
@@ -157,6 +160,8 @@ class SettingsPatch(BaseModel):
     watermark: StrictBool | None = None
     download_source: Literal["huggingface", "hf_mirror", "modelscope", "custom"] | None = None
     download_endpoint: StrictStr | None = None
+    # A mirror key of the PyTorch manifest.
+    pytorch_source: StrictStr | None = None
     api_enabled: StrictBool | None = None
     api_port: StrictInt | None = Field(None, ge=1024, le=65535)
     project_root: StrictStr | None = None
@@ -173,6 +178,7 @@ def settings_view(state) -> dict:
         for key, value in json_value(state.store.settings).items()
         if key not in {"projects", "presets"}
     }
+    settings["pytorch_source"] = pytorch_layer.chosen_source(state.store.settings)
     return {
         "settings": settings,
         "api_running": state.external is not None,
@@ -188,6 +194,8 @@ def get_settings(state: State):
 @router.patch("/v1/settings", response_model=SettingsResponse)
 async def patch_settings(state: State, body: SettingsPatch):
     changes = body.model_dump(exclude_unset=True)
+    if changes.get("pytorch_source") not in (None, *pytorch_layer.load_requirement().mirrors):
+        raise ApiError(422, t("api.invalid_field", field="pytorch_source"))
     if "asr" in changes and changes["asr"] is not None:
         changes["asr"] = dict(changes["asr"])
     state.store.settings.update(changes)

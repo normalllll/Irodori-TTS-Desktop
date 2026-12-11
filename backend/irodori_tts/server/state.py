@@ -8,7 +8,7 @@ import time
 import traceback
 from pathlib import Path
 
-from irodori_tts.desktop import base_models, messages, model_files
+from irodori_tts.desktop import base_models, messages, model_files, pytorch_layer
 from irodori_tts.desktop.exports import device_report
 from irodori_tts.desktop.messages import BusinessError, english, t
 from irodori_tts.desktop.paths import REPO
@@ -31,6 +31,10 @@ class ServerState:
         if self.store.settings.get("language") in messages.LANGUAGES:
             messages.set_language(self.store.settings["language"])
         self.repo = repo
+        # No worker runs yet: a compute environment unpacked while the old one was held
+        # goes in place now.
+        if (layer := pytorch_layer.layer_root()) is not None:
+            pytorch_layer.apply_pending(layer)
         self.hub = EventHub()
         self.tasks = TaskManager(self.store, repo, worker_module=worker_module)
         self.tasks.event_listeners.append(self.hub.task_event)

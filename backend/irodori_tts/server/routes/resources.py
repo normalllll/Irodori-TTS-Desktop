@@ -9,7 +9,7 @@ from fastapi import APIRouter
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
-from irodori_tts.desktop import asr, base_models, model_files
+from irodori_tts.desktop import asr, base_models, model_files, pytorch_layer
 from irodori_tts.desktop.messages import BusinessError, t
 from irodori_tts.desktop.resources import remove_snapshot, resource_state
 
@@ -42,9 +42,18 @@ class DownloadView(BaseModel):
     installed: bool
 
 
+class PytorchSourceView(BaseModel):
+    key: str
+    host: str
+
+
 class ResourcesResponse(BaseModel):
     ready: bool
     speech_ready: bool
+    # Workers can import torch: the compute environment is in place (always in a checkout).
+    compute_ready: bool
+    # The sites PyTorch can download from, in the order they are tried after the chosen one.
+    pytorch_sources: list[PytorchSourceView]
     size_gb: float | None
     bases: list[InstalledBaseView]
     downloads: list[DownloadView]
@@ -63,17 +72,41 @@ def base_view(base) -> dict:
     }
 
 
+PYTORCH_KEY = "pytorch"
+
+
+def pytorch_view() -> dict:
+    """The compute environment as the first required download."""
+    status = pytorch_layer.status()
+    return {
+        "key": PYTORCH_KEY,
+        "title": json_value(t("pytorch.title")),
+        "tier": "speech",
+        "reason": json_value(t("pytorch.reason", label=status["label"])),
+        "backend": None,
+        "base": None,
+        "variant": None,
+        "size": status["size"],
+        "missing_size": status["missing_size"],
+        "installed": status["ready"],
+    }
+
+
 @router.get("/v1/resources", response_model=ResourcesResponse)
 def resources(state: State):
     root = state.resource_root
     ready, size = resource_state(root)
     items = model_files.downloads(root)
+    compute = pytorch_view()
     return {
         "ready": ready,
         "speech_ready": model_files.speech_ready(root),
+        "compute_ready": compute["installed"],
+        "pytorch_sources": pytorch_layer.sources(),
         "size_gb": size,
         "bases": [base_view(base) for base in state.bases()],
-        "downloads": [
+        "downloads": [compute]
+        + [
             {
                 "key": item.key,
                 "title": json_value(item.title),
@@ -98,9 +131,30 @@ class DownloadRequest(BaseModel):
     keys: list[str]
 
 
-def download_payload(keys: list[str], root: Path) -> dict | None:
-    """The chain of tasks that brings these downloads: add-ons first, then the shared files
-    and bases, then models and variants."""
+def pytorch_payload(settings: dict, **extra) -> dict:
+    layer = pytorch_layer.layer_root()
+    if layer is None:
+        raise BusinessError(t("api.nothing_to_download"))
+    return {
+        "kind": "pytorch",
+        "layer": str(layer),
+        "order": pytorch_layer.source_order(pytorch_layer.chosen_source(settings)),
+        **extra,
+    }
+
+
+def download_payload(keys: list[str], root: Path, settings: dict | None = None) -> dict | None:
+    """The chain of tasks that brings these downloads: the compute environment first, then
+    add-ons, then the shared files and bases, then models and variants."""
+    pytorch = PYTORCH_KEY in keys and not pytorch_layer.ready()
+    keys = [key for key in keys if key != PYTORCH_KEY]
+    payload = _model_payload(keys, root)
+    if pytorch:
+        payload = pytorch_payload(settings or {}, **({"then": payload} if payload else {}))
+    return payload
+
+
+def _model_payload(keys: list[str], root: Path) -> dict | None:
     known = {item.key: item for item in model_files.downloads(root)}
     items = []
     for key in keys:
@@ -129,10 +183,23 @@ def download_payload(keys: list[str], root: Path) -> dict | None:
 
 @router.post("/v1/resources/downloads", response_model=TaskStarted)
 def download(state: State, body: DownloadRequest):
-    payload = download_payload(body.keys, state.resource_root)
+    payload = download_payload(body.keys, state.resource_root, state.store.settings)
     if payload is None:
         raise BusinessError(t("api.nothing_to_download"))
     return started(state.start(payload))
+
+
+class PytorchImportRequest(BaseModel):
+    """Wheel files of the compute environment on this machine."""
+
+    files: list[str]
+
+
+@router.post("/v1/resources/pytorch/import", response_model=TaskStarted)
+def import_pytorch(state: State, body: PytorchImportRequest):
+    if not body.files:
+        raise BusinessError(t("api.nothing_to_download"))
+    return started(state.start(pytorch_payload(state.store.settings, files=body.files)))
 
 
 @router.post("/v1/resources/verify", response_model=TaskStarted)

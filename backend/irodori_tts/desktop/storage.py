@@ -283,6 +283,9 @@ def default_settings() -> dict:
         # custom one.
         "download_source": "huggingface",
         "download_endpoint": "",
+        # Where PyTorch downloads from first: a mirror key of the PyTorch manifest, or "" for
+        # the default of the interface language (pytorch_layer.chosen_source).
+        "pytorch_source": "",
         # The local HTTP API (off unless switched on) and the port it listens on.
         "api_enabled": False,
         "api_port": 7863,

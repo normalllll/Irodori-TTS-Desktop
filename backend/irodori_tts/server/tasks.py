@@ -31,6 +31,7 @@ from pathlib import Path
 from irodori_tts.desktop import messages
 from irodori_tts.desktop.asr import launch_environment
 from irodori_tts.desktop.messages import BusinessError, error_message, fmt, restore, t
+from irodori_tts.desktop.pytorch_layer import require_ready
 from irodori_tts.desktop.resources import hub_environment
 from irodori_tts.desktop.storage import AppStore, now, read_json, stamp, write_json
 from irodori_tts.desktop.training import (
@@ -327,6 +328,7 @@ class TaskManager:
     def preview(self, payload: dict) -> dict:
         """Start a sample of a training run; while that run trains, pause it for the sample
         and resume it afterwards."""
+        require_ready(payload["kind"])
         with self.lock:
             self._check_open()
             if not self.busy:
@@ -376,6 +378,7 @@ class TaskManager:
 
     def start(self, payload: dict) -> dict:
         """Start a task; while another runs, that one is returned instead."""
+        require_ready(payload["kind"])
         with self.lock:
             self._check_open()
             if self.busy:
@@ -384,6 +387,7 @@ class TaskManager:
 
     def start_idle(self, payload: dict) -> dict:
         """Start a task; refused with TasksHeld while another runs."""
+        require_ready(payload["kind"])
         with self.lock:
             self._check_open()
             if self.busy:
