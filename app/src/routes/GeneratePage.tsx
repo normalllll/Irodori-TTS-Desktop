@@ -111,8 +111,8 @@ export function GeneratePage() {
           </span>
         </header>
 
-        {/* The editor has a fill of its own, on which its current line is lit in the sheet colour. */}
-        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-fill [--row-active:var(--surface)]">
+        {/* The editor has a fill of its own, on which its current line is lit a step lighter. */}
+        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-fill [--row-active:var(--row-active-on-fill)]">
           <TagEditor
             value={text}
             onChange={setText}
