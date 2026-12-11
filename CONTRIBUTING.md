@@ -20,6 +20,9 @@
   `backend/scripts/build_tag_vocabulary.py` so the tag vocabulary and the agent guide's pages
   follow the fork's `docs/tags.csv` (a test fails while they are stale).
 - `backend/irodori_cli.py infer|train` runs the fork's command-line tools.
+- `skills/irodori-tts-desktop`: the agent guide and its tag vocabulary pages, which the MCP
+  server (`backend/irodori_tts/mcp_server.py`) serves. `backend/scripts/build_tag_vocabulary.py`
+  writes the pages and `backend/irodori_tts/desktop/tags/vocabulary.json`.
 - The root `.git` also holds the absorbed submodule metadata; keep it when rewriting history.
 
 ## Setup

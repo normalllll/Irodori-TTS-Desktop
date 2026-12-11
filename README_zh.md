@@ -2,101 +2,88 @@
 
 [English](README.md)
 
-基于固定版本 [Irodori-TTS](https://github.com/Aratako/Irodori-TTS) v5 的 Windows 桌面应用，用于日语语音生成和 LoRA 模型训练。
+一个 Windows 桌面应用：用 [Irodori-TTS](https://github.com/Aratako/Irodori-TTS) v5 生成日语语音，也可以用自己的录音训练出一个新的声音。不需要写代码，也不需要自己配置 Python 环境。
 
-## 功能
+## 能做什么
 
-- 用基础模型或训练好的模型生成语音。声音来自参考音频或一段声音描述，另一段描述决定这句话怎么说。
-- 在 tag 编辑器里写语气、声音和停顿 tag：tag 按界面语言显示为标签，输入 `[` 补全，插入面板按分组列出，选中的文字可以用范围 tag 包起来，输入时实时检查。保存的文本就是模型读到的原文。
-- 每次可以生成多个候选；历史记录可以筛选，可以把以前的参数填回来；可以把粘贴的多行文本或 CSV 文件批量生成。
-- 没有文本的录音也能导入：一个转写模型写出文本，另一个交叉校对读音，只有两者不一致的录音需要校对。
-- 根据录音和显卡推荐训练参数并训练 LoRA；训练时看 loss 曲线，可以停止、继续，试听已保存检查点的样例，也可以把任一检查点单独保存为模型。
-- 导出音频、训练好的模型和整个项目，导入别人导出的模型。
+- **生成语音**：输入日语文本，选一个声音，生成后可以试听和导出。声音可以来自一段参考录音，也可以用一句话描述（比如"温柔的年轻女性"）；另一句话可以描述这句话怎么说（比如"小声地、害羞地"）。
+- **控制语气**：在文本里插入语气、声音和停顿标记，比如开头写"温柔、带气声"，句中加一声叹气或轻笑。编辑器用中文标签显示它们，输入 `[` 会给出候选，插入面板按分组列出，写错了会马上提示。
+- **一次多个候选，批量生成**：同一句可以生成几个版本挑选；也可以粘贴多行文本或导入 CSV 一次生成很多句。历史记录可以筛选，也可以把以前用过的参数填回来。
+- **训练自己的声音**：导入一个文件夹的录音，应用会自动写出每段录音的文本，并找出可能写错的让你校对；再根据录音数量和显卡推荐训练参数。训练时能看到进度，随时停止和继续，还能用中途保存的版本生成样例对比。
+- **导出和分享**：导出音频、训练好的声音和整个项目，也可以导入别人导出的声音。
 - 中文和英文界面，亮色和暗色主题。
 
-## 运行要求
+## 需要什么
 
-Windows 10 或 11 x64，NVIDIA 显卡和较新的驱动。朗读的文本为日语。请为模型（v5 Small 约 4.7 GB，它的低显存模型约 1.4 GB，每个转写模型另需 2–5 GB）和训练检查点预留磁盘空间。
+- Windows 10 或 11（64 位）
+- NVIDIA 显卡和较新的驱动。生成约需 3–6 GB 显存，训练约需 6 GB。
+- 磁盘空间：计算环境约 2.6 GB，基础模型约 4.7 GB，每个转写模型 2–5 GB，另外再给训练结果留些空间。
+- 要朗读的文本是日语；界面是中文或英文。
 
-## 安装
+## 运行
 
-运行 `Irodori TTS Desktop_<版本>_x64-setup.exe`。它为当前用户安装，不需要管理员权限；应用自带 Python，不需要另外安装任何东西。数据和下载的模型都放在安装文件夹里（见[数据](#数据)）。
-
-## 从源码运行
-
-需要 [uv](https://docs.astral.sh/uv/)、[Bun](https://bun.sh/) 和 Rust（MSVC 工具链）。
+目前没有发布安装包，需要从源码运行。先安装 [uv](https://docs.astral.sh/uv/)、[Bun](https://bun.sh/) 和 Rust（MSVC 工具链），然后：
 
 ```powershell
-git submodule update --init --recursive
-cd backend
+git clone --recursive https://github.com/normalllll/Irodori-TTS-Desktop.git
+cd Irodori-TTS-Desktop/backend
 uv sync --python 3.12 --extra cu128
 cd ../app
 bun install
 bun tauri dev
 ```
 
-应用用 `backend/.venv` 启动后端。开发说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+以后再启动，只需要在 `app` 文件夹里运行 `bun tauri dev`。想自己打一个安装包，见 [CONTRIBUTING.md](CONTRIBUTING.md#building-the-installer)。
 
-## 开始使用
+## 第一次使用
 
-第一次启动会打开**开始使用**：检查这台电脑，下载计算环境（带 CUDA 的 PyTorch，约 2.6 GB，应用更新后无需重新下载）、基础模型和推荐的转写模型。下载在后台进行，中断后从断点继续。没有网络时，用**从文件导入**导入基础模型文件夹，或旁边带 `tokenizer/` 文件夹的 `.safetensors` 文件；用**从 wheel 文件导入**导入计算环境列出的 `torch` 和 `torchaudio` wheel 文件。
+第一次启动会打开**开始使用**页面。它会检查这台电脑，然后下载计算环境（带 CUDA 的 PyTorch）、基础模型和推荐的转写模型。下载在后台进行，断了会从断点继续。下载慢可以在同一页换下载源（Hugging Face、hf-mirror 镜像、魔搭 ModelScope；PyTorch 可选官网或国内镜像）。没有网络时，可以用**从文件导入**导入已经下好的模型或 wheel 文件。
 
-1. 在**生成**页先试试基础模型。
-2. 在**模型**页**新建模型**，导入一个录音文件夹，文本会自动写出。带 CSV 或 TXT 文本的录音也可以导入。
-3. 检查标为**待校对**的录音。
-4. 开始训练；需要时会先预处理。
-5. 训练期间用已保存的检查点生成样例试听，训练完成后用这个模型生成并导出。
+之后：
 
-请使用你有权使用的录音。附带的示例音频是合成的。
+1. 在**生成**页用基础模型试几句。
+2. 想要自己的声音：在**模型**页**新建模型**，导入一个录音文件夹（带 CSV 或 TXT 文本的也行）。没有文本的录音会自动写出文本。
+3. 检查标为**待校对**的录音，改正写错的文本。
+4. 点**生成推荐配置**，然后开始训练。
+5. 训练中可以用已保存的版本生成样例试听。训练完成后，在**生成**页选这个声音来生成。
+
+请只使用你有权使用的录音。附带的示例音频是合成的。
 
 ### 基础模型
 
-基础模型按结构（检查点记录的模型形状）识别。训练好的模型可以在任何同结构的已安装基础模型上运行，所以基础模型更新后，原来的模型都能继续用。如果模型需要的基础模型没有安装，界面会写明要下载哪个，或者要求导入训练时用的那个。
+- **Irodori-TTS v5 Small**（约 4.7 GB）：生成和训练都用它。
+- **低显存版**（约 1.4 GB）：显存只有 3–4 GB 时用于生成，不能训练。
 
-- **Irodori-TTS v5 Small**（约 4.7 GB）：在**开始使用**里下载。生成短句约需 5.6 GB 显存，训练约需 6 GB。
-- **低显存**（约 1.4 GB，int8 权重）：生成约需 3 GB 显存。也能用训练好的模型生成，但不能训练；只装了它的基础模型在设置里标为“仅生成”。
-- 设置里的**导入基础模型…**可以从文件夹，或旁边带 `tokenizer/` 文件夹的 `.safetensors` 文件导入。
-
-目录里的基础模型跟随其 Hugging Face 仓库的最新提交。
-
-**模型下载源**（在**开始使用**和**设置**里）决定模型和更新从哪里下载：Hugging Face；hf-mirror.com 镜像，文件和版本与 Hugging Face 相同；魔搭 ModelScope，用于大文件；或者一个提供 Hugging Face API 的自定义地址。**PyTorch 下载源**决定计算环境从哪里下载：PyTorch 官网，或阿里云、南京大学、上海交通大学的镜像；下载失败时会依次换用其他站点。
+训练好的声音可以在任何同结构的基础模型上使用，所以基础模型更新后，原来训练的声音还能继续用。缺少需要的基础模型时，界面会提示下载哪个。
 
 ### 转写模型
 
-超过 12 秒的录音会在停顿处切开。
+导入没有文本的录音时，用它们写出文本。超过 12 秒的录音会在停顿处切开。
 
-| 模型 | 下载 / 显存 | 适用 |
+| 模型 | 下载 / 显存 | 适合 |
 |---|---|---|
-| whisper-large-v3（默认） | 3.1 GB / 约 8 GB | 读音最准；真人和日常语音 |
-| Qwen3-ASR-1.7B（默认交叉校对） | 4.7 GB / 约 5 GB | 汉字和假名规范；作为第二意见 |
-| anime-whisper | 3.0 GB / 约 4 GB | 游戏和动画语音；很多词写成假名 |
-| Fun-ASR-Nano | 2.0 GB / 约 4 GB | 最小；游戏语音错得较多 |
+| whisper-large-v3（默认） | 3.1 GB / 约 8 GB | 读音最准；真人和日常说话 |
+| Qwen3-ASR-1.7B（默认的交叉校对） | 4.7 GB / 约 5 GB | 汉字和假名写法规范；作为第二意见 |
+| anime-whisper | 3.0 GB / 约 4 GB | 游戏和动画配音；很多词写成假名 |
+| Fun-ASR-Nano | 2.0 GB / 约 4 GB | 最小；游戏配音错得较多 |
 
-## 数据
+## 数据放在哪里
 
-安装后的应用把用户数据放在 `Irodori-TTS-Desktop.exe` 旁边的 `data` 文件夹，下载的模型和 PyTorch 放在 `resources`；卸载和更新时两者都会保留。源码运行时用 `backend/data` 和 `backend/.cache`。移动或备份项目时请保持项目文件夹完整。**设置**里可以看到各个文件夹和每一项占用的空间，也可以导出诊断包（运行环境、任务记录和崩溃日志，不含录音、文本或模型）。
+从源码运行时，你的项目、生成记录和训练好的声音在 `backend/data`，下载的模型和计算环境在 `backend/.cache`。自己打包并安装后，它们分别是安装文件夹里的 `data` 和 `resources`，卸载和更新时都会保留。备份或迁移时整个复制这两个文件夹。**设置**里能看到每个文件夹占用的空间；遇到问题可以在那里导出诊断包，里面只有运行环境、任务记录和错误日志，不含录音、文本或模型。
 
-## 本地 API 和 MCP
+## 给 Agent 和脚本
 
-同一台电脑上的脚本和 AI 客户端可以通过本地 HTTP API 生成语音。在设置里打开**本地 API**（默认关闭，端口默认 7863）。API 只监听 `127.0.0.1`，没有密码，请只在你信任的电脑上打开。它只在应用打开时工作，一次只运行一个任务（有其他任务时返回 `409`）。省略的参数使用所选模型在生成页保存的参数。
+这一部分写给 AI Agent 和写脚本的人。读完这一节和 [skills/irodori-tts-desktop/SKILL.md](skills/irodori-tts-desktop/SKILL.md)，就可以生成语音和训练声音，不需要再去查每个参数是什么意思。
 
-| 接口 | 用途 |
-| --- | --- |
-| `GET /v1/status` | 应用版本、是否忙、语音模型是否就绪 |
-| `GET /v1/voices` | 基础模型和训练好的模型（`id`、`name`、`base`、`ready`） |
-| `POST /v1/generate` | `{"text": "…", "voice_id": null, "voice_caption": "…", "seed": 1}` → `{"task_id": "…"}` |
-| `POST /v1/batch` | `{"items": [{"text": "…", "style_caption": "…", "file_name": "a"}], "voice_id": null}` → `{"task_id": "…"}` |
-| `GET /v1/tasks/{id}` | 状态、进度，以及已完成记录和 `audio_url`（批量中途停止时已完成的也在内） |
-| `POST /v1/tasks/{id}/cancel` | 在下一个安全点停止任务 |
-| `GET /v1/audio/{record_id}` | 生成记录的 WAV |
+### 接入方式
 
-其他可选参数：`style_caption`、`steps`、`num_candidates`（仅单条生成）、`seconds`、`duration_scale`、`cfg_text`、`cfg_voice`、`cfg_style`、`cfg_tag`、`cfg_speaker`、`speaker_strength`、`trim_tail`。错误为英文的 `{"error": "…"}`，状态码为 400、404、409、422、500 或 503。POST 请求体必须是 JSON（`Content-Type: application/json`）。
+| 方式 | 能做什么 | 条件 |
+|---|---|---|
+| MCP 服务器 | 生成、批量生成、查任务；查 tag 写法、检查文本、读指南 | 生成需要应用开着，并在**设置**里打开**本地 API**；tag 工具不需要 |
+| 本地 HTTP API | 生成、批量生成、查任务、取音频 | 同上，地址为 `127.0.0.1:7863` |
+| 命令行 `irodori_cli.py` | 不开应用直接推理或训练 | 在 `backend/` 里用 `.venv/Scripts/python.exe` 运行 |
 
-```bash
-curl -X POST http://127.0.0.1:7863/v1/generate -H "Content-Type: application/json" -d "{\"text\": \"こんにちは\"}"
-```
-
-`backend/irodori_tts/mcp_server.py` 是一个 stdio [MCP](https://modelcontextprotocol.io) 服务器，只用标准库调用上述 API。工具有 `list_voices`、`synthesize`（等待完成并保存 WAV 文件）、`synthesize_batch` 和 `get_task`，这些需要应用打开；另有三个帮 Agent 写文本的工具，不需要应用：`search_tags`（查模型训练数据里的 tag 说法，常见的在前）、`check_text`（检查写错或少见的 tag，以及 tag 数量是否符合场景和时长）和 `read_guide`。服务器会把 Agent 使用说明 [skills/irodori-tts-desktop/SKILL.md](skills/irodori-tts-desktop/SKILL.md) 交给客户端，在源码目录里工作的 Agent 也可以直接读它。在 MCP 客户端里这样添加：
+MCP 客户端配置（`cwd` 指向本仓库的 `backend` 文件夹）：
 
 ```json
 {
@@ -110,13 +97,103 @@ curl -X POST http://127.0.0.1:7863/v1/generate -H "Content-Type: application/jso
 }
 ```
 
-## 项目结构
+MCP 工具：
+- `list_voices`：列出可用的声音。
+- `synthesize`：生成一句，等它完成并保存 WAV。
+- `synthesize_batch`、`get_task`：批量生成，并查询任务状态。
+- `search_tags`：按关键词查模型认识的 tag 写法，常见的在前。
+- `check_text`：生成前检查文本：tag 有没有写错、是否少见，数量是否符合场景和时长。
+- `read_guide`：按名字读一份指南。
 
-- `app/`：桌面应用，Tauri 2 加 React 前端。它启动 Python 后端，通过 `127.0.0.1` 上的 HTTP 和 WebSocket 与后端通信。
-- `backend/`：Python 后端（`irodori_tts/server`）、负责生成、预处理和训练的 worker 进程，以及调用 fork 命令行工具的 `irodori_cli.py infer|train`。
-- `skills/irodori-tts-desktop`：Agent 使用说明和按类别分页的 tag 词表。`backend/scripts/build_tag_vocabulary.py` 从 fork 的 `docs/tags.csv` 生成这些分页和 `backend/irodori_tts/desktop/tags/vocabulary.json`。
-- `backend/third_party/Irodori-TTS`：子模块，存放我们对原项目的 [fork](https://github.com/normalllll/Irodori-TTS)，计算代码的改动都在这里。
+服务器启动时会把 SKILL.md 作为说明交给客户端。
+
+### 生成语音
+
+**最重要的一步是给文本加 tag**：不加 tag 的文本读出来是平的，即使风格描述写了情绪也一样。规则、按场景分类的写法和词表索引都在 SKILL.md 里。每次生成前都用 `check_text` 检查一遍。
+
+本地 API 一次只运行一个任务，有任务在运行时会返回 `409`；只监听本机，没有密码。参数省略时，用这个声音在应用生成页里保存的参数。
+
+| 参数 | 默认 | 含义和用法 |
+|---|---|---|
+| `text` | 必填 | 日语文本，带 tag。一次最长约 60 秒语音 |
+| `voice_id` | 基础模型 | `list_voices` 返回的 `id`；训练好的声音也在里面 |
+| `voice_caption` | 声音保存的值 | 用一句话描述是谁在说（性别、年龄、音色）。用户没提声音时就不要写。如果这个声音在应用里设置了参考音频，再传它会被拒绝 |
+| `style_caption` | 声音保存的值 | 描述整句怎么说（情绪、语速、能量），可选 |
+| `seed` | `-1`（随机） | 固定后可以复现同一结果。重要的句子用 2–4 个不同 seed 生成，让用户挑选 |
+| `num_candidates` | `1` | 一次生成返回几个候选（1–4），批量生成不支持 |
+| `steps` | `40` | 采样步数，一般不用改；快速模型（MeanFlow）固定用它自己的步数 |
+| `seconds` | `0`（自动） | 强制时长。只有确实需要精确时长时才设：太短会赶、会截断，太长会留空白 |
+| `duration_scale` | `1.0` | 整体语速，只用于 0.9–1.1 的小幅修正 |
+| `cfg_text` | `3` | 多大程度照着文本读 |
+| `cfg_voice` | `3` | 多大程度照着 `voice_caption` 的声音 |
+| `cfg_style` | `5` | 多大程度照着 `style_caption` |
+| `cfg_tag` | `5` | 多大程度照着 tag。tag 没效果时可以先加到 6–7 |
+| `cfg_speaker` | `5` | 多大程度贴近参考音频的声音 |
+| `speaker_strength` | `1.0` | 1–1.5；大于 1 时更强地把声音拉向参考音频，快速模型上无效 |
+| `trim_tail` | `true` | 切掉结尾多余的静音 |
+
+各个 `cfg_*` 越高越照着对应的输入，但声音越不自然，太高会刺耳、失真。默认值是平衡点：只在有具体问题时一次改一个，每次改 1 左右，并告诉用户改了什么。
+
+本地 API 的接口：
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /v1/status` | 应用版本、是否忙、语音模型是否就绪 |
+| `GET /v1/voices` | 可用的声音（`id`、`name`、`base`、`ready`） |
+| `POST /v1/generate` | `{"text": "…", "voice_id": null, …}` → `{"task_id": "…"}` |
+| `POST /v1/batch` | `{"items": ["…", {"text": "…", "style_caption": "…", "file_name": "a"}], …}` → `{"task_id": "…"}` |
+| `GET /v1/tasks/{id}` | 状态、进度，以及完成的记录和 `audio_url` |
+| `POST /v1/tasks/{id}/cancel` | 在下一个安全点停止任务 |
+| `GET /v1/audio/{record_id}` | 生成结果的 WAV |
+
+请求体是 JSON；出错时返回英文的 `{"error": "…"}`。
+
+```bash
+curl -X POST http://127.0.0.1:7863/v1/generate -H "Content-Type: application/json" -d "{\"text\": \"[gentle, reassuring]大丈夫だよ。\"}"
+```
+
+不开应用时，可以用命令行推理。选项名就是参数名加上 `--`，比如 `--cfg-scale-tag`、`--num-steps`；完整说明用 `read_guide("running")` 查看：
+
+```powershell
+cd backend
+.venv/Scripts/python.exe irodori_cli.py infer --hf-checkpoint Aratako/Irodori-TTS-v5-Small --text "[calm, gentle]こんにちは。" --output-wav out.wav
+```
+
+用训练好的声音时，加上 `--lora-adapter <声音文件夹>`。应用里训练好的声音是 `backend/data/projects/<项目>/runs/<训练>/checkpoints/` 下的检查点文件夹（`checkpoint_0001000` 这样的名字，最新的步数最大），导入的声音在 `backend/data/voices/<名字>/`。
+
+### 训练声音
+
+最省事的方法是让用户在应用的**模型**页操作，本地 API 不提供训练。应用会自动完成转写、校对、预处理、推荐参数、训练和保存检查点，训练好的声音会出现在 `list_voices` 里。录音最好是同一个人、干净、没有背景音乐；长录音会在停顿处自动切成 12 秒以内的片段。
+
+用命令行训练（LoRA）时，先按 `read_guide("training")` 里"Prepare the data"一节生成 manifest，然后运行下面的命令。这里的数值就是应用推荐的做法：
+
+```powershell
+cd backend
+.venv/Scripts/python.exe irodori_cli.py train `
+  --config third_party/Irodori-TTS/configs/train_v5_small_lora.yaml `
+  --manifest path/to/train_manifest.jsonl `
+  --init-checkpoint path/to/Irodori-TTS-v5-Small/model.safetensors `
+  --output-dir path/to/run `
+  --lr 1e-4 --lr-scheduler cosine `
+  --batch-size 1 --gradient-accumulation-steps 8 --gradient-checkpointing `
+  --max-steps N --warmup-steps W --save-every S --valid-every 0
+```
+
+| 选项 | 取值 | 原因 |
+|---|---|---|
+| `--max-steps N` | `min(ceil(100 × 录音段数 / 8), 3500)` | 每段录音大约训练 100 次；单个说话人的 loss 在几千步内就趋于平稳 |
+| `--warmup-steps W` | 约 N 的 5% | |
+| `--save-every S` | 约 N 的 1/5 | 保存约 5 个检查点，用来对比试听 |
+| `--batch-size` × `--gradient-accumulation-steps` | 合计 8 | 显存够时应用会改用 2×4、4×2 或 8×1，更快，但结果会略有不同 |
+| `--lr 1e-4`，cosine | | LoRA（r 16，alpha 32，配置文件里的默认值）的学习率 |
+| `--valid-every 0` | | 不留出验证集；检查点靠试听来挑 |
+
+`--init-checkpoint` 用 v5 Small 的 `model.safetensors`。应用下载的那份在 `backend/.cache/huggingface/hub/models--Aratako--Irodori-TTS-v5-Small/snapshots/<版本>/`，旁边要保留 `tokenizer/` 文件夹。每个检查点都是一个文件夹，可以直接作为 `--lora-adapter` 使用。中断后加上 `--resume <检查点文件夹>` 继续；加 `--stop-file <路径>` 后，创建这个文件就能让训练存好检查点再停下。
+
+## 开发
+
+项目结构、开发环境、检查和打包见 [CONTRIBUTING.md](CONTRIBUTING.md)。计算代码在子模块 `backend/third_party/Irodori-TTS` 里，也就是我们对原项目的 [fork](https://github.com/normalllll/Irodori-TTS)。
 
 ## 许可
 
-本项目采用 GPL-3.0-only 许可（[LICENSE](LICENSE)）。它基于 Aratako 的 [Irodori-TTS](https://github.com/Aratako/Irodori-TTS)，MIT 许可（`backend/third_party/Irodori-TTS/LICENSE`）。模型和其他依赖保留各自的许可。安装后的应用附带 FFmpeg（GPLv3，`runtime/ffmpeg/LICENSE.txt`）和 7-Zip（`runtime/7zip/License.txt`）。
+本项目采用 GPL-3.0-only 许可（[LICENSE](LICENSE)）。它基于 Aratako 的 [Irodori-TTS](https://github.com/Aratako/Irodori-TTS)，MIT 许可（`backend/third_party/Irodori-TTS/LICENSE`）。模型和其他依赖保留各自的许可。安装包附带 FFmpeg（GPLv3，`runtime/ffmpeg/LICENSE.txt`）和 7-Zip（`runtime/7zip/License.txt`）。
