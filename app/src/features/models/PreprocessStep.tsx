@@ -217,7 +217,7 @@ export function PreprocessStep({
             {PREPROCESS_PHASES.map((phase, index) => (
               <li
                 key={phase}
-                className="flex items-start gap-3 rounded-[14px] px-2 py-2.5"
+                className="flex items-start gap-3 rounded-[10px] px-2 py-2.5"
                 data-state={steps[index]}
               >
                 <StepMark state={steps[index] as StepState} index={index} />
@@ -248,7 +248,7 @@ export function PreprocessStep({
           </ol>
 
           {head === 'failed' && (
-            <div role="alert" className="flex flex-col gap-2.5 rounded-[16px] bg-danger-bg p-3.5">
+            <div role="alert" className="flex flex-col gap-2.5 rounded-[11px] bg-danger-bg p-3.5">
               <p className="m-0 text-[13px] font-bold break-words text-danger-text select-text">
                 {reason ?? t('page_models.pre_failed_unknown')}
               </p>

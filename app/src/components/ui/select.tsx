@@ -60,7 +60,7 @@ export function Select<T extends string>({
       <BaseSelect.Portal>
         <BaseSelect.Positioner sideOffset={6} alignItemWithTrigger={false} className="z-50">
           <BaseSelect.Popup className={cn(POPUP, 'min-w-(--anchor-width) p-[5px]')}>
-            <BaseSelect.List className="max-h-(--available-height) overflow-y-auto">
+            <BaseSelect.List className="scrollbar-clear-corner max-h-(--available-height) overflow-y-auto">
               {options.map((option) => (
                 <BaseSelect.Item
                   key={option.value}

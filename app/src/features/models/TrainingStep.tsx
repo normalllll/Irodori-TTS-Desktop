@@ -598,7 +598,7 @@ function Samples({
       {text && (
         <div
           lang="ja"
-          className="shrink-0 rounded-[12px] bg-fill px-3 py-2 font-ja text-sm font-medium text-fg-2"
+          className="shrink-0 rounded-[8px] bg-fill px-3 py-2 font-ja text-sm font-medium text-fg-2"
         >
           {text}
         </div>
@@ -711,7 +711,7 @@ function SampleRow({
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center gap-3 rounded-[16px] px-2.5 py-2 transition-colors duration-200',
+        'flex shrink-0 items-center gap-3 rounded-[11px] px-2.5 py-2 transition-colors duration-200',
         primary ? 'bg-tone-soft shadow-[inset_0_0_0_2px_var(--pink)]' : 'bg-fill',
       )}
     >

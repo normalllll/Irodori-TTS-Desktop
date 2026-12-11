@@ -35,7 +35,11 @@ export function Popover({
         <BasePopover.Positioner side={side} align={align} sideOffset={8} className="z-50">
           <BasePopover.Popup
             aria-label={props['aria-label']}
-            className={cn(POPUP, 'max-h-(--available-height) overflow-y-auto p-3.5', className)}
+            className={cn(
+              POPUP,
+              'scrollbar-clear-corner max-h-(--available-height) overflow-y-auto p-3.5',
+              className,
+            )}
           >
             {children}
           </BasePopover.Popup>
