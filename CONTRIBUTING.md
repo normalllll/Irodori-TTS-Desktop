@@ -132,31 +132,70 @@ build` with that folder as the app's resources. The NSIS installer lands in
 `app/src-tauri/target/release/bundle/nsis`. The stage holds:
 
 - `python/`: the uv-managed CPython 3.12 that `backend/.venv` was made from, with the
-  environment's packages except those only the `dev` group needs. A `.pth` file puts
-  `backend/` on its path, so the installed app runs it in isolated mode (`-I`).
-- `backend/`: the backend code and examples, and the fork exported from Git at the pinned
-  commit. The build stops unless the submodule is clean at that commit.
+  environment's packages except those only the `dev` group needs and except `torch` and
+  `torchaudio` (their own dependencies stay). A `.pth` file puts `backend/` on its path, so the
+  installed app runs it in isolated mode (`-I`); another puts `resources/pytorch/` on it once
+  that folder exists.
+- `backend/`: the backend code and examples, the fork exported from Git at the pinned commit,
+  and `pytorch-manifest.json`, the PyTorch wheels this release needs. The build stops unless
+  the submodule is clean at that commit.
 - `runtime/ffmpeg`, `runtime/7zip`: FFmpeg, without which audio cannot be read or written, and
   7-Zip's console program, which imports 7z model packages.
 - `resources/addons`: the transcription add-ons installed in `backend/.cache/addons`; a missing
   one is downloaded, or left out with `--offline`.
 
-Models are not included; the app downloads or imports them. Bytecode is compiled into the stage,
+Models and PyTorch are not included; the app downloads or imports them. Bytecode is compiled into the stage,
 so the first start compiles nothing. The build writes `backend/package-manifest.json` with the
 size and SHA-256 of every staged file.
 
 - `--stage-only <dir>` stages and checks the layout without building the installer: the staged
-  Python must import the server and the worker in isolated mode from outside the backend folder.
+  Python must import the server and the worker in isolated mode from outside the backend folder
+  and start the server without PyTorch, and, with a layer folder linked from the checkout's own
+  `torch` and `torchaudio`, a worker-style process must import them from it and see CUDA.
 - `--ffmpeg <zip>` unpacks an FFmpeg 8 or older win64 `shared` build zip (for example from
   [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds/releases)) into
   `backend/runtime/ffmpeg`, which later builds and source checkouts use. That build is GPLv3:
   when you hand out the installer, also offer the FFmpeg source of the same version.
 - 7-Zip must be installed (`7z.exe` on `PATH` or in Program Files).
-- The stage is about 5.5 GB, and Tauri copies the resources next to the release executable as
+- The stage is about 1.4 GB, and Tauri copies the resources next to the release executable as
   well; plan disk space for both.
 
 `python -m scripts.verify_desktop --package "<installed folder>"` checks an installed copy
 against the manifest, without starting the app.
+
+### PyTorch on first run
+
+PyTorch is 4 GB of the environment and rarely changes, so it is not in the installer. The Start
+page lists it as the first required item, the compute environment; until it is installed,
+tasks whose worker imports torch (generating, samples, transcribing, preprocessing, training)
+are refused. Its wheels (`torch` and `torchaudio`, about 2.6 GB) are downloaded from the site
+chosen in the PyTorch download source setting (on the compute environment's row and in
+Settings; until one is chosen, the Aliyun mirror for the Chinese interface and
+download.pytorch.org for any other), falling back through the manifest's other sites in
+order. Each request asks for the file uncompressed, so a stopped download resumes by byte
+range from any site. The files are checked against the size and SHA-256 in
+`pytorch-manifest.json` and unpacked into
+`resources/pytorch/`, `.dist-info` folders kept. Wheel files fetched elsewhere can be imported
+instead. The folder records the installed version; an update that needs another version
+unpacks it beside the old one and swaps it in while no worker runs, at the latest when the
+backend next starts. The installer removes only the files it installed, so the folder survives
+updates. `backend/irodori_tts/desktop/pytorch_layer.py` holds the logic.
+
+The manifest comes from `backend/irodori_tts/desktop/pytorch_wheels.json`, and the build stops
+unless it pins the torch and torchaudio versions of `backend/.venv`. Its `mirrors` are the base
+addresses of the sites that serve the wheels (the official index first); a mirror is added
+with one line there and a name in the `pytorch` locale files (without one the page shows its
+host). After changing PyTorch in `pyproject.toml` or the mirrors, rewrite the file from the
+official index page; every site must serve each wheel at the same size (no wheel is
+downloaded):
+
+```powershell
+.venv/Scripts/python.exe -m scripts.pin_pytorch
+```
+
+A source checkout uses the torch of its virtual environment and needs none of this.
+
+### The installed layout
 
 The installed app keeps the backend's layout: the Tauri shell starts `python/python.exe -I -m
 irodori_tts.server` in `backend/`, with no `PYTHONHOME`, `PYTHONPATH` or user site packages,

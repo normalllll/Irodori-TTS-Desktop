@@ -119,6 +119,49 @@ class StagingTest(unittest.TestCase):
         # site.py joins each line of a .pth file to the folder that holds it.
         self.assertEqual((staged_site / line.strip()).resolve(), (stage / "backend").resolve())
 
+    def test_pytorch_is_left_for_the_layer_with_its_dependencies_kept(self):
+        base, site, pyproject = self.environment()
+        write_distribution(site, "torch", ["torch/__init__.py", "torchgen/x.py"], ["filelock"])
+        write_distribution(site, "torchaudio", ["torchaudio/__init__.py"], ["torch"])
+        write_distribution(site, "filelock", ["filelock.py"])
+        write_pyproject(pyproject, ["app-dep"], {"cu128": ["gpu", "torch", "torchaudio"]})
+        stage = self.root / "stage"
+        left_out = build_desktop.stage_python(stage, base, site, pyproject)
+        self.assertEqual(left_out, ["ruff"])
+        staged_site = stage / "python/Lib/site-packages"
+        self.assertTrue((staged_site / "filelock.py").is_file())
+        for relative in ("torch", "torchgen", "torchaudio", "torch-1.0.dist-info"):
+            self.assertFalse((staged_site / relative).exists(), relative)
+        line = (staged_site / build_desktop.LAYER_PATH_FILE).read_text(encoding="utf-8")
+        self.assertEqual(
+            (staged_site / line.strip()).resolve(), (stage / "resources/pytorch").resolve()
+        )
+
+    def test_the_pytorch_manifest_must_match_the_environment(self):
+        from irodori_tts.desktop.pytorch_layer import PINS, parse_requirement
+
+        pins = parse_requirement(json.loads(PINS.read_text(encoding="utf-8")))
+        site = self.root / "site"
+        for name in ("torch", "torchaudio"):
+            info = site / f"{name}-x.dist-info"
+            info.mkdir(parents=True)
+            version = f"{pins.version}+{pins.tag}"
+            (info / "METADATA").write_text(
+                f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n", encoding="utf-8"
+            )
+        stage = self.root / "stage"
+        (stage / "backend").mkdir(parents=True)
+        build_desktop.stage_pytorch_manifest(stage, site)
+        written = parse_requirement(
+            json.loads((stage / build_desktop.PYTORCH_MANIFEST).read_text(encoding="utf-8"))
+        )
+        self.assertEqual(written, pins)
+        (site / "torch-x.dist-info/METADATA").write_text(
+            "Metadata-Version: 2.1\nName: torch\nVersion: 2.0.0+cu118\n", encoding="utf-8"
+        )
+        with self.assertRaises(RuntimeError):
+            build_desktop.stage_pytorch_manifest(stage, site)
+
     def test_copies_leave_out_caches_and_empty_folders(self):
         source, target = self.root / "source", self.root / "target"
         for relative in ("a/keep.py", "a/__pycache__/keep.pyc", "b/.git/HEAD", "c/x.lock"):
@@ -159,6 +202,8 @@ class StagingTest(unittest.TestCase):
             "backend/__pycache__/irodori_cli.cpython-312.pyc",
             "resources/addons/x/a.py",
             "resources/huggingface/hub/model.bin",
+            "resources/pytorch/torch/__init__.py",
+            "resources/pytorch-download/torch.whl.part",
             "data/settings.json",
             build_desktop.MANIFEST,
         ):
