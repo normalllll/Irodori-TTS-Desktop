@@ -101,6 +101,45 @@ describe('status bar', () => {
   })
 })
 
+describe('a page that fails to render', () => {
+  it('is replaced inside the shell, copies its details and renders again on request', async () => {
+    const caught = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const router = createAppRouter(createMemoryHistory({ initialEntries: ['/start'] }))
+    const options = router.routesByPath['/settings']!.options
+    const page = options.component
+    let broken = true
+    options.component = () => {
+      if (broken) throw new Error('Rendered more hooks than during the previous render')
+      return <h1>Recovered</h1>
+    }
+    try {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      )
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole('link', { name: 'Settings' }))
+      const panel = await screen.findByRole('alert')
+      expect(panel).toHaveTextContent('This page could not be shown')
+      expect(currentLink()).toEqual(['Settings'])
+      expect(screen.getByRole('region', { name: 'Status' })).toBeInTheDocument()
+
+      await user.click(within(panel).getByRole('button', { name: 'Copy details' }))
+      expect(await navigator.clipboard.readText()).toContain('Rendered more hooks')
+
+      broken = false
+      await user.click(within(panel).getByRole('button', { name: 'Reload this page' }))
+      expect(await screen.findByRole('heading', { name: 'Recovered' })).toBeInTheDocument()
+    } finally {
+      options.component = page
+      caught.mockRestore()
+      warned.mockRestore()
+    }
+  })
+})
+
 describe('backend banner', () => {
   it('appears when the backend exits', async () => {
     await renderAt('/start')

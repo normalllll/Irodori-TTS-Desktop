@@ -6,6 +6,7 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router'
 import { AppShell } from '@/shell/AppShell'
+import { PageError } from '@/shell/PageError'
 import { GeneratePage } from './GeneratePage'
 import { ModelsPage } from './ModelsPage'
 import { SettingsPage } from './SettingsPage'
@@ -72,7 +73,8 @@ const routeTree = rootRoute.addChildren([
 ])
 
 export function createAppRouter(history?: RouterHistory) {
-  return createRouter({ routeTree, history })
+  // A page that fails to render is replaced inside the shell, which stays usable.
+  return createRouter({ routeTree, history, defaultErrorComponent: PageError })
 }
 
 declare module '@tanstack/react-router' {
