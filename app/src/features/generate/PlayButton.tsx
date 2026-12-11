@@ -68,7 +68,7 @@ export function PlayButton({
       aria-pressed={playing}
       onClick={() => void toggle()}
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-control-sm border-0 p-0 text-fg hover:brightness-95',
+        'flex shrink-0 items-center justify-center rounded-control-sm border-0 p-0 text-fg hover:shade',
         className,
       )}
     >

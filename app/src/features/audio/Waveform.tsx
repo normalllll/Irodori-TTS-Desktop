@@ -127,7 +127,7 @@ export function Waveform({ path, height = 84, regions, className }: WaveformProp
         disabled={!loaded}
         // A pause while the file is starting rejects `play`; there is nothing to report.
         onClick={() => void loaded?.surfer.playPause().catch(() => {})}
-        className="flex size-10 shrink-0 items-center justify-center rounded-pill border-0 bg-pink p-0 text-white enabled:hover:brightness-95 disabled:opacity-50"
+        className="flex size-10 shrink-0 items-center justify-center rounded-pill border-0 bg-pink p-0 text-white enabled:hover:shade disabled:opacity-50"
       >
         {playing ? <Pause16Filled aria-hidden /> : <Play16Filled aria-hidden />}
       </button>
