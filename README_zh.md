@@ -96,7 +96,7 @@ bun tauri dev
 curl -X POST http://127.0.0.1:7863/v1/generate -H "Content-Type: application/json" -d "{\"text\": \"こんにちは\"}"
 ```
 
-`backend/irodori_tts/mcp_server.py` 是一个 stdio [MCP](https://modelcontextprotocol.io) 服务器，只用标准库调用上述 API。工具有 `list_voices`、`synthesize`（等待完成并保存 WAV 文件）、`synthesize_batch` 和 `get_task`。在 MCP 客户端里这样添加：
+`backend/irodori_tts/mcp_server.py` 是一个 stdio [MCP](https://modelcontextprotocol.io) 服务器，只用标准库调用上述 API。工具有 `list_voices`、`synthesize`（等待完成并保存 WAV 文件）、`synthesize_batch` 和 `get_task`，这些需要应用打开；另有三个帮 Agent 写文本的工具，不需要应用：`search_tags`（查模型训练数据里的 tag 说法，常见的在前）、`check_text`（检查写错或少见的 tag，以及 tag 数量是否符合场景和时长）和 `read_guide`。服务器会把 Agent 使用说明 [skills/irodori-tts-desktop/SKILL.md](skills/irodori-tts-desktop/SKILL.md) 交给客户端，在源码目录里工作的 Agent 也可以直接读它。在 MCP 客户端里这样添加：
 
 ```json
 {
@@ -114,6 +114,7 @@ curl -X POST http://127.0.0.1:7863/v1/generate -H "Content-Type: application/jso
 
 - `app/`：桌面应用，Tauri 2 加 React 前端。它启动 Python 后端，通过 `127.0.0.1` 上的 HTTP 和 WebSocket 与后端通信。
 - `backend/`：Python 后端（`irodori_tts/server`）、负责生成、预处理和训练的 worker 进程，以及调用 fork 命令行工具的 `irodori_cli.py infer|train`。
+- `skills/irodori-tts-desktop`：Agent 使用说明和按类别分页的 tag 词表。`backend/scripts/build_tag_vocabulary.py` 从 fork 的 `docs/tags.csv` 生成这些分页和 `backend/irodori_tts/desktop/tags/vocabulary.json`。
 - `backend/third_party/Irodori-TTS`：子模块，存放我们对原项目的 [fork](https://github.com/normalllll/Irodori-TTS)，计算代码的改动都在这里。
 
 ## 许可

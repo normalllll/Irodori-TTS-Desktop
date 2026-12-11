@@ -81,7 +81,15 @@ class ServerTests(unittest.TestCase):
         tools = self.rpc(self.server(), "tools/list")["result"]["tools"]
         self.assertEqual(
             [tool["name"] for tool in tools],
-            ["list_voices", "synthesize", "synthesize_batch", "get_task"],
+            [
+                "list_voices",
+                "synthesize",
+                "synthesize_batch",
+                "get_task",
+                "search_tags",
+                "check_text",
+                "read_guide",
+            ],
         )
         for tool in tools:
             self.assertEqual(tool["inputSchema"]["type"], "object")
@@ -209,6 +217,42 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(replies[0], {"jsonrpc": "2.0", "id": 1, "result": {}})
         self.assertEqual(replies[1], [{"jsonrpc": "2.0", "id": 2, "result": {}}])
         self.assertEqual(len(replies), 2)
+
+    def test_initialize_gives_the_agent_guide_as_instructions(self):
+        reply = self.rpc(self.server(), "initialize", {})
+        instructions = reply["result"]["instructions"]
+        self.assertIn("vocabulary/gasp.md", instructions)
+        self.assertFalse(instructions.startswith("---"))
+
+    def test_the_tag_tools_work_without_the_app(self):
+        client = StubClient()
+        client.fail = "not running"
+        server = self.server(client)
+        found = self.call(server, "search_tags", {"query": "sob", "limit": 3})["result"]
+        self.assertFalse(found["isError"])
+        self.assertTrue(found["content"][0]["text"].startswith("sob | tier"))
+        review = self.text(self.call(server, "check_text", {"text": "[calm, gentle]はい。"}))
+        self.assertIn("notes", review)
+        guide = self.call(server, "read_guide", {"name": "vocabulary/pause"})["result"]
+        self.assertTrue(guide["content"][0]["text"].startswith("# Pauses"))
+        self.assertEqual(client.calls, [])
+
+    def test_every_guide_exists(self):
+        for name, path in mcp_server.GUIDES.items():
+            with self.subTest(name):
+                self.assertTrue(path.is_file(), path)
+
+    def test_bad_tag_tool_arguments_are_tool_errors(self):
+        server = self.server()
+        for name, arguments in (
+            ("search_tags", {"query": 3}),
+            ("check_text", {"text": "はい", "situation": "dramatic"}),
+            ("check_text", {"text": "はい", "seconds": -1}),
+            ("read_guide", {"name": "../secrets"}),
+            ("read_guide", {"name": "vocabulary/missing"}),
+        ):
+            with self.subTest(name=name, arguments=arguments):
+                self.assertTrue(self.call(server, name, arguments)["result"]["isError"])
 
     def test_the_default_port_matches_the_apps(self):
         from irodori_tts.server.app import EXTERNAL_PORT

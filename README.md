@@ -142,8 +142,12 @@ curl -X POST http://127.0.0.1:7863/v1/generate -H "Content-Type: application/jso
 
 `backend/irodori_tts/mcp_server.py` is a stdio [MCP](https://modelcontextprotocol.io) server
 that calls this API with the standard library only. Its tools are `list_voices`, `synthesize`
-(waits and saves a WAV file), `synthesize_batch` and `get_task`. Add it to an MCP client, for
-example:
+(waits and saves a WAV file), `synthesize_batch` and `get_task`, which need the app, and three
+that help an agent write the text without it: `search_tags` (wordings of the model's training
+data, most frequent first), `check_text` (broken or rare tags, and the amount of tags for the
+situation and length) and `read_guide`. The server hands the client the agent guide,
+[skills/irodori-tts-desktop/SKILL.md](skills/irodori-tts-desktop/SKILL.md), which agents in a
+checkout can also read directly. Add it to an MCP client, for example:
 
 ```json
 {
@@ -163,6 +167,9 @@ example:
   to it over HTTP and a WebSocket on `127.0.0.1`.
 - `backend/`: the Python backend (`irodori_tts/server`), the worker processes that generate,
   preprocess and train, and `irodori_cli.py infer|train` for the fork's command-line tools.
+- `skills/irodori-tts-desktop`: the agent guide and its tag vocabulary pages.
+  `backend/scripts/build_tag_vocabulary.py` writes the pages and
+  `backend/irodori_tts/desktop/tags/vocabulary.json` from the fork's `docs/tags.csv`.
 - `backend/third_party/Irodori-TTS`: a submodule holding our
   [fork](https://github.com/normalllll/Irodori-TTS) of the original project, where changes to
   the computation code live.
