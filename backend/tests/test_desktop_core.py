@@ -2302,6 +2302,13 @@ class GenerationWorkerTests(unittest.TestCase):
         self.assertEqual(stored["audio"], "audio.wav")
         self.assertEqual(list(output.glob("*.partial.wav")), [])
 
+    def test_a_record_keeps_a_models_name_and_none_for_the_base_model(self):
+        output, record, _, _ = self.run_task(voice="Base model", voice_id=None)
+        self.assertEqual((record["voice"], record["voice_id"]), ("", None))
+        self.assertEqual(read_json(output / "generation.json")["voice"], "")
+        _, record, _, _ = self.run_task(voice="yui", voice_id="r-1")
+        self.assertEqual((record["voice"], record["voice_id"]), ("yui", "r-1"))
+
     def test_a_preview_stays_a_single_clip_without_candidates(self):
         from irodori_tts.desktop import worker
 

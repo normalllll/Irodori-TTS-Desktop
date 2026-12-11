@@ -610,7 +610,8 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
         "id": output_root.name,
         "created": now(),
         "request": dict(payload["request"]),
-        "voice": payload.get("voice", t("generation_page.default_voice")),
+        # Readers name the base model in their own language; only a model has a stored name.
+        "voice": payload.get("voice", "") if payload.get("voice_id") else "",
         "voice_id": payload.get("voice_id"),
         "audio": str(output_root / "audio.wav"),
         "sample_rate": result.sample_rate,
