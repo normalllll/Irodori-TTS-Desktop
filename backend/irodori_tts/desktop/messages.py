@@ -1,4 +1,4 @@
-"""Locale-neutral business messages; workers do not import Qt."""
+"""Locale-neutral business messages, translated from the shared JSON catalogs."""
 
 from __future__ import annotations
 
@@ -19,9 +19,6 @@ LANGUAGE_VARIABLE = "IRODORI_LANGUAGE"
 _language = (
     os.environ.get(LANGUAGE_VARIABLE) if os.environ.get(LANGUAGE_VARIABLE) in LANGUAGES else "zh_CN"
 )
-_renderer = None
-_formatter = None
-_date_formatter = None
 # A language for the renders of one thread (the external API's English answers).
 _local = threading.local()
 
@@ -91,19 +88,16 @@ def _render(message):
     plural = message.key not in known and f"{message.key}_other" in known
     if message.key not in known and not plural:
         return message.key
-    # The plural count may arrive formatted (fmt(n)); Qt's translate takes a plain int.
+    # The plural count may arrive formatted (fmt(n)); plural selection needs a plain int.
     count = message.params.get("n", message.params.get("count", -1))
     count = count.value if isinstance(count, Formatted) else count
     try:
         count = int(count)
     except (TypeError, ValueError):
         count = -1
-    if _renderer:
-        template = _renderer(message.key, count)
-    else:
-        template = _template(getattr(_local, "language", None) or _language, message.key, count)
-        if template is None:
-            template = _template("en", message.key, count)
+    template = _template(getattr(_local, "language", None) or _language, message.key, count)
+    if template is None:
+        template = _template("en", message.key, count)
     if template is None:
         return message.key
     params = {
@@ -113,8 +107,6 @@ def _render(message):
     if plural:
         params["count"] = max(count, 0)
     try:
-        if message.key == "common.date" and _date_formatter:
-            params["value"] = _date_formatter(params["value"])
         return template.format(**params)
     except (KeyError, IndexError, ValueError, TypeError, AttributeError):
         return template
@@ -131,8 +123,6 @@ class Formatted:
             return format(repr(self.value), self.spec)
         if self.conversion == 97:
             return format(ascii(self.value), self.spec)
-        if _formatter and isinstance(self.value, (int, float)):
-            return _formatter(self.value, self.spec)
         return format(str(self.value) if isinstance(self.value, Message) else self.value, self.spec)
 
 
@@ -150,8 +140,8 @@ class Message(str):
     def __new__(cls, key, **params):
         obj = super().__new__(cls, "")
         obj.key, obj.params = key, params
-        # A real initial string keeps JSON/Qt consumers interoperable; persistence
-        # and widget bindings retain the key separately for subsequent rendering.
+        # A real initial string keeps JSON consumers interoperable; persistence
+        # retains the key separately for rendering in another language.
         obj = super().__new__(cls, render(obj))
         obj.key, obj.params = key, params
         return obj

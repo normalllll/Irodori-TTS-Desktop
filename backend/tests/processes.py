@@ -1,4 +1,4 @@
-"""Test-owned process trees with bounded lifetime; no Qt or application imports."""
+"""Test-owned process trees with bounded lifetime; no application imports."""
 
 from __future__ import annotations
 

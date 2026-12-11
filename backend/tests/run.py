@@ -17,25 +17,15 @@ from .processes import run_process
 
 def run_child(arguments):
     faulthandler.enable()
-    from .qt_cleanup import cleanup_qt
-
     module, *arguments = arguments
     sys.argv = [module, *arguments]
-    try:
-        runpy.run_module(module, run_name="__main__", alter_sys=True)
-    finally:
-        cleanup_qt()
+    runpy.run_module(module, run_name="__main__", alter_sys=True)
 
 
 def guarded_main(main, *, timeout=300):
     """Standalone acceptance scripts also get supervision when run directly."""
     if os.environ.get("IRODORI_TEST_SUPERVISED"):
-        from .qt_cleanup import cleanup_qt
-
-        try:
-            return main()
-        finally:
-            cleanup_qt()
+        return main()
     module = sys.modules[main.__module__].__spec__.name
     return supervise([module, *sys.argv[1:]], timeout=timeout)
 
@@ -57,7 +47,7 @@ def supervise(arguments, *, timeout, output=None):
             temporary.replace(destination)
 
     save_report()
-    env = {**os.environ, "IRODORI_TEST_SUPERVISED": "1", "QT_QPA_PLATFORM": "offscreen"}
+    env = {**os.environ, "IRODORI_TEST_SUPERVISED": "1"}
     try:
         result = run_process(
             [sys.executable, "-X", "faulthandler", "-m", "tests.run", "--child", *arguments],

@@ -1,7 +1,7 @@
 [project]
 name = "irodori-tts-desktop"
 version = "0.3.0"
-description = "Fluent desktop application with a pinned Irodori-TTS computation baseline"
+description = "Backend of the Irodori TTS desktop app, on a pinned Irodori-TTS fork"
 readme = "README.md"
 license = "GPL-3.0-only"
 requires-python = ">=3.12"

@@ -1,6 +1,6 @@
 """Automatic transcription: backend registry, isolated add-ons, cross-check and the import task.
 
-Workers import this module; nothing here needs Qt. Heavy packages are imported inside the
+Workers import this module. Heavy packages are imported inside the
 loaders, after the worker was launched with the add-on directories in front of its path."""
 
 from __future__ import annotations
