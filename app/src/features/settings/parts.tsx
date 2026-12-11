@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 
-/** A card with a title row: the title, a short note beside it, actions at the right. */
+/** A section of the page with a title row: the title, a short note beside it, actions at the right. */
 export function Card({
   title,
   meta,
@@ -14,12 +14,9 @@ export function Card({
 }) {
   const id = useId()
   return (
-    <section
-      aria-labelledby={id}
-      className="flex min-w-0 flex-col gap-2.5 rounded-panel bg-surface p-4 shadow-panel"
-    >
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <header className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 id={id} className="m-0 text-sm font-extrabold">
+        <h2 id={id} className="m-0 text-base font-extrabold">
           {title}
         </h2>
         {meta && <span className="min-w-0 text-xs break-words text-muted">{meta}</span>}
@@ -43,7 +40,7 @@ export function Row({
   children?: ReactNode
 }) {
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-fill-strong pt-2.5 first-of-type:border-t-0 first-of-type:pt-0">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 py-1">
       <div className="flex min-w-40 flex-1 flex-col gap-0.5">
         <span className="text-[13px] font-bold">{label}</span>
         {hint && <div className="text-xs leading-relaxed break-words text-muted">{hint}</div>}

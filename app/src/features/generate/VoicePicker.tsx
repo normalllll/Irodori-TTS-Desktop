@@ -110,7 +110,7 @@ export function VoicePicker({
         <button
           type="button"
           aria-label={t('page_generate.choose_voice')}
-          className="flex h-11 max-w-[320px] min-w-0 items-center gap-2.5 rounded-pill border-0 bg-surface pr-3.5 pl-1.5 shadow-pill"
+          className="flex h-11 max-w-[320px] min-w-0 items-center gap-2.5 rounded-pill border-0 bg-fill pr-3.5 pl-1.5"
         >
           <Avatar id={voice?.id ?? DEFAULT_VOICE} name={name} />
           <span className="flex min-w-0 flex-col items-start">

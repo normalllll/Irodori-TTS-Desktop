@@ -1,13 +1,16 @@
 :root {
   color-scheme: light;
 
-  --app-bg: #eef3f8;
+  /* The frame around the page: title bar and navigation rail. */
+  --app-bg: #eaf0f6;
   --surface: #ffffff;
   --raised: #ffffff;
   --fill: #f4f7fa;
   --fill-strong: #eef3f8;
   --footer: #fafcfe;
   --row-active: #f6f9fc;
+  /* The background of inputs. A well, itself filled, gives its inputs the surface colour. */
+  --field: var(--fill);
 
   --border: #e3eaf2;
   --border-dashed: #c9d6e3;
@@ -75,6 +78,7 @@
   --fill-strong: #2a2628;
   --footer: #1a1719;
   --row-active: #252124;
+  --field: var(--fill);
 
   --border: #383235;
   --border-dashed: #4a4346;

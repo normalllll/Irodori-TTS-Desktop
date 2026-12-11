@@ -253,7 +253,7 @@ export function TagEditor({ value, onChange, onIssuesChange, footer }: TagEditor
       <div
         role="toolbar"
         aria-label={t('tag_editor.toolbar')}
-        className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-1.5 border-b border-fill-strong px-3.5 py-2.5"
+        className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-1.5 px-3.5 py-2.5"
       >
         <InsertPanel category="tone" language={language} onPick={insertPhrase} />
         <InsertPanel category="sound" language={language} onPick={insertPhrase} />
@@ -289,7 +289,7 @@ export function TagEditor({ value, onChange, onIssuesChange, footer }: TagEditor
         <ul
           aria-label={t('tag_editor.problems')}
           // In a low window the list gives up rows before the editor or the buttons do.
-          className="m-0 max-h-[126px] min-h-[42px] list-none overflow-y-auto border-t border-fill-strong p-0"
+          className="m-0 max-h-[126px] min-h-[42px] list-none overflow-y-auto bg-fill-strong/60 p-0"
         >
           {issues.map((issue, index) => {
             const text = issueText(issue, snapshot.doc.toString(), t, language)
@@ -297,7 +297,7 @@ export function TagEditor({ value, onChange, onIssuesChange, footer }: TagEditor
             return (
               <li
                 key={`${issue.code}-${issue.start}-${index}`}
-                className="flex h-[42px] items-center gap-2.5 border-b border-fill-strong py-0 pr-2 pl-5 last:border-b-0"
+                className="flex h-[42px] items-center gap-2.5 py-0 pr-2 pl-5"
               >
                 <span
                   className={cn(
@@ -338,7 +338,7 @@ export function TagEditor({ value, onChange, onIssuesChange, footer }: TagEditor
       )}
 
       {/* What a narrow editor cannot show goes by its own width, so the view switch stays. */}
-      <div className="@container flex h-[34px] shrink-0 items-center gap-3.5 overflow-hidden border-t border-fill-strong bg-footer pr-3.5 pl-5 font-mono text-[11.5px] whitespace-nowrap text-muted">
+      <div className="@container flex h-[34px] shrink-0 items-center gap-3.5 overflow-hidden bg-fill-strong pr-3.5 pl-5 font-mono text-[11.5px] whitespace-nowrap text-muted">
         <span>{t('tag_editor.position', { line: status.line, column: status.column })}</span>
         {status.selected > 0 && <span>{t('tag_editor.selected', { count: status.selected })}</span>}
         <span className="@max-[660px]:hidden">

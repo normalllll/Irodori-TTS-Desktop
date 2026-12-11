@@ -46,7 +46,7 @@ export function Select<T extends string>({
         )}
         <BaseSelect.Trigger
           aria-label={props['aria-label']}
-          className="flex h-[38px] w-full min-w-0 items-center gap-2 rounded-control border-0 bg-fill pr-2.5 pl-3 text-[13.5px] font-medium text-fg data-disabled:opacity-50"
+          className="flex h-[38px] w-full min-w-0 items-center gap-2 rounded-control border-0 bg-field pr-2.5 pl-3 text-[13.5px] font-medium text-fg data-disabled:opacity-50"
         >
           <BaseSelect.Value
             placeholder={placeholder}

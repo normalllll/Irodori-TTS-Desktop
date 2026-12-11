@@ -82,7 +82,7 @@ export async function expectClearOfTitleStrip(page: Page) {
       inside: inside.map((element) => `${element.tagName} ${element.textContent?.slice(0, 40)}`),
     }
   })
-  expect(found).toEqual({ height: 32, inside: [] })
+  expect(found).toEqual({ height: 52, inside: [] })
 }
 
 /** Whether the whole element is inside the window. */

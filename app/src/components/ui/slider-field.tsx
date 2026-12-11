@@ -106,7 +106,7 @@ export function SliderField({
           if (event.key === 'Enter') commit()
           else if (event.key === 'Escape') setDraft(null)
         }}
-        className="h-[30px] w-11 shrink-0 rounded-[8px] border-0 bg-fill text-center text-[12.5px] font-bold text-fg disabled:opacity-50"
+        className="h-[30px] w-11 shrink-0 rounded-[8px] border-0 bg-field text-center text-[12.5px] font-bold text-fg disabled:opacity-50"
       />
       {defaultValue !== undefined && (
         // The slot keeps its width, so the slider does not move when the button appears.

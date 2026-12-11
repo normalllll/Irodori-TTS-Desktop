@@ -10,9 +10,11 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/components/ui/cn'
 import { isTauri, writeErrorLog } from '@/platform/tauri'
 import { Logo } from './Logo'
+import { StatusButton } from './StatusButton'
+import { ThemeToggle } from './ThemeToggle'
 
 const BUTTON =
-  'flex h-8 w-[46px] cursor-default items-center justify-center border-0 bg-transparent p-0 ' +
+  'flex h-full w-12 cursor-default items-center justify-center border-0 bg-transparent p-0 ' +
   'text-base text-muted focus-visible:-outline-offset-2'
 
 const report = (error: unknown) => writeErrorLog(`Window control failed: ${String(error)}`)
@@ -41,7 +43,7 @@ function WindowControls() {
       <button
         type="button"
         onMouseDown={keepFocus}
-        className={cn(BUTTON, 'hover:bg-border')}
+        className={cn(BUTTON, 'hover:bg-surface')}
         aria-label={t('app_shell.window_minimize')}
         onClick={() => void getCurrentWindow().minimize().catch(report)}
       >
@@ -50,7 +52,7 @@ function WindowControls() {
       <button
         type="button"
         onMouseDown={keepFocus}
-        className={cn(BUTTON, 'hover:bg-border')}
+        className={cn(BUTTON, 'hover:bg-surface')}
         aria-label={t(maximized ? 'app_shell.window_restore' : 'app_shell.window_maximize')}
         onClick={() => void getCurrentWindow().toggleMaximize().catch(report)}
       >
@@ -71,26 +73,37 @@ function WindowControls() {
 
 /**
  * Stands in for the system title bar, across the whole window: with the navigation rail below it
- * it frames the page. Everything but the window buttons moves the window. It lies above the
- * dialog backdrop, so the window can be moved and closed while a dialog is open. A plain browser
- * has no window to control.
+ * it frames the page. Everything but its buttons moves the window. It lies above the dialog
+ * backdrop, so the window can be moved and closed while a dialog is open. A plain browser has no
+ * window to control.
  */
 export function TitleBar() {
   return (
-    <div data-tauri-drag-region className="relative z-50 flex h-8 shrink-0 items-center bg-surface">
+    <div
+      data-tauri-drag-region
+      className="relative z-50 flex h-[52px] shrink-0 items-center bg-app"
+    >
       <div
         data-tauri-drag-region="deep"
-        className="flex h-full flex-1 items-center gap-2 pl-[33px]"
+        className="flex h-full min-w-0 shrink-0 items-center gap-2.5 pl-5"
       >
-        {/* Centred over the navigation rail; the name beside it is what is read out. */}
         <span aria-hidden className="flex">
-          <Logo size={18} />
+          <Logo size={22} />
         </span>
-        <span className="font-display text-[12.5px] font-semibold text-fg-3">
+        <span className="font-display text-sm font-extrabold whitespace-nowrap text-fg">
           Irodori TTS Desktop
         </span>
       </div>
-      {isTauri() && <WindowControls />}
+      <div
+        data-tauri-drag-region
+        className="flex h-full min-w-0 flex-1 items-center justify-end gap-3.5 pl-6"
+      >
+        <StatusButton />
+        {/* Last in the row, so that a status of another width never moves it. */}
+        <ThemeToggle />
+      </div>
+      <div className="ml-2 flex h-full shrink-0">{isTauri() && <WindowControls />}</div>
+      {!isTauri() && <span className="w-5 shrink-0" />}
     </div>
   )
 }

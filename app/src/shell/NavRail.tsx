@@ -57,17 +57,17 @@ function NavItem({
       // A click leaves the focus where it was: a link focused by the mouse would show its focus
       // ring when the window is activated again from the keyboard.
       onMouseDown={(event) => event.preventDefault()}
-      className="flex w-16 flex-col items-center gap-1 rounded-rail py-2 text-center text-[11px] leading-tight font-bold no-underline"
+      className="flex w-[68px] flex-col items-center gap-[5px] rounded-rail py-1.5 text-center text-[11.5px] leading-tight font-bold no-underline"
       activeProps={{ className: 'text-accent-text hover:text-accent-text' }}
-      inactiveProps={{ className: 'text-muted hover:text-fg' }}
+      inactiveProps={{ className: 'text-fg-4 hover:text-fg' }}
     >
       {({ isActive }) => (
         <>
           <span
             className={
               isActive
-                ? 'relative flex h-[30px] w-11 items-center justify-center rounded-control bg-accent text-white'
-                : 'relative flex h-[30px] w-11 items-center justify-center'
+                ? 'relative flex h-8 w-[46px] items-center justify-center rounded-[11px] bg-accent text-white'
+                : 'relative flex h-8 w-[46px] items-center justify-center'
             }
           >
             {isActive ? (
@@ -79,7 +79,7 @@ function NavItem({
               <span
                 role="img"
                 aria-label={badge}
-                className="absolute -top-0.5 right-1 size-2.5 rounded-pill border-2 border-surface bg-pink-strong"
+                className="absolute -top-0.5 right-1 size-2.5 rounded-pill border-2 border-app bg-pink-strong"
               />
             )}
           </span>
@@ -98,7 +98,7 @@ export function NavRail() {
   return (
     <nav
       aria-label={t('app_shell.nav_label')}
-      className="flex w-[84px] shrink-0 flex-col items-center gap-1.5 bg-surface pt-2 pb-4"
+      className="flex w-[84px] shrink-0 flex-col items-center gap-1.5 bg-app pt-1 pb-3.5"
     >
       {PRIMARY.map((destination) => (
         <NavItem

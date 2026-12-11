@@ -55,8 +55,8 @@ export function Avatar({ id, name, muted }: { id: string; name: string; muted?: 
   )
 }
 
-/** A white panel of the page; the token's corner radius. */
-export const PANEL = 'rounded-panel bg-surface shadow-panel'
+/** A side or inspector area of a page: the grey block on the sheet. */
+export const WELL = 'well'
 
 /** The bold label of a section inside a panel. It takes the room left in its row, or with
  * `oneLine` its own width, so that what stands beside it gives way instead. */

@@ -98,7 +98,7 @@ export function HistoryDialog({
             return (
               <li
                 key={record.id}
-                className="flex min-w-0 items-center gap-2.5 border-b border-fill-strong py-2 last:border-b-0"
+                className="flex min-w-0 items-center gap-2.5 rounded-[12px] px-2 py-2 hover:bg-row-active"
               >
                 <PlayButton
                   path={historyAudioPath(record.id)}

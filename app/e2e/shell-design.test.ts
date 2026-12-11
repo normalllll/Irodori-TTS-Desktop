@@ -22,10 +22,7 @@ afterAll(async () => {
   await server?.stop(true)
 })
 
-for (const [theme, mockup] of [
-  ['light', 'Main.dc.html'],
-  ['dark', 'MainDark.dc.html'],
-] as const) {
+for (const [theme, mockup] of [['light', 'RecordingsV2.dc.html']] as const) {
   const file = path.join(DESIGN, mockup)
   it.skipIf(!DESIGN || !(await Bun.file(file).exists()))(
     `places the shell like the ${theme} mockup`,
@@ -37,11 +34,11 @@ for (const [theme, mockup] of [
 
       const { page, errors } = await openApp(
         browser,
-        new URL('/generate', server.url),
+        new URL('/models?model=project:p-yui&step=recordings&scenario=ready', server.url),
         SIZES.design,
         { language: 'zh-CN', theme },
       )
-      await page.getByRole('region', { name: '状态栏' }).getByText(/步/).waitFor()
+      await page.getByRole('region', { name: '状态', exact: true }).getByText('就绪').waitFor()
       await page.waitForTimeout(500)
       const right = await page.screenshot()
 

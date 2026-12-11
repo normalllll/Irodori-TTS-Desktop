@@ -28,7 +28,7 @@
   "page_error_hint": "应用的其他部分仍可使用，错误已写入日志。",
   "page_error_reload": "重新加载此页面",
   "page_error_title": "这个页面无法显示",
-  "status_label": "状态栏",
+  "status_label": "状态",
   "status_ready": "就绪",
   "task_queued": "准备中…",
   "task_save_and_stop": "保存并停止",
@@ -38,11 +38,15 @@
   "task_stopping": "正在停止…",
   "task_unknown": "任务",
   "task_view": "查看",
+  "theme_to_dark": "切换到暗色主题",
+  "theme_to_light": "切换到浅色主题",
   "toast_dismiss": "关闭提示",
   "toast_stop_failed": "没能停止任务",
   "toast_task_failed": "{task}失败",
   "window_close": "关闭",
   "window_maximize": "最大化",
   "window_minimize": "最小化",
-  "window_restore": "向下还原"
+  "window_restore": "向下还原",
+  "status_starting": "正在启动",
+  "status_stopped": "后台服务未运行"
 }

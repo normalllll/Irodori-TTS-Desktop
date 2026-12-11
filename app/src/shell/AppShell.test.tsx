@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test'
 import { api } from '@/api/client'
 import { startI18n } from '@/i18n'
+import { MOCK_ENDPOINT } from '@/mocks/http'
 import { createAppRouter } from '@/routes/router'
 import { useBackendStore } from '@/stores/backend'
 import { useSettingsStore } from '@/stores/settings'
@@ -54,10 +55,26 @@ describe('navigation', () => {
   })
 })
 
-describe('status bar', () => {
+describe('status in the title bar', () => {
+  it('says the backend is starting, and that it stopped', async () => {
+    await renderAt('/generate')
+    const bar = screen.getByRole('region', { name: 'Status' })
+    expect(bar).toHaveTextContent('Starting')
+    act(() => useBackendStore.getState().setExited(1))
+    expect(bar).toHaveTextContent('Backend not running')
+    expect(bar).not.toHaveTextContent('Ready')
+  })
+
   it('says ready until a task runs, then stops it', async () => {
     const cancel = vi.spyOn(api, 'cancelTask').mockResolvedValue(undefined)
     await renderAt('/generate')
+    // The pill's device details are not what this checks.
+    const offline = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(
+        (async () => new Response(null, { status: 404 })) as unknown as typeof fetch,
+      )
+    act(() => useBackendStore.getState().setReady(MOCK_ENDPOINT))
     const bar = screen.getByRole('region', { name: 'Status' })
     expect(bar).toHaveTextContent('Ready')
 
@@ -69,10 +86,12 @@ describe('status bar', () => {
     expect(bar).toHaveTextContent('LoRA training')
     expect(bar).toHaveTextContent('50 / 200 steps · loss 0.400')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Save and stop' }))
+    await userEvent.click(within(bar).getByRole('button'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Save and stop' }))
     expect(cancel).toHaveBeenCalledWith('a')
     expect(bar).toHaveTextContent('Stopping…')
     cancel.mockRestore()
+    offline.mockRestore()
   })
 
   it('reports a failed task as a toast', async () => {
@@ -137,6 +156,30 @@ describe('a page that fails to render', () => {
       caught.mockRestore()
       warned.mockRestore()
     }
+  })
+})
+
+describe('theme button', () => {
+  it('switches to the other theme than the one on screen', async () => {
+    useSettingsStore.setState({ theme: 'system' })
+    document.documentElement.dataset.theme = 'light'
+    await renderAt('/start')
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to the dark theme' }))
+    expect(useSettingsStore.getState().theme).toBe('dark')
+
+    // The button follows the attribute, which the appearance sync sets in the app.
+    await act(async () => {
+      document.documentElement.dataset.theme = 'dark'
+      await Promise.resolve()
+    })
+    expect(
+      await screen.findByRole('button', { name: 'Switch to the light theme' }),
+    ).toBeInTheDocument()
+    await act(async () => {
+      delete document.documentElement.dataset.theme
+      await Promise.resolve()
+    })
+    useSettingsStore.setState({ theme: 'system' })
   })
 })
 

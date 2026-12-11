@@ -22,7 +22,7 @@ export const DIALOG_BACKDROP =
 
 export const DIALOG_POPUP =
   'fixed top-1/2 left-1/2 z-40 flex max-h-[calc(100vh-3rem)] w-[min(28rem,calc(100vw-2rem))] ' +
-  '-translate-x-1/2 -translate-y-1/2 flex-col gap-3.5 rounded-panel bg-surface p-5 text-fg ' +
+  '-translate-x-1/2 -translate-y-1/2 flex-col gap-3.5 rounded-[20px] bg-surface p-5 text-fg ' +
   'shadow-popover outline-none transition-[opacity,scale] duration-150 ' +
   'data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 ' +
   'data-ending-style:opacity-0'

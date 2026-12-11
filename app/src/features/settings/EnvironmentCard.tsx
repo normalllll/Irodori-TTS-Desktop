@@ -94,7 +94,7 @@ export function EnvironmentCard() {
           {rows.map(([key, value]) => (
             <div
               key={key}
-              className="flex items-baseline justify-between gap-4 border-b border-dashed border-border py-1.5 text-[12.5px] last:border-b-0"
+              className="flex items-baseline justify-between gap-4 py-1.5 text-[12.5px]"
             >
               <dt className="shrink-0 text-muted">{key}</dt>
               <dd className="m-0 min-w-0 text-right font-bold break-words select-text">{value}</dd>

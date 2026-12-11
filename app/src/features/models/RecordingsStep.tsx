@@ -51,7 +51,7 @@ import {
   type RecordingDraft,
   type RecordingStatus,
 } from './state'
-import { IconButton, PANEL, PlayButton, SectionLabel, ToneText } from './ui'
+import { IconButton, PlayButton, SectionLabel, ToneText, WELL } from './ui'
 import { useRowWindow } from './rowWindow'
 import { usePlayer } from './usePlayer'
 
@@ -222,12 +222,12 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 gap-3.5">
+    <div className="flex min-h-0 flex-1 gap-[18px]">
       <section
         aria-label={t('page_models.recordings_label')}
-        className={cn(PANEL, '@container flex min-w-0 flex-1 flex-col overflow-hidden')}
+        className="@container flex min-w-0 flex-1 flex-col overflow-hidden"
       >
-        <div className="flex flex-wrap items-center gap-2 px-4 py-3.5">
+        <div className="flex flex-wrap items-center gap-2 pb-3">
           <Button
             variant="primary"
             size="pill"
@@ -294,7 +294,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             {t('page_models.needs_review_filter')}
           </button>
           <span className="flex-1" />
-          <label className="flex h-[34px] w-[150px] shrink-0 items-center gap-1.5 rounded-pill bg-fill px-3 text-muted">
+          <label className="flex h-[34px] w-[min(210px,30%)] min-w-[120px] shrink-0 items-center gap-1.5 rounded-pill bg-fill px-3.5 text-muted">
             <Search16Regular aria-hidden className="shrink-0" />
             <input
               value={query}
@@ -306,7 +306,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           </label>
         </div>
         {waiting && (
-          <p className="m-0 -mt-2 px-4 pb-1.5 text-xs text-muted">
+          <p className="m-0 -mt-1.5 px-3.5 pb-1.5 text-xs text-muted">
             {t('page_models.wait_for_task')}
           </p>
         )}
@@ -330,23 +330,20 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           <>
             <div
               role="row"
-              className="flex items-center gap-3 px-4 pt-1.5 pb-2 text-[11.5px] font-bold text-muted"
+              className="flex h-[30px] shrink-0 items-center gap-3.5 px-3.5 text-[11.5px] font-bold text-muted"
             >
-              <span className="w-5 shrink-0 leading-tight" title={t('page_models.included')}>
-                {t('page_models.column_train')}
+              <span className="w-[17px] shrink-0" title={t('page_models.included')}>
+                <span className="sr-only">{t('page_models.column_train')}</span>
               </span>
-              <span className="w-[30px] shrink-0" />
+              <span className="w-7 shrink-0" />
               <span className="min-w-0 flex-1">{t('page_models.column_text')}</span>
-              <span className="w-[84px] shrink-0 @max-[520px]:hidden">
+              <span className="w-[88px] shrink-0 @max-[520px]:hidden">
                 {t('page_models.column_wave')}
               </span>
-              <span className="w-14 shrink-0">{t('page_models.column_duration')}</span>
-              <span className="w-[96px] shrink-0">{t('page_models.column_status')}</span>
+              <span className="w-[52px] shrink-0">{t('page_models.column_duration')}</span>
+              <span className="w-[100px] shrink-0">{t('page_models.column_status')}</span>
             </div>
-            <div
-              ref={attachRows}
-              className="scrollbar-clear-corner min-h-0 flex-1 overflow-y-auto px-2 pb-2"
-            >
+            <div ref={attachRows} className="min-h-0 flex-1 overflow-y-auto">
               {rows.length === 0 && (
                 <p className="m-0 p-4 text-center text-xs text-muted">
                   {t('page_models.nothing_matches')}
@@ -412,8 +409,8 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
       ) : (
         <section
           className={cn(
-            PANEL,
-            'flex w-[clamp(300px,36%,400px)] shrink-0 items-center justify-center p-[18px]',
+            WELL,
+            'flex w-[clamp(300px,34.6%,400px)] shrink-0 items-center justify-center p-[18px]',
           )}
         >
           <p className="m-0 text-center text-xs text-muted">{t('page_models.select_recording')}</p>
@@ -463,11 +460,11 @@ function RecordingRow({
       aria-setsize={total}
       style={style}
       className={cn(
-        'absolute inset-x-0 flex h-[46px] items-center gap-3 rounded-[10px] px-2',
+        'absolute inset-x-0 flex h-11 items-center gap-3.5 rounded-[12px] px-3.5',
         active ? 'bg-accent-soft' : 'hover:bg-row-active',
       )}
     >
-      <span className="flex w-5 shrink-0 justify-center">
+      <span className="flex w-[17px] shrink-0 justify-center">
         <Checkbox
           aria-label={t('page_models.include_named', { name: item.file_name })}
           checked={item.included}
@@ -480,7 +477,7 @@ function RecordingRow({
         aria-label={t('page_models.play_named', { name: item.file_name })}
         aria-pressed={playing}
         onClick={() => void toggle()}
-        className="flex size-[30px] shrink-0 items-center justify-center rounded-control-sm border-0 bg-fill-strong p-0 text-fg"
+        className="flex size-7 shrink-0 items-center justify-center rounded-[9px] border-0 bg-fill-strong p-0 text-fg"
       >
         {playing ? <Pause16Filled aria-hidden /> : <Play16Filled aria-hidden className="size-3" />}
       </button>
@@ -489,13 +486,13 @@ function RecordingRow({
         aria-current={active ? 'true' : undefined}
         aria-label={stripTags(item.text) || item.file_name}
         onClick={onSelect}
-        className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left text-fg"
+        className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3.5 border-0 bg-transparent p-0 text-left text-fg"
       >
         <span
           lang="ja"
           title={item.text}
           className={cn(
-            'min-w-0 flex-1 truncate font-ja text-[13.5px] font-medium',
+            'min-w-0 flex-1 truncate font-ja text-sm font-medium',
             !item.included && 'text-muted',
             !item.text && 'text-faint italic',
           )}
@@ -503,19 +500,19 @@ function RecordingRow({
           {stripTags(item.text) ||
             t(item.transcribing ? 'page_models.transcribing_text' : 'page_models.no_text')}
         </span>
-        <span className="flex w-[84px] shrink-0 items-center @max-[520px]:hidden">
+        <span className="flex w-[88px] shrink-0 items-center @max-[520px]:hidden">
           <MiniWaveform
             path={path}
             peaks={peaks}
             color={active ? '--accent-deep' : '--track-strong'}
           />
         </span>
-        <span className="w-14 shrink-0 font-display text-[12.5px] font-semibold text-fg-2 tabular-nums">
+        <span className="w-[52px] shrink-0 font-display text-[12.5px] font-semibold text-fg-2 tabular-nums">
           {item.duration != null
             ? t('page_models.seconds', { value: item.duration.toFixed(1) })
             : '–'}
         </span>
-        <span className="w-[96px] shrink-0 text-xs font-bold">
+        <span className="w-[100px] shrink-0 text-xs font-bold">
           <ToneText tone={RECORDING_TONE[status]}>{recordingStatusText(t, status)}</ToneText>
         </span>
       </button>
@@ -630,32 +627,34 @@ function RecordingDetail({
     <section
       aria-label={t('page_models.detail_label')}
       className={cn(
-        PANEL,
-        'flex w-[clamp(300px,36%,400px)] shrink-0 flex-col gap-3.5 overflow-hidden p-[18px]',
+        WELL,
+        'flex w-[clamp(300px,34.6%,400px)] shrink-0 flex-col gap-3 overflow-hidden px-[18px] py-4',
       )}
     >
       <div className="flex items-center gap-1.5">
-        <span
-          className="min-w-0 flex-1 truncate font-display text-sm font-bold"
-          title={item.file_name}
-        >
+        <span className="min-w-0 truncate font-display text-sm font-bold" title={item.file_name}>
           {item.file_name}
         </span>
-        <span className="shrink-0 text-xs text-muted tabular-nums">
+        <span className="mr-auto shrink-0 pl-0.5 text-xs text-muted tabular-nums">
           {position + 1} / {project.materials.length}
         </span>
         <IconButton
           label={t('page_models.previous')}
-          className="bg-fill"
+          className="size-7 rounded-[9px] bg-field! enabled:hover:shade"
           onClick={() => onMove(-1)}
         >
           <ChevronLeft16Regular aria-hidden />
         </IconButton>
-        <IconButton label={t('page_models.next')} className="bg-fill" onClick={() => onMove(1)}>
+        <IconButton
+          label={t('page_models.next')}
+          className="size-7 rounded-[9px] bg-field! enabled:hover:shade"
+          onClick={() => onMove(1)}
+        >
           <ChevronRight16Regular aria-hidden />
         </IconButton>
         <IconButton
           label={t('page_models.remove_recording')}
+          className="size-7 rounded-[9px] bg-field! enabled:hover:shade"
           disabled={busy}
           onClick={() => void remove()}
         >
@@ -663,8 +662,8 @@ function RecordingDetail({
         </IconButton>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto">
-        <div className="flex shrink-0 items-center gap-3 rounded-[11px] bg-fill px-3.5 py-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+        <div className="flex shrink-0 items-center gap-3 rounded-[14px] bg-field px-3 py-2.5">
           <PlayButton
             size={40}
             playing={player.playing}
@@ -675,7 +674,7 @@ function RecordingDetail({
           <span className="flex h-11 min-w-0 flex-1 items-center overflow-hidden">
             <MiniWaveform path={path} peaks={peaks} width={220} height={40} color="--track" />
           </span>
-          <span className="shrink-0 font-display text-xs font-semibold text-muted tabular-nums">
+          <span className="shrink-0 font-display text-xs font-bold text-fg tabular-nums">
             {item.duration != null ? `${item.duration.toFixed(1)}s` : ''}
           </span>
         </div>
@@ -762,7 +761,7 @@ function RecordingDetail({
                       style_captions: value.style_captions.filter((entry) => entry !== caption),
                     }))
                   }
-                  className="flex size-[22px] shrink-0 items-center justify-center rounded-pill border-0 bg-transparent p-0 text-accent-soft-fg hover:bg-surface/50"
+                  className="flex size-[22px] shrink-0 items-center justify-center rounded-pill border-0 bg-transparent p-0 text-accent-soft-fg hover:bg-field/50"
                 >
                   <Dismiss12Regular aria-hidden />
                 </button>
@@ -780,7 +779,7 @@ function RecordingDetail({
                   if (event.key === 'Enter') addCaption()
                   if (event.key === 'Escape') setAdding(null)
                 }}
-                className="h-[30px] min-w-40 flex-1 rounded-pill border-0 bg-fill px-3 text-[12.5px] font-medium text-fg outline-none focus:shadow-[inset_0_0_0_1.5px_var(--accent)]"
+                className="h-[30px] min-w-40 flex-1 rounded-pill border-0 bg-field px-3 text-[12.5px] font-medium text-fg outline-none focus:shadow-[inset_0_0_0_1.5px_var(--accent)]"
               />
             )}
           </div>
@@ -788,7 +787,7 @@ function RecordingDetail({
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-fill-strong pt-3.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 pt-1">
         {/* The label stays on one line; the buttons move below it when both do not fit. */}
         <Checkbox
           className="flex-auto whitespace-nowrap"
@@ -797,7 +796,12 @@ function RecordingDetail({
           onCheckedChange={(included) => setDraft((value) => ({ ...value, included }))}
         />
         <div className="ml-auto flex gap-2">
-          <Button size="pill" disabled={busy || !onRetranscribe} onClick={onRetranscribe}>
+          <Button
+            size="pill"
+            className="bg-field!"
+            disabled={busy || !onRetranscribe}
+            onClick={onRetranscribe}
+          >
             {t('page_models.retranscribe')}
           </Button>
           <Button
@@ -878,7 +882,7 @@ function VoiceCaption({ project, busy }: { project: Project; busy: boolean }) {
         onChange={(event) => setValue(event.target.value)}
         onBlur={() => void commit()}
         onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-        className="h-[38px] w-full min-w-0 rounded-[8px] border-0 bg-fill px-3 text-[13px] font-medium text-fg outline-none placeholder:text-faint focus:shadow-[inset_0_0_0_1.5px_var(--accent)] disabled:opacity-50"
+        className="h-[42px] w-full min-w-0 rounded-[12px] border-0 bg-field px-3 text-[13px] font-medium text-fg outline-none placeholder:text-faint focus:shadow-[inset_0_0_0_1.5px_var(--accent)] disabled:opacity-50"
       />
       {project.voice_captions.length > 1 && (
         <span className="text-xs text-muted">

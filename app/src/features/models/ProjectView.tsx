@@ -128,11 +128,14 @@ export function ProjectView({
   return (
     <>
       {/* One row: long names elide, and the step bar drops its labels before anything wraps. */}
-      <header className="flex min-h-11 shrink-0 items-center gap-x-4 max-[1320px]:gap-x-3">
+      <header className="flex min-h-10 shrink-0 items-center gap-x-3.5 max-[1320px]:gap-x-3">
         {narrowMenu}
         {/* The name gives way long before the run pills beside the step bar do. */}
         <div className="flex min-w-26 shrink-[100] items-center gap-1 max-xl:max-w-56">
-          <h2 className="m-0 min-w-0 truncate text-[22px] font-black" title={project.name}>
+          <h2
+            className="m-0 min-w-0 truncate font-display text-[23px] font-extrabold"
+            title={project.name}
+          >
             {project.name}
           </h2>
           <Menu
@@ -140,7 +143,7 @@ export function ProjectView({
               <button
                 type="button"
                 aria-label={t('page_models.project_actions')}
-                className="flex size-[30px] shrink-0 items-center justify-center rounded-control-sm border-0 bg-transparent p-0 text-muted hover:bg-surface hover:text-fg"
+                className="flex size-[30px] shrink-0 items-center justify-center rounded-control-sm border-0 bg-transparent p-0 text-muted hover:bg-fill hover:text-fg"
               >
                 <MoreHorizontal20Regular aria-hidden />
               </button>
@@ -177,7 +180,9 @@ export function ProjectView({
           />
         ) : (
           summary && (
-            <span className="text-xs font-semibold whitespace-nowrap text-muted">{summary}</span>
+            <span className="ml-auto text-xs font-semibold whitespace-nowrap text-muted">
+              {summary}
+            </span>
           )
         )}
       </header>

@@ -44,10 +44,7 @@ export function CheckRow({
   const { t } = useTranslation()
   const mark = MARK[state]
   return (
-    <li
-      data-state={state}
-      className="flex items-center gap-3 border-t border-fill-strong py-2.5 first:border-t-0"
-    >
+    <li data-state={state} className="flex items-center gap-3 py-2.5">
       <span
         role="img"
         aria-label={t(`page_start.state_${state}`)}

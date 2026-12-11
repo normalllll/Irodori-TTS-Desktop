@@ -15,7 +15,7 @@ interface FieldProps {
 }
 
 const CONTROL =
-  'w-full min-w-0 border-0 bg-fill text-[13.5px] font-medium text-fg placeholder:text-faint ' +
+  'w-full min-w-0 border-0 bg-field text-[13.5px] font-medium text-fg placeholder:text-faint ' +
   'disabled:opacity-50 data-invalid:shadow-[inset_0_0_0_1.5px_var(--danger-fg)]'
 
 function FieldFrame({

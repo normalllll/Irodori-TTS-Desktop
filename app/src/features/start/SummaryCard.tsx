@@ -132,7 +132,7 @@ export function SummaryCard({ downloads }: { downloads: Downloads }) {
 
   if (!summary) {
     return (
-      <section className="shrink-0 rounded-panel bg-surface p-5 shadow-panel" aria-busy>
+      <section className="shrink-0 py-2" aria-busy>
         <p role="status" className="m-0 text-[13px] font-bold break-words text-muted">
           {resources.error ? apiErrorMessage(t, resources.error) : t('page_start.checking')}
         </p>
@@ -156,7 +156,7 @@ export function SummaryCard({ downloads }: { downloads: Downloads }) {
     <section
       aria-label={t('page_start.summary_label')}
       data-state={summary.state}
-      className="flex shrink-0 flex-col gap-3 rounded-panel bg-surface p-5 shadow-panel"
+      className="flex shrink-0 flex-col gap-3 py-2"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3">
         <span

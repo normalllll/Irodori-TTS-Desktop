@@ -19,6 +19,7 @@
   --color-fill-strong: var(--fill-strong);
   --color-footer: var(--footer);
   --color-row-active: var(--row-active);
+  --color-field: var(--field);
   --color-border: var(--border);
   --color-border-dashed: var(--border-dashed);
   --color-track: var(--track);
@@ -86,6 +87,14 @@
    is drawn in a layer of its own, without subpixel antialiasing, so it blurs while hovered. */
 @utility shade {
   background-image: linear-gradient(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.05));
+}
+
+/* A side or inspector area of a page: one light grey block on the page's sheet, without a border.
+   Inputs and buttons inside it take the sheet's colour. */
+@utility well {
+  border-radius: 18px;
+  background-color: var(--fill);
+  --field: var(--surface);
 }
 
 @layer base {
@@ -197,4 +206,12 @@
   transition: none !important;
   animation: none !important;
   scroll-behavior: auto !important;
+}
+
+/* A theme switch shows the new colours in a circle that grows from the theme button; the script
+   that starts the view transition animates the circle. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
