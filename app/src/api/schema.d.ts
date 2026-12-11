@@ -2163,6 +2163,11 @@ export interface components {
        * @default false
        */
       needs_review: boolean
+      /**
+       * Not Japanese
+       * @default false
+       */
+      not_japanese: boolean
       /** Sha256 */
       sha256?: string | null
       /**

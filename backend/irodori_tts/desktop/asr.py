@@ -469,6 +469,18 @@ def readings_differ(main_text: str, check_text: str) -> bool:
 # ----- backends (run inside the worker) -----
 
 
+class Heard(str):
+    """A transcript that also carries the language its backend detected in the clip, as an
+    ISO 639-1 code, when the backend detects one."""
+
+    language: str | None
+
+    def __new__(cls, text: str, language: str | None = None):
+        heard = super().__new__(cls, text)
+        heard.language = language
+        return heard
+
+
 class Recognizer:
     """A loaded backend: clips (16 kHz mono float32) in, one text per clip out."""
 
@@ -553,8 +565,18 @@ def load_whisper(paths: dict[str, Path], batch: int, settings: dict) -> Recogniz
             clips, sampling_rate=SAMPLE_RATE, return_tensors="pt", device=device
         ).input_features.to(device, dtype)
         with torch.inference_mode():
-            tokens = model.generate(features, **whisper_generate_kwargs(settings, clips))
-        return processor.batch_decode(tokens, skip_special_tokens=True)
+            # One encoder pass serves both: detecting the language costs a decoder step.
+            encoded = model.get_encoder()(features)
+            detected = model.detect_language(encoder_outputs=encoded)
+            tokens = model.generate(
+                encoder_outputs=encoded, **whisper_generate_kwargs(settings, clips)
+            )
+        texts = processor.batch_decode(tokens, skip_special_tokens=True)
+        languages = processor.tokenizer.convert_ids_to_tokens(detected.view(-1).tolist())
+        return [
+            Heard(text.strip(), language.strip("<|>"))
+            for text, language in zip(texts, languages, strict=True)
+        ]
 
     def long(clips):
         nonlocal chunked
@@ -582,7 +604,7 @@ def load_whisper(paths: dict[str, Path], batch: int, settings: dict) -> Recogniz
         for indexes, run in ((short, windows), (rest, long)):
             if indexes:
                 for index, text in zip(indexes, run([clips[i] for i in indexes]), strict=True):
-                    texts[index] = text.strip()
+                    texts[index] = text if isinstance(text, Heard) else text.strip()
         return texts
 
     def unload():
@@ -1097,13 +1119,19 @@ def entries_for(units: list[dict], backends: list[Backend], outputs: list[list[s
     for index, unit in enumerate(units):
         text = clean_field(outputs[0][index])
         asr = {"backend": main.key, "check_backend": check.key if check else None}
+        language = getattr(outputs[0][index], "language", None)
+        if language:
+            asr["language"] = language
+        # A recording in another language gets a Japanese transcript all the same (whisper
+        # translates it), so it is checked even when both backends agree.
+        foreign = language is not None and language != "ja"
         if check:
             check_text = clean_field(outputs[1][index])
             asr["check_text"] = check_text
-            asr["needs_review"] = readings_differ(text, check_text)
+            asr["needs_review"] = foreign or readings_differ(text, check_text)
         else:
             asr["check_text"] = None
-            asr["needs_review"] = False
+            asr["needs_review"] = foreign
         entries.append({**{k: unit[k] for k in unit if k != "length"}, "text": text, "asr": asr})
     return entries
 

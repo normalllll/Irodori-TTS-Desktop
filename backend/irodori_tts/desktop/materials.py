@@ -211,6 +211,12 @@ def needs_review(item: dict) -> bool:
     return bool((item.get("asr") or {}).get("needs_review"))
 
 
+def not_japanese(item: dict) -> bool:
+    """The transcription heard a language other than Japanese, and nobody has looked yet."""
+    language = (item.get("asr") or {}).get("language")
+    return needs_review(item) and language is not None and language != "ja"
+
+
 def materials_fingerprint(project: dict) -> str:
     """Identity of the training data: the model's voice captions and the included recordings'
     content, transcripts and style captions.
@@ -556,10 +562,11 @@ def import_transcribed(root: Path, entries: list[dict], replaced=()) -> list[dic
             }
             if entry.get("segment"):
                 item["segment"] = entry["segment"]
-            problem = material_problem(item)
+            # A recording in another language waits outside training until someone checks it.
+            held = material_problem(item) is not None or not_japanese(item)
             wanted = not existing or existing["included"] or existing.get("auto_excluded")
-            item["included"] = bool(wanted) and problem is None
-            if wanted and problem is not None:
+            item["included"] = bool(wanted) and not held
+            if wanted and held:
                 item["auto_excluded"] = True
             if existing or placed:
                 project["materials"][project["materials"].index(existing or placed)] = item
@@ -649,8 +656,9 @@ def edit_material(
         if item["included"] != included:
             item.pop("auto_excluded", None)
         item.update(text=text, style_captions=captions, included=included)
-        if automatic and material_problem(item) is None:
-            # The app excluded it for a problem this edit fixed; the user's choice was never asked.
+        if automatic and material_problem(item) is None and not not_japanese(item):
+            # The app excluded it for a problem this edit fixed, or for a language the user has
+            # now checked; the user's choice was never asked.
             item.pop("auto_excluded")
             item["included"] = True
             changed = True
