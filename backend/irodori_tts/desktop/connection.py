@@ -32,6 +32,36 @@ def reason(exc: Exception):
     return t("connection.unreachable")
 
 
+def network_cause(exc: BaseException):
+    """The readable cause when exc, or an error that led to it, is a failed connection (not an
+    answer from the server); None otherwise."""
+    seen = set()
+    current = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if _is_network(current):
+            return reason(current)
+        current = current.__cause__ or current.__context__
+    return None
+
+
+def _is_network(exc: BaseException) -> bool:
+    import socket
+    import ssl
+
+    import httpx
+
+    if isinstance(exc, httpx.TransportError | socket.gaierror | ssl.SSLError | TimeoutError):
+        return True
+    if isinstance(exc, ConnectionError):
+        return True
+    try:
+        import requests
+    except ImportError:
+        return False
+    return isinstance(exc, requests.ConnectionError | requests.Timeout)
+
+
 def hub_status(client) -> str | None:
     """'operational', 'degraded', 'downtime' (Hugging Face's own report), or None."""
     try:

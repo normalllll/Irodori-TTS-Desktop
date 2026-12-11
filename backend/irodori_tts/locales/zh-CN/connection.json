@@ -1,5 +1,6 @@
 {
   "certificate": "证书错误",
+  "download_failed": "下载失败：{reason}。可以在“开始使用”页换一个下载源再试，或检查网络连接。",
   "http_status": "服务器返回 {code}",
   "no_dns": "域名无法解析",
   "timeout": "连接超时",

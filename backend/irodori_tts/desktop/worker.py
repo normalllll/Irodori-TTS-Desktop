@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from irodori_tts import diagnostics
+from irodori_tts.desktop.connection import network_cause
 from irodori_tts.desktop.messages import BusinessError, error_message, fmt, t
 from irodori_tts.task_control import TaskCancelled, TaskChannel, check_cancel
 from irodori_tts.upstream import runtime_sources
@@ -876,6 +877,9 @@ def export_models(payload: dict, channel: TaskChannel) -> dict:
     return {"status": "completed", **result}
 
 
+# Tasks that fetch files from the download source.
+DOWNLOAD_KINDS = frozenset({"resources", "models", "addon"})
+
 PYTORCH_STAGES = {
     "download": "pytorch.downloading",
     "verify": "pytorch.verifying",
@@ -1008,6 +1012,8 @@ def execute(payload: dict, runtime=None):
     except BaseException as exc:
         traceback.print_exc()
         message = error_message(exc)
+        if payload["kind"] in DOWNLOAD_KINDS and (cause := network_cause(exc)) is not None:
+            message = t("connection.download_failed", reason=cause)
         if "out of memory" in str(message).lower():
             message = t("worker.the_current_task_ran_out_of_gpu") + message
         if payload.get("run") and payload["kind"] == "preview":
