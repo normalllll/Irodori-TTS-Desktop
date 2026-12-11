@@ -76,7 +76,7 @@ function LogDialog({ task, onClose }: { task: TaskView | null; onClose: () => vo
         </>
       }
     >
-      <pre className="m-0 max-h-[50vh] overflow-auto rounded-card bg-fill p-3 font-mono text-xs break-all whitespace-pre-wrap select-text">
+      <pre className="scrollbar-clear-corner m-0 max-h-[50vh] overflow-auto rounded-card bg-fill p-3 font-mono text-xs break-all whitespace-pre-wrap select-text">
         {log.error
           ? apiErrorMessage(t, log.error)
           : log.isPending

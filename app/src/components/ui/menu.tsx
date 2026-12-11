@@ -31,7 +31,7 @@ export function Menu({
           <BaseMenu.Popup
             className={cn(
               POPUP,
-              'max-h-(--available-height) min-w-40 overflow-y-auto p-[5px]',
+              'scrollbar-clear-corner max-h-(--available-height) min-w-40 overflow-y-auto p-[5px]',
               className,
             )}
           >

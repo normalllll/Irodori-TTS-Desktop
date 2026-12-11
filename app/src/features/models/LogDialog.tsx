@@ -17,7 +17,7 @@ export function LogDialog({ taskId, onClose }: { taskId: string | null; onClose:
       className="w-[min(46rem,calc(100vw-2rem))]"
       footer={<DialogClose render={<Button size="pill">{t('page_models.close')}</Button>} />}
     >
-      <pre className="m-0 max-h-[60vh] min-h-24 overflow-auto rounded-card bg-fill p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-fg-2 select-text">
+      <pre className="scrollbar-clear-corner m-0 max-h-[60vh] min-h-24 overflow-auto rounded-card bg-fill p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-fg-2 select-text">
         {error
           ? apiErrorMessage(t, error)
           : isPending

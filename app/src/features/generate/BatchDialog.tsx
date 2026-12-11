@@ -35,7 +35,7 @@ function Items({ items }: { items: readonly ParsedItem[] }) {
   const columns = usedColumns(items)
   const problems = items.some((item) => item.problem)
   return (
-    <div className="max-h-[min(240px,30vh)] min-w-0 overflow-x-hidden overflow-y-auto rounded-card bg-fill">
+    <div className="scrollbar-clear-corner max-h-[min(240px,30vh)] min-w-0 overflow-x-hidden overflow-y-auto rounded-card bg-fill">
       <table className="w-full table-fixed border-collapse text-left text-xs">
         <thead>
           <tr className="text-muted">

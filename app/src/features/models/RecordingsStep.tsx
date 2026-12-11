@@ -329,7 +329,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             <div
               role="list"
               aria-label={t('page_models.recordings_label')}
-              className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
+              className="scrollbar-clear-corner flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
             >
               {rows.length === 0 && (
                 <p className="m-0 p-4 text-center text-xs text-muted">
@@ -416,7 +416,7 @@ function RecordingRow({
     <div
       role="listitem"
       className={cn(
-        'flex h-[46px] shrink-0 items-center gap-3 rounded-[14px] px-2',
+        'flex h-[46px] shrink-0 items-center gap-3 rounded-[10px] px-2',
         active ? 'bg-accent-soft' : 'hover:bg-row-active',
       )}
     >
@@ -616,7 +616,7 @@ function RecordingDetail({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto">
-        <div className="flex shrink-0 items-center gap-3 rounded-[16px] bg-fill px-3.5 py-3">
+        <div className="flex shrink-0 items-center gap-3 rounded-[11px] bg-fill px-3.5 py-3">
           <PlayButton
             size={40}
             playing={player.playing}
@@ -810,7 +810,7 @@ function VoiceCaption({ project, busy }: { project: Project; busy: boolean }) {
         onChange={(event) => setValue(event.target.value)}
         onBlur={() => void commit()}
         onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-        className="h-[38px] w-full min-w-0 rounded-[12px] border-0 bg-fill px-3 text-[13px] font-medium text-fg outline-none placeholder:text-faint focus:shadow-[inset_0_0_0_1.5px_var(--accent)] disabled:opacity-50"
+        className="h-[38px] w-full min-w-0 rounded-[8px] border-0 bg-fill px-3 text-[13px] font-medium text-fg outline-none placeholder:text-faint focus:shadow-[inset_0_0_0_1.5px_var(--accent)] disabled:opacity-50"
       />
       {project.voice_captions.length > 1 && (
         <span className="text-xs text-muted">

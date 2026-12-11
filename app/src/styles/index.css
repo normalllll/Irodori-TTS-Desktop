@@ -74,11 +74,11 @@
   --font-ja: 'Noto Sans JP Variable', 'Noto Sans JP', 'Noto Sans SC Variable', sans-serif;
 
   --radius-tag: 6px;
-  --radius-control-sm: 9px;
-  --radius-control: 10px;
-  --radius-card: 12px;
-  --radius-rail: 14px;
-  --radius-panel: 22px;
+  --radius-control-sm: 7px;
+  --radius-control: 8px;
+  --radius-card: 8px;
+  --radius-rail: 10px;
+  --radius-panel: 15px;
   --radius-pill: 999px;
 }
 
@@ -162,6 +162,12 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background-color: var(--faint);
+}
+
+/* A scrolling area that reaches a rounded corner of its panel keeps its scrollbar clear of the
+   corner: the track starts and ends where the curve has passed. */
+.scrollbar-clear-corner::-webkit-scrollbar-track {
+  margin-block: 8px;
 }
 
 @supports not selector(::-webkit-scrollbar) {

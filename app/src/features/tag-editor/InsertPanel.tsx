@@ -140,7 +140,7 @@ export function InsertPanel({
                 />
               </label>
             </div>
-            <div className="max-h-[min(320px,50vh)] overflow-y-auto rounded-card border border-border">
+            <div className="scrollbar-clear-corner max-h-[min(320px,50vh)] overflow-y-auto rounded-card border border-border">
               {phrases.length === 0 ? (
                 <p className="m-0 px-3 py-4 text-center text-xs text-muted">
                   {t(

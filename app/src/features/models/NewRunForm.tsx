@@ -253,7 +253,7 @@ export function NewRunForm({ project, runs, busy, onCancel, onStarted }: NewRunF
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-accent-soft px-3.5 py-2.5 text-accent-soft-fg">
+        <div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-accent-soft px-3.5 py-2.5 text-accent-soft-fg">
           <p className="m-0 min-w-0 flex-1 text-[12.5px] font-semibold break-words">
             {recommendError ??
               (recommending
