@@ -59,7 +59,7 @@ body:
     id: version
     attributes:
       label: App version / 版本
-      description: From the package file name (for example 0.1.1), or `git rev-parse --short HEAD` when running from source.
+      description: Settings → Runtime environment → App version (or the installer's file name), or `git rev-parse --short HEAD` when running from source.
     validations:
       required: true
 
@@ -68,7 +68,7 @@ body:
     attributes:
       label: How you run it / 运行方式
       options:
-        - Portable package
+        - Installed
         - From source
     validations:
       required: true
@@ -79,10 +79,10 @@ body:
       label: Area / 涉及功能
       multiple: true
       options:
-        - Startup or the package
+        - Startup or installation
         - Getting started, downloads, model import or export
         - Generate
-        - Long text or emoji tags
+        - Text and tags
         - Importing or transcribing recordings
         - Training
         - Models page, history or exports
@@ -97,11 +97,8 @@ body:
       label: Base model / 底模
       multiple: true
       options:
-        - v4.1 Small
-        - v4.1 Small (low video memory)
-        - v4.1 Small (fast, 4 steps)
-        - v4 Large
-        - v4 Large (low video memory)
+        - v5 Small
+        - v5 Small (less video memory)
         - An imported base model
         - Not related to a model
 
@@ -121,7 +118,7 @@ body:
       description: |
         - A failed task: Settings → Logs and diagnostics → Task log, the lines around the error.
         - The app closes by itself: Windows Event Viewer → Windows Logs → Application, the "Application Error" entry for Irodori-TTS-Desktop.exe or python.exe. Copy its faulting application, faulting module and exception code.
-        - From source: the console output.
+        - From source: the output of `bun tauri dev`.
       render: text
 
   - type: textarea
@@ -134,7 +131,7 @@ body:
     id: context
     attributes:
       label: Anything else / 其他信息
-      description: What changed recently, workarounds you found, and software that hooks into other programs (antivirus, file manager or Explorer extensions, screen overlays, other Qt applications). Mention non-ASCII characters in the install or data path, and your recordings' format, count and length when the problem is with them.
+      description: What changed recently, workarounds you found, and software that hooks into other programs (antivirus, file manager or Explorer extensions, screen overlays). Mention non-ASCII characters in the install or data path, and your recordings' format, count and length when the problem is with them.
 
   - type: checkboxes
     id: checks

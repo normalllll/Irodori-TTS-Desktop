@@ -39,12 +39,12 @@ body:
       options:
         - Getting started, downloads, model import or export
         - Generate
-        - Long text or emoji tags
+        - Text and tags
         - Importing or transcribing recordings
         - Training
         - Models page, history or exports
         - Settings, theme or language
-        - Packaging or other platforms
+        - Installation or other platforms
         - Other
     validations:
       required: true

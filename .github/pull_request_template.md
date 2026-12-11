@@ -22,8 +22,9 @@ data formats, files on disk, background workers, behavior users will notice. -->
 <!-- Commands run and their results, and what you checked by hand in the app (steps, base
 model, GPU). Say what was not tested. -->
 
-- [ ] `cd backend; ruff check desktop_app.py irodori_cli.py irodori_tts scripts tests`
-- [ ] Affected unit and Qt tests (see Checks in CONTRIBUTING.md):
+- [ ] `cd backend; .venv/Scripts/python.exe -m ruff check irodori_cli.py irodori_tts scripts tests`
+- [ ] `cd app; bun run lint; bun run typecheck; bun test`
+- [ ] Affected backend tests, e2e tests and `cargo test` (see Checks in CONTRIBUTING.md):
 - [ ] Opt-in GPU checks, if generation, transcription or training changed:
 - [ ] Tried in the app:
 
@@ -35,7 +36,8 @@ the text changed. Delete this section otherwise. -->
 ## Checklist
 
 - [ ] Computation code is changed in the `backend/third_party/Irodori-TTS` fork, not copied here.
-- [ ] New or changed UI text has keys in both `en.ts` and `zh_CN.ts`, and the `.qm` files are recompiled.
+- [ ] New or changed UI text has keys in both `locales/en` and `locales/zh-CN`.
+- [ ] Changed backend routes come with a regenerated `app/src/api/schema.d.ts` (`bun run gen:api`).
 - [ ] Changes to pinned models come with an updated `model_pins.json` (`python -m scripts.pin_models`).
 - [ ] Documentation describes the new behavior (README, README_zh, CONTRIBUTING).
 - [ ] Data written by earlier versions still opens, or the summary says why not.
