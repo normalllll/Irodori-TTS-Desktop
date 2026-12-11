@@ -114,7 +114,7 @@ function Item({
       onClick={onSelect}
       className={cn(
         'flex w-full min-w-0 shrink-0 items-center gap-2.5 rounded-[11px] border-0 px-2.5 py-[9px] text-left text-fg transition-colors',
-        active ? 'bg-surface shadow-pill' : 'bg-transparent hover:bg-surface/60',
+        active ? 'bg-raised shadow-pill' : 'bg-transparent hover:bg-surface/60',
       )}
     >
       <Avatar id={id} name={name} muted={muted} />
