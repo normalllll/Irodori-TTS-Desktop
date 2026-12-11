@@ -1,81 +1,32 @@
 import { ArrowDownload16Filled, FolderOpen16Regular } from '@fluentui/react-icons'
 import { useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { showApiError } from '@/api/messages'
 import { repairResources, verifyResources } from '@/api/resources'
 import { useSettings, type SettingsResponse } from '@/api/settings'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm'
-import { Select } from '@/components/ui/select'
 import { StatusPill } from '@/components/ui/status-pill'
-import { TextField } from '@/components/ui/text-field'
 import { useDownloads } from '@/features/start/useDownloads'
 import { revealPath } from '@/platform/files'
-import { isHttpAddress } from './logic'
+import {
+  DownloadSourceAddress,
+  DownloadSourceSelect,
+  PytorchSourceSelect,
+  useDownloadSource,
+} from './DownloadSource'
 import { Card, PathText, Row } from './parts'
-import { useSaveSettings } from './useSaveSettings'
-
-type Source = 'huggingface' | 'hf_mirror' | 'modelscope' | 'custom'
-
-const SOURCES: Source[] = ['huggingface', 'hf_mirror', 'modelscope', 'custom']
 
 /** Where models are downloaded from; a custom source needs its address before it counts. */
 function DownloadSource({ settings }: { settings: SettingsResponse['settings'] }) {
   const { t } = useTranslation()
-  const save = useSaveSettings()
-  const [chosen, setChosen] = useState<Source | null>(null)
-  const [typed, setTyped] = useState<string | null>(null)
-  const source = chosen ?? (settings.download_source as Source)
-  const address = typed ?? settings.download_endpoint
-  const valid = isHttpAddress(address)
-
-  const choose = async (value: Source) => {
-    setChosen(value)
-    if (value === 'custom' && !isHttpAddress(settings.download_endpoint)) return
-    await save({ download_source: value })
-    setChosen(null)
-  }
-
-  const saveAddress = async () => {
-    if (!valid) return
-    await save({ download_source: 'custom', download_endpoint: address.trim() })
-    setChosen(null)
-    setTyped(null)
-  }
-
+  const state = useDownloadSource(settings)
   return (
     <>
       <Row label={t('page_settings.source')} hint={t('page_settings.source_hint')}>
-        <Select
-          aria-label={t('page_settings.source')}
-          className="w-56"
-          value={source}
-          onValueChange={(value) => void choose(value)}
-          options={SOURCES.map((value) => ({ value, label: t(`page_settings.source_${value}`) }))}
-        />
+        <DownloadSourceSelect state={state} className="w-56" />
       </Row>
-      {source === 'custom' && (
-        <form
-          className="flex flex-wrap items-start gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void saveAddress()
-          }}
-        >
-          <TextField
-            className="min-w-56 flex-1"
-            aria-label={t('page_settings.source_address')}
-            placeholder="https://"
-            value={address}
-            onChange={(event) => setTyped(event.target.value)}
-            error={address && !valid ? t('page_settings.source_invalid') : undefined}
-          />
-          <Button type="submit" size="pill" disabled={!valid}>
-            {t('page_settings.source_save')}
-          </Button>
-        </form>
-      )}
+      <DownloadSourceAddress state={state} />
     </>
   )
 }
@@ -153,6 +104,18 @@ export function ModelFilesCard() {
         </Button>
       </Row>
       {settings && <DownloadSource settings={settings} />}
+      {settings && resources && resources.pytorch_sources.length > 0 && (
+        <Row
+          label={t('page_settings.pytorch_source')}
+          hint={t('page_settings.pytorch_source_hint')}
+        >
+          <PytorchSourceSelect
+            settings={settings}
+            sources={resources.pytorch_sources}
+            className="w-56"
+          />
+        </Row>
+      )}
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {missing && (
           <Button

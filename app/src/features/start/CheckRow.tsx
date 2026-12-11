@@ -32,6 +32,8 @@ export interface CheckRowProps {
   action?: CheckAction
   /** Another way to the same end, before the action. */
   secondary?: CheckAction
+  /** A line under the description, below the actions, which stay level with the rest. */
+  below?: ReactNode
 }
 
 export interface CheckAction {
@@ -64,41 +66,46 @@ export function CheckRow({
   progress,
   action,
   secondary,
+  below,
 }: CheckRowProps) {
   const { t } = useTranslation()
   const mark = MARK[state]
   return (
-    <li data-state={state} className="flex items-center gap-3 py-2.5">
-      <span
-        role="img"
-        aria-label={t(`page_start.state_${state}`)}
-        className={cn(
-          'flex size-5 shrink-0 items-center justify-center self-start rounded-pill text-[12px] text-white',
-          mark.className,
-        )}
-      >
-        {mark.icon}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-          <span className="min-w-0 text-[13.5px] leading-5 font-bold break-words">{title}</span>
-          {value && <span className="text-xs break-words text-muted">{value}</span>}
+    <li data-state={state} className="flex flex-col gap-1.5 py-2.5">
+      <div className="flex items-center gap-3">
+        <span
+          role="img"
+          aria-label={t(`page_start.state_${state}`)}
+          className={cn(
+            'flex size-5 shrink-0 items-center justify-center self-start rounded-pill text-[12px] text-white',
+            mark.className,
+          )}
+        >
+          {mark.icon}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <span className="min-w-0 text-[13.5px] leading-5 font-bold break-words">{title}</span>
+            {value && <span className="text-xs break-words text-muted">{value}</span>}
+          </div>
+          {detail && <div className="text-xs leading-relaxed break-words text-muted">{detail}</div>}
+          {problem && (
+            <div className="text-xs leading-relaxed font-bold break-words text-danger-text select-text">
+              {problem}
+            </div>
+          )}
+          {progress && (
+            <div className="mt-0.5 flex flex-col gap-1">
+              <Progress value={progress.percent} label={title} />
+              {progress.text && <span className="text-xs text-muted">{progress.text}</span>}
+            </div>
+          )}
         </div>
-        {detail && <div className="text-xs leading-relaxed break-words text-muted">{detail}</div>}
-        {problem && (
-          <div className="text-xs leading-relaxed font-bold break-words text-danger-text select-text">
-            {problem}
-          </div>
-        )}
-        {progress && (
-          <div className="mt-0.5 flex flex-col gap-1">
-            <Progress value={progress.percent} label={title} />
-            {progress.text && <span className="text-xs text-muted">{progress.text}</span>}
-          </div>
-        )}
+        {secondary && <ActionButton action={secondary} title={title} />}
+        {action && <ActionButton action={action} title={title} />}
       </div>
-      {secondary && <ActionButton action={secondary} title={title} />}
-      {action && <ActionButton action={action} title={title} />}
+      {/* Under the description: past the mark and its gap. */}
+      {below && <div className="pl-8 text-xs text-muted">{below}</div>}
     </li>
   )
 }

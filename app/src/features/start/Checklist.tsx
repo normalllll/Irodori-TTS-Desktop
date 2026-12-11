@@ -6,6 +6,14 @@ import { detectEnvironment, resourceKeys, type DownloadView } from '@/api/resour
 import { CheckRow, type CheckRowProps, type CheckState } from './CheckRow'
 import { formatProgress, formatSize } from './format'
 import { asMessage, cardNeed, COMPUTE_KEY, modelState, type ModelState } from './logic'
+import { useSettings, type SettingsResponse } from '@/api/settings'
+import {
+  DownloadSourceAddress,
+  DownloadSourceSelect,
+  PytorchSourceSelect,
+  useDownloadSource,
+  type PytorchSource,
+} from '@/features/settings/DownloadSource'
 import type { Downloads } from './useDownloads'
 
 const TIERS = ['speech', 'recommended', 'optional'] as const
@@ -116,6 +124,20 @@ function Computer({ downloads }: { downloads: Downloads }) {
   )
 }
 
+function ComputeSource({ sources }: { sources: readonly PytorchSource[] }) {
+  const { t } = useTranslation()
+  const settings = useSettings().data?.settings
+  if (!settings || sources.length === 0) return null
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-fg">
+      {t('pytorch.from_before')}
+      <PytorchSourceSelect settings={settings} sources={sources} className="w-52" />
+      {/* Words after the choice, where the language puts some ("从 … 下载"). */}
+      {t('pytorch.from_after', { defaultValue: '' })}
+    </span>
+  )
+}
+
 function ModelRow({ item, downloads }: { item: DownloadView; downloads: Downloads }) {
   const { t } = useTranslation()
   const { task, asr, environment, current, requested, failed, busy, rate } = downloads
@@ -188,12 +210,18 @@ function ModelRow({ item, downloads }: { item: DownloadView; downloads: Download
       : undefined
 
   const failure = state === 'failed' ? downloads.failures[item.key] : undefined
+  const reason = translateMessage(t, asMessage(item.reason))
+  // The compute environment has download sites of its own, chosen on its row.
+  const site = item.key === COMPUTE_KEY && !item.installed && (
+    <ComputeSource sources={downloads.resources.data?.pytorch_sources ?? []} />
+  )
   return (
     <CheckRow
       state={MARKS[state]}
       title={translateMessage(t, asMessage(item.title))}
       value={value}
-      detail={translateMessage(t, asMessage(item.reason))}
+      detail={reason}
+      below={site || undefined}
       problem={failure !== undefined ? translateMessage(t, failure) : undefined}
       progress={progress}
       action={action}
@@ -202,12 +230,29 @@ function ModelRow({ item, downloads }: { item: DownloadView; downloads: Download
   )
 }
 
+/** Where the downloads below come from, beside them: a failed download suggests another. */
+function Source({ settings }: { settings: SettingsResponse['settings'] }) {
+  const { t } = useTranslation()
+  const state = useDownloadSource(settings)
+  return (
+    <div className="mt-1 flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-[13px] font-bold">{t('page_settings.source')}</span>
+        <DownloadSourceSelect state={state} className="w-60" />
+      </div>
+      <DownloadSourceAddress state={state} />
+    </div>
+  )
+}
+
 function Models({ downloads }: { downloads: Downloads }) {
   const { t } = useTranslation()
   const items = downloads.resources.data?.downloads ?? []
   const transcription = items.some((item) => item.backend && item.installed)
+  const settings = useSettings().data?.settings
   return (
     <Panel title={t('page_start.models')} meta={t('page_start.models_meta')}>
+      {settings && <Source settings={settings} />}
       {TIERS.map((tier) => {
         const group = items.filter((item) => item.tier === tier)
         if (group.length === 0) return null

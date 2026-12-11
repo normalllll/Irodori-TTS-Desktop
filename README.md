@@ -87,9 +87,12 @@ to download, or asks for the base it was trained on to be imported.
 
 Catalog bases follow the latest commit of their Hugging Face repository.
 
-**Settings → Download source** chooses where models and updates come from: Hugging Face; the
-hf-mirror.com mirror, which serves the same files and versions; ModelScope for the large files;
-or a custom address that serves the Hugging Face API.
+**Model download source** (on **Getting started** and in **Settings**) chooses where models and
+updates come from: Hugging Face; the hf-mirror.com mirror, which serves the same files and
+versions; ModelScope for the large files; or a custom address that serves the Hugging Face API.
+**PyTorch download source** chooses where the compute environment comes from:
+download.pytorch.org or the Aliyun, Nanjing University or Shanghai Jiao Tong University mirror;
+a failed download moves on to the others.
 
 ### Transcription models
 

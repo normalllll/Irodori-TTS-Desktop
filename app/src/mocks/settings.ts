@@ -1,5 +1,6 @@
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import type { SettingsPatch, SettingsResponse, StorageEntry } from '@/api/settings'
+import { useSettingsStore } from '@/stores/settings'
 import { mockUrl, refusal } from './http'
 import { mockEnvironment } from './start'
 
@@ -12,6 +13,7 @@ const settings: Settings = {
   watermark: false,
   download_source: 'huggingface',
   download_endpoint: '',
+  pytorch_source: '',
   api_enabled: false,
   api_port: 7863,
   project_root: 'projects',
@@ -19,7 +21,23 @@ const settings: Settings = {
   ui: {},
 }
 
-const response = (): SettingsResponse => ({ settings, api_running: settings.api_enabled })
+/** The PyTorch site the backend reports: the stored choice, else the Aliyun mirror for the
+ * Chinese interface and the official site for any other. */
+export function pytorchSourceShown(stored: string, language: string): string {
+  if (stored) return stored
+  return language.startsWith('zh') ? 'aliyun' : 'official'
+}
+
+const response = (): SettingsResponse => ({
+  settings: {
+    ...settings,
+    pytorch_source: pytorchSourceShown(
+      settings.pytorch_source,
+      settings.language ?? useSettingsStore.getState().language,
+    ),
+  },
+  api_running: settings.api_enabled,
+})
 
 function storageEntries(): StorageEntry[] {
   const { data_root, cache_root } = mockEnvironment()

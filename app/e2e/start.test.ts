@@ -52,12 +52,22 @@ describe('start page', () => {
   it('lists the compute environment first and imports it from wheel files', async () => {
     const { page, errors } = await open('missing')
     const models = page.getByRole('region', { name: 'Models' })
-    const title = 'Compute environment (PyTorch 2.11 · CUDA 12.8)'
+    const title = 'Compute environment'
     const row = models.getByRole('listitem').filter({ hasText: title })
     await row.waitFor()
     expect(await models.getByRole('listitem').first().innerText()).toContain(title)
-    await row.getByText('2.8 GB', { exact: true }).waitFor()
-    await row.getByRole('button', { name: `Download ${title}` }).waitFor()
+    await row.getByText('PyTorch 2.11 · CUDA 12.8', { exact: false }).waitFor()
+    const size = row.getByText('2.8 GB', { exact: true })
+    const download = row.getByRole('button', { name: `Download ${title}` })
+    await download.waitFor()
+
+    // The size shares the title's line, and the choice of site sits under the buttons.
+    const top = async (locator: typeof size) => (await locator.boundingBox())!.y
+    const titleTop = await top(row.getByText(title, { exact: true }))
+    expect(Math.abs((await top(size)) - titleTop)).toBeLessThan(4)
+    const site = row.getByRole('combobox', { name: 'PyTorch download source' })
+    const button = (await download.boundingBox())!
+    expect(await top(site)).toBeGreaterThan(button.y + button.height)
 
     await settle(page)
     await row.getByRole('button', { name: `Import wheels… ${title}` }).click()
@@ -94,6 +104,59 @@ describe('start page', () => {
     expect(errors).toEqual([])
   }, 60_000)
 
+  it('chooses where PyTorch comes from on its own row, the same choice as in Settings', async () => {
+    const { page, errors } = await open('missing')
+    const row = page
+      .getByRole('region', { name: 'Models' })
+      .getByRole('listitem')
+      .filter({ hasText: 'Compute environment' })
+    const site = row.getByRole('combobox', { name: 'PyTorch download source' })
+    await site.getByText('pytorch.org (official)').waitFor()
+    await site.click()
+    await page.getByRole('option', { name: 'Nanjing University mirror' }).click()
+    await site.getByText('Nanjing University mirror').waitFor()
+    // The model source is another setting and stays as it was.
+    await page
+      .getByRole('combobox', { name: 'Model download source' })
+      .getByText('Hugging Face (official)')
+      .waitFor()
+
+    await page.getByRole('link', { name: 'Settings' }).click()
+    await page
+      .getByRole('main')
+      .getByRole('combobox', { name: 'PyTorch download source' })
+      .getByText('Nanjing University mirror')
+      .waitFor()
+    expect(errors).toEqual([])
+  }, 60_000)
+
+  it('chooses the model download source beside the downloads, the same one as in Settings', async () => {
+    const { page, errors } = await open('missing')
+    const models = page.getByRole('region', { name: 'Models' })
+    const source = models.getByRole('combobox', { name: 'Model download source' })
+    await source.getByText('Hugging Face (official)').waitFor()
+
+    await source.click()
+    await page.getByRole('option', { name: 'hf-mirror.com (mirror in China)' }).click()
+    await source.getByText('hf-mirror.com (mirror in China)').waitFor()
+
+    // A custom source without its address asks for it in place.
+    await source.click()
+    await page.getByRole('option', { name: 'Custom address' }).click()
+    const address = models.getByRole('textbox', { name: 'Address of the download source' })
+    await address.fill('mirror.local')
+    await models.getByText('Enter an address that starts with http:// or https://.').waitFor()
+    expect(await models.getByRole('button', { name: 'Use this address' }).isDisabled()).toBe(true)
+
+    await page.getByRole('link', { name: 'Settings' }).click()
+    await page
+      .getByRole('main')
+      .getByRole('combobox', { name: 'Model download source' })
+      .getByText('hf-mirror.com (mirror in China)')
+      .waitFor()
+    expect(errors).toEqual([])
+  }, 60_000)
+
   it('shows what is downloading and what waits for it', async () => {
     const { page, errors } = await open('downloading')
     const rows = page.getByRole('region', { name: 'Models' }).getByRole('listitem')
@@ -105,7 +168,15 @@ describe('start page', () => {
   it('offers a retry for a failed model', async () => {
     const { page, errors } = await open('failed')
     await page.getByRole('heading', { name: 'A download failed' }).waitFor()
-    await page.getByRole('main').getByText('model.safetensors', { exact: false }).waitFor()
+    // A network failure suggests another source, and the choice is right there.
+    await page
+      .getByRole('main')
+      .getByText('Try another download source on the Start page', { exact: false })
+      .waitFor()
+    await page
+      .getByRole('region', { name: 'Models' })
+      .getByRole('combobox', { name: 'Model download source' })
+      .waitFor()
     await page.getByRole('button', { name: /^Retry Qwen3-ASR/ }).click()
     await page.getByRole('heading', { name: 'Downloading' }).waitFor()
     expect(errors).toEqual([])
