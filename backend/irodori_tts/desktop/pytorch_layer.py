@@ -281,7 +281,10 @@ def _fetch(client, url: str, part: Path, size: int, received, cancel) -> None:
                         raise SourceError("more data than the manifest's size")
                     received(have)
     except httpx.HTTPError as exc:
-        raise SourceError(str(exc) or type(exc).__name__) from exc
+        from .connection import network_cause
+
+        cause = network_cause(exc)
+        raise SourceError(str(cause) if cause else str(exc) or type(exc).__name__) from exc
     if have != size:
         raise SourceError(f"the connection closed after {have} of {size} bytes")
 

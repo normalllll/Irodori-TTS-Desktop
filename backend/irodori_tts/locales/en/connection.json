@@ -1,5 +1,6 @@
 {
   "certificate": "the certificate was refused",
+  "download_failed": "Could not download: {reason}. Try another download source on the Start page, or check the network connection.",
   "http_status": "the server answered {code}",
   "no_dns": "the address could not be resolved",
   "timeout": "the connection timed out",

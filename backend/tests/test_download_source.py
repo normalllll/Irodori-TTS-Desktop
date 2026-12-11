@@ -207,3 +207,18 @@ class ModelScopeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NetworkCauseTests(unittest.TestCase):
+    def test_a_failed_connection_is_found_behind_the_error_it_led_to(self):
+        from irodori_tts.desktop.connection import network_cause
+
+        try:
+            try:
+                raise httpx.ConnectTimeout("timed out")
+            except httpx.ConnectTimeout as exc:
+                raise RuntimeError("download failed") from exc
+        except RuntimeError as exc:
+            self.assertEqual(network_cause(exc).key, "connection.timeout")
+        self.assertEqual(network_cause(ConnectionResetError()).key, "connection.unreachable")
+        self.assertIsNone(network_cause(ValueError("bad file")))
