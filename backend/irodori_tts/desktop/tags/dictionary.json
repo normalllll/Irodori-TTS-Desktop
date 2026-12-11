@@ -146,9 +146,30 @@
    "id": "pause",
    "zh": "停顿",
    "en": "Pause"
+  },
+  {
+   "id": "adult",
+   "zh": "成人",
+   "en": "Adult"
   }
  ],
  "phrases": [
+  {
+   "en": "accompanied by continuous wet mouth sounds",
+   "zh": "伴着不断的口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "accompanied by wet mouth sounds",
+   "zh": "伴着口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
   {
    "en": "accusatory",
    "zh": "指责",
@@ -614,6 +635,14 @@
    "common": false
   },
   {
+   "en": "breathless moan",
+   "zh": "上气不接下气的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "breathy",
    "zh": "气声",
    "category": "tone",
@@ -644,6 +673,14 @@
    "tier": 1,
    "group": "laugh",
    "common": true
+  },
+  {
+   "en": "breathy closed-mouth moan",
+   "zh": "闭口气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
   },
   {
    "en": "breathy cry",
@@ -710,6 +747,22 @@
    "common": false
   },
   {
+   "en": "breathy gasp and moan",
+   "zh": "抽气后呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy gasp and nasal moan",
+   "zh": "抽气后鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "breathy gasp and sigh",
    "zh": "抽气后叹气",
    "category": "sound",
@@ -718,11 +771,35 @@
    "common": false
   },
   {
+   "en": "breathy gasp and soft moan",
+   "zh": "抽气后轻声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy gasp and wet mouth sounds",
+   "zh": "抽气后口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "breathy gasps",
    "zh": "连续抽气",
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "breathy gasps and moans",
+   "zh": "抽气夹着呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -786,7 +863,7 @@
    "zh": "带气声的呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
    "common": false
   },
   {
@@ -794,7 +871,87 @@
    "zh": "呻吟后抽气",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy moan and inhale",
+   "zh": "呻吟后吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy moan and panting",
+   "zh": "呻吟后喘气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy moan and sharp gasp",
+   "zh": "呻吟后倒抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy moan and sharp inhale",
+   "zh": "呻吟后急吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy moan and sigh",
+   "zh": "呻吟后叹气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy moan and wet mouth sounds",
+   "zh": "呻吟后口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy moaning",
+   "zh": "气声呻吟不止",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy moaning and gasping",
+   "zh": "呻吟夹着抽气不止",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy moaning and panting",
+   "zh": "呻吟夹着喘气不止",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy moans",
+   "zh": "连声气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -802,7 +959,15 @@
    "zh": "呻吟夹着抽气",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy moans and panting",
+   "zh": "呻吟夹着喘气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -819,6 +984,14 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "common": false
+  },
+  {
+   "en": "breathy nasal moan",
+   "zh": "气声鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -878,6 +1051,14 @@
    "common": false
   },
   {
+   "en": "breathy sigh and moan",
+   "zh": "叹气后呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "breathy sigh and panting",
    "zh": "叹气后喘息",
    "category": "sound",
@@ -902,11 +1083,43 @@
    "common": false
   },
   {
+   "en": "breathy sigh and soft moan",
+   "zh": "叹气后轻声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy sigh and wet mouth sound",
+   "zh": "叹气后口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy sigh and wet mouth sounds",
+   "zh": "叹气后连串口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "breathy sighing delivery",
    "zh": "边叹气边说",
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "common": false
+  },
+  {
+   "en": "breathy sighing moan",
+   "zh": "叹息般的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -934,11 +1147,35 @@
    "common": false
   },
   {
+   "en": "breathy vocalization and wet mouth sounds",
+   "zh": "气声发声后口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "breathy vocalizations",
    "zh": "带气声的发声",
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "breathy vocalizations and wet mouth sounds",
+   "zh": "气声发声夹着口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "breathy vocalizations with wet mouth sounds",
+   "zh": "气声发声伴口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -971,6 +1208,14 @@
    "category": "tone",
    "tier": 1,
    "group": "cry",
+   "common": false
+  },
+  {
+   "en": "breathy whimpering moan",
+   "zh": "气声呜咽呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -1251,6 +1496,14 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "common": false
+  },
+  {
+   "en": "closed-mouth moan",
+   "zh": "闭口呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -1802,7 +2055,31 @@
    "zh": "拖长的气声呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "drawn-out breathy moan and gasp",
+   "zh": "拖长呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "drawn-out breathy moan and panting",
+   "zh": "拖长呻吟后喘气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "drawn-out breathy moan and sigh",
+   "zh": "拖长呻吟后叹气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -1814,11 +2091,51 @@
    "common": false
   },
   {
+   "en": "drawn-out breathy sighing moan",
+   "zh": "拖长的叹息般呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "drawn-out contemplative hum",
    "zh": "拖长的沉吟",
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "drawn-out high-pitched breathy moan",
+   "zh": "拖长的高声气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "drawn-out high-pitched moan",
+   "zh": "拖长的高声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "drawn-out moan",
+   "zh": "拖长的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "drawn-out nasal moan",
+   "zh": "拖长的鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -1830,11 +2147,43 @@
    "common": false
   },
   {
+   "en": "drawn-out strained moan",
+   "zh": "拖长的吃力呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "drawn-out trembling moan",
+   "zh": "拖长发抖的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "drawn-out wavering breathy moan",
+   "zh": "拖长颤抖的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "drawn-out wavering moan",
    "zh": "拖长颤抖的呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "drawn-out whimpering moan",
+   "zh": "拖长的呜咽呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -2278,6 +2627,14 @@
    "common": false
   },
   {
+   "en": "flustered moan",
+   "zh": "慌乱的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "focused",
    "zh": "专注",
    "category": "tone",
@@ -2358,6 +2715,14 @@
    "common": true
   },
   {
+   "en": "gasp and breathy moan",
+   "zh": "抽气后气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "gasping",
    "zh": "喘着说",
    "category": "tone",
@@ -2387,6 +2752,22 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "gasping moan",
+   "zh": "喘息般的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "gasping moans",
+   "zh": "连声喘息般的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -2810,15 +3191,31 @@
    "zh": "高声气声呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
    "common": false
   },
   {
    "en": "high-pitched breathy moan and gasp",
-   "zh": "高声呻吟后抽气",
+   "zh": "高声气声呻吟后抽气",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched breathy moan and sharp gasp",
+   "zh": "高声气声呻吟后倒抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched breathy moans and gasps",
+   "zh": "高声气声呻吟夹着抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -2870,6 +3267,30 @@
    "common": false
   },
   {
+   "en": "high-pitched gasp and breathy moan",
+   "zh": "高声抽气后气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched gasp and moan",
+   "zh": "高声抽气后呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched gasping and moaning",
+   "zh": "高声抽气呻吟不止",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "high-pitched gasping cries",
    "zh": "尖声抽泣哭喊",
    "category": "sound",
@@ -2878,11 +3299,83 @@
    "common": false
   },
   {
+   "en": "high-pitched gasping moan",
+   "zh": "高声喘息般的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched gasps and moans",
+   "zh": "高声抽气夹着呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "high-pitched moan",
    "zh": "高声呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched moan and gasp",
+   "zh": "高声呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched moan and sharp gasp",
+   "zh": "高声呻吟后倒抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched moaning",
+   "zh": "高声呻吟不止",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched moaning and gasping",
+   "zh": "高声呻吟抽气不止",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched moaning and panting",
+   "zh": "高声呻吟喘气不止",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched moans and gasps",
+   "zh": "高声呻吟夹着抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched nasal moan",
+   "zh": "高声鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -2918,6 +3411,38 @@
    "common": false
   },
   {
+   "en": "high-pitched strained moan",
+   "zh": "高声吃力的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched strained moan and gasp",
+   "zh": "高声吃力呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched trembling moan",
+   "zh": "高声发抖的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "high-pitched trembling moan and gasp",
+   "zh": "高声发抖呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "high-pitched wavering cry",
    "zh": "高声颤抖的哭喊",
    "category": "sound",
@@ -2930,7 +3455,7 @@
    "zh": "高声颤抖的呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
    "common": false
   },
   {
@@ -2946,7 +3471,7 @@
    "zh": "尖声呜咽呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
    "common": false
   },
   {
@@ -3139,6 +3664,14 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "common": false
+  },
+  {
+   "en": "interspersed with wet mouth sounds",
+   "zh": "间杂口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -3390,6 +3923,14 @@
    "common": false
   },
   {
+   "en": "long breathy moan",
+   "zh": "长长的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "long breathy sigh",
    "zh": "长叹一口气",
    "category": "sound",
@@ -3419,6 +3960,22 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "common": false
+  },
+  {
+   "en": "long breathy sighing moan",
+   "zh": "长长的叹息般呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "long high-pitched breathy moan",
+   "zh": "长长的高声气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -3470,11 +4027,35 @@
    "common": false
   },
   {
+   "en": "long trembling breathy moan",
+   "zh": "长长发抖的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "long trembling sigh",
    "zh": "长长的发抖叹气",
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "long wavering breathy moan",
+   "zh": "长长颤抖的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "long wavering moan",
+   "zh": "长长颤抖的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -3658,7 +4239,31 @@
    "zh": "呻吟",
    "category": "sound",
    "tier": 2,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "moaned delivery",
+   "zh": "呻吟着说",
+   "category": "tone",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "moaning",
+   "zh": "呻吟不止",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "moaning delivery",
+   "zh": "边呻吟边说",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -3678,6 +4283,78 @@
    "common": false
   },
   {
+   "en": "muffled groan and wet mouth sounds",
+   "zh": "闷哼后口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "muffled moan",
+   "zh": "闷声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "muffled moan and wet mouth sounds",
+   "zh": "闷声呻吟后口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "muffled moans and wet mouth sounds",
+   "zh": "闷声呻吟夹着口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "muffled nasal moan",
+   "zh": "闷声鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "muffled vocalization with wet mouth sounds",
+   "zh": "闷声发声伴口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "muffled vocalizations and wet mouth sounds",
+   "zh": "闷声发声夹着口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "muffled vocalizations with wet mouth sounds",
+   "zh": "闷声连连伴口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "muffled with wet mouth sounds",
+   "zh": "闷声伴口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "mumbled",
    "zh": "含糊嘟囔",
    "category": "tone",
@@ -3692,6 +4369,30 @@
    "tier": 1,
    "group": "voice",
    "common": true
+  },
+  {
+   "en": "murmured with continuous wet mouth sounds",
+   "zh": "低语伴不断的口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "murmured with wet mouth sounds",
+   "zh": "低语伴口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "murmured with wet tongue sounds",
+   "zh": "低语伴舌头声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
   },
   {
    "en": "musing",
@@ -3730,7 +4431,15 @@
    "zh": "鼻音呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "nasal moan and gasp",
+   "zh": "鼻音呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -3798,6 +4507,14 @@
    "common": false
   },
   {
+   "en": "overwhelmed moan",
+   "zh": "失控的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "pained",
    "zh": "痛苦",
    "category": "tone",
@@ -3822,6 +4539,14 @@
    "common": true
   },
   {
+   "en": "panting and breathy moans",
+   "zh": "喘气夹着呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "panting and breathy sigh",
    "zh": "喘息后叹气",
    "category": "sound",
@@ -3835,6 +4560,30 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "panting and moaning",
+   "zh": "喘气呻吟不止",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "panting and soft moans",
+   "zh": "喘气夹着轻声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "panting and wet mouth sounds",
+   "zh": "喘气夹着口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -4174,6 +4923,14 @@
    "common": false
   },
   {
+   "en": "prolonged breathy moan",
+   "zh": "长时间的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "prolonged breathy sigh",
    "zh": "长时间叹气",
    "category": "sound",
@@ -4187,6 +4944,54 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "prolonged breathy sighing moan",
+   "zh": "长时间的叹息般呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "prolonged high-pitched breathy moan",
+   "zh": "长时间的高声气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "prolonged high-pitched moan",
+   "zh": "长时间的高声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "prolonged nasal moan",
+   "zh": "长时间的鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "prolonged trembling breathy moan",
+   "zh": "长时间发抖的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "prolonged wavering moan",
+   "zh": "长时间颤抖的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -4534,6 +5339,14 @@
    "common": false
   },
   {
+   "en": "rapid breathy gasps and moans",
+   "zh": "急促抽气夹着呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "rapid breathy panting",
    "zh": "急促的气声喘息",
    "category": "sound",
@@ -4595,6 +5408,14 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "rapid wet mouth and tongue sounds",
+   "zh": "急促的口舌声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -4699,6 +5520,22 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "common": false
+  },
+  {
+   "en": "repeated breathy gasps and moans",
+   "zh": "反复抽气夹着呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "repeated breathy moans and gasps",
+   "zh": "反复呻吟夹着抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -4950,6 +5787,14 @@
    "common": false
   },
   {
+   "en": "shaky breathy moan",
+   "zh": "发颤的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "shaky breathy sigh",
    "zh": "颤抖的叹气",
    "category": "sound",
@@ -5019,6 +5864,14 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "shaky gasp and breathy moan",
+   "zh": "发颤抽气后呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -5247,10 +6100,10 @@
   },
   {
    "en": "sharp gasp and breathy moan",
-   "zh": "倒抽气后呻吟",
+   "zh": "倒抽气后气声呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
    "common": false
   },
   {
@@ -5259,6 +6112,62 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp gasp and high-pitched breathy moan",
+   "zh": "倒抽气后高声气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sharp gasp and high-pitched moan",
+   "zh": "倒抽气后高声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sharp gasp and moan",
+   "zh": "倒抽气后呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sharp gasp and soft moan",
+   "zh": "倒抽气后轻声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sharp gasp and strained moan",
+   "zh": "倒抽气后吃力呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sharp gasp and trailing breathy moan",
+   "zh": "倒抽气后渐弱呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sharp gasp and wet mouth sound",
+   "zh": "倒抽气后口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -5299,6 +6208,22 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sharp inhale and soft breathy moan",
+   "zh": "急吸气后轻柔呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sharp inhale and soft moan",
+   "zh": "急吸气后轻声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -5406,6 +6331,14 @@
    "common": false
   },
   {
+   "en": "short breathy moan",
+   "zh": "短促的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "short breathy pause",
    "zh": "短促的换气停顿",
    "category": "pause",
@@ -5438,6 +6371,38 @@
    "common": false
   },
   {
+   "en": "short high-pitched moan",
+   "zh": "短促的高声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "short moan",
+   "zh": "短促的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "short nasal moan",
+   "zh": "短促的鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "short nasal moan and gasp",
+   "zh": "短促鼻音呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "short pause",
    "zh": "短停顿",
    "category": "pause",
@@ -5451,6 +6416,14 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "short strained moan",
+   "zh": "短促吃力的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -5523,6 +6496,14 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "sighing moan",
+   "zh": "叹息般的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -5758,6 +6739,22 @@
    "common": false
   },
   {
+   "en": "slurred with wet mouth sounds",
+   "zh": "含糊伴口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "slurred with wet tongue sounds",
+   "zh": "含糊伴舌头声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "smiling",
    "zh": "微笑着说",
    "category": "tone",
@@ -5851,6 +6848,14 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft breath and wet mouth sound",
+   "zh": "轻轻呼吸后口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -5962,7 +6967,63 @@
    "zh": "轻柔的气声呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft breathy moan and exhale",
+   "zh": "轻柔呻吟后呼气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft breathy moan and gasp",
+   "zh": "轻柔呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft breathy moan and inhale",
+   "zh": "轻柔呻吟后吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft breathy moan and sigh",
+   "zh": "轻柔呻吟后叹气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft breathy moan fading into a sigh",
+   "zh": "轻柔呻吟渐成叹息",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft breathy moan trailing into a sigh",
+   "zh": "轻柔呻吟拖成叹息",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft breathy moan trailing into an airy sigh",
+   "zh": "轻柔呻吟拖成轻叹",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -6010,7 +7071,7 @@
    "zh": "轻叹般的呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
    "common": false
   },
   {
@@ -6051,6 +7112,30 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "common": false
+  },
+  {
+   "en": "soft closed-mouth moan",
+   "zh": "轻柔的闭口呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft drawn-out breathy moan",
+   "zh": "轻柔拖长的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft drawn-out nasal moan",
+   "zh": "轻柔拖长的鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -6162,7 +7247,15 @@
    "zh": "轻声呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft moan and gasp",
+   "zh": "轻声呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -6190,11 +7283,43 @@
    "common": false
   },
   {
+   "en": "soft nasal hum and wet mouth sound",
+   "zh": "轻轻鼻哼后口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft nasal hum and wet mouth sounds",
+   "zh": "轻轻鼻哼夹着口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "soft nasal moan",
    "zh": "轻柔的鼻音呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft nasal moan and breathy sigh",
+   "zh": "轻柔鼻音呻吟后叹气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft nasal moan and inhale",
+   "zh": "轻柔鼻音呻吟后吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -6326,6 +7451,14 @@
    "common": false
   },
   {
+   "en": "soft strained moan",
+   "zh": "轻柔吃力的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "soft thinking hum",
    "zh": "轻声沉吟",
    "category": "sound",
@@ -6350,11 +7483,43 @@
    "common": false
   },
   {
+   "en": "soft trailing moan",
+   "zh": "轻柔渐弱的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "soft trailing sigh",
    "zh": "轻轻渐弱的叹气",
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft trembling breathy moan",
+   "zh": "轻柔发抖的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft trembling moan",
+   "zh": "轻柔发抖的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft trembling moan and gasp",
+   "zh": "轻柔发抖呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -6374,11 +7539,35 @@
    "common": false
   },
   {
+   "en": "soft vocalized moan",
+   "zh": "轻轻出声的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "soft vocalized sigh",
    "zh": "轻声出声的叹气",
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "common": false
+  },
+  {
+   "en": "soft wavering moan",
+   "zh": "轻柔颤抖的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "soft wavering nasal moan",
+   "zh": "轻柔颤抖的鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -6395,6 +7584,14 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "common": false
+  },
+  {
+   "en": "soft whimpering moan",
+   "zh": "轻柔的呜咽呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -6570,7 +7767,31 @@
    "zh": "吃力的气声呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "strained breathy moan and gasp",
+   "zh": "吃力气声呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "strained closed-mouth moan",
+   "zh": "吃力的闭口呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "strained closed-mouth vocalizations with wet mouth sounds",
+   "zh": "吃力闭口发声伴口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -6622,11 +7843,27 @@
    "common": false
   },
   {
+   "en": "strained high-pitched moan",
+   "zh": "吃力的高声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "strained high-pitched moan and gasp",
+   "zh": "吃力高声呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "strained moan",
    "zh": "吃力的呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
    "common": false
   },
   {
@@ -6634,7 +7871,47 @@
    "zh": "吃力呻吟后抽气",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "strained moan and panting",
+   "zh": "吃力呻吟后喘气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "strained moan and sharp gasp",
+   "zh": "吃力呻吟后倒抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "strained moaning",
+   "zh": "吃力地呻吟不止",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "strained moaning and gasping",
+   "zh": "吃力呻吟抽气不止",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "strained moans and gasps",
+   "zh": "吃力呻吟夹着抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -6642,7 +7919,7 @@
    "zh": "吃力的鼻音呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
    "common": false
   },
   {
@@ -6678,6 +7955,14 @@
    "common": false
   },
   {
+   "en": "strained vocalizations with wet mouth sounds",
+   "zh": "吃力发声伴口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "strained vocalized gasp",
    "zh": "吃力出声的抽气",
    "category": "sound",
@@ -6699,6 +7984,22 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "common": false
+  },
+  {
+   "en": "strained whimpering moan",
+   "zh": "吃力的呜咽呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "strained with wet mouth sounds",
+   "zh": "吃力伴口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -6798,11 +8099,91 @@
    "common": false
   },
   {
+   "en": "sustained breathy moan",
+   "zh": "持续的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sustained high-pitched breathy moan",
+   "zh": "持续的高声气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "sustained high-pitched cry",
    "zh": "持续的高声哭喊",
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "common": false
+  },
+  {
+   "en": "sustained high-pitched moan",
+   "zh": "持续的高声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sustained high-pitched wavering moan",
+   "zh": "持续高声颤抖的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sustained high-pitched whimpering moan",
+   "zh": "持续的高声呜咽呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sustained nasal moan",
+   "zh": "持续的鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sustained trembling moan",
+   "zh": "持续发抖的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sustained wavering high-pitched moan",
+   "zh": "持续颤抖的高声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sustained wavering moan",
+   "zh": "持续颤抖的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "sustained wavering nasal moan",
+   "zh": "持续颤抖的鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -6999,10 +8380,10 @@
   },
   {
    "en": "trailing breathy moan",
-   "zh": "渐弱的呻吟",
+   "zh": "渐弱的气声呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
    "common": false
   },
   {
@@ -7010,7 +8391,23 @@
    "zh": "渐弱呻吟后抽气",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "trailing breathy moan and sharp inhale",
+   "zh": "渐弱呻吟后急吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "trailing breathy moans and gasps",
+   "zh": "渐弱呻吟夹着抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7035,6 +8432,30 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "common": false
+  },
+  {
+   "en": "trailing high-pitched moan",
+   "zh": "渐弱的高声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "trailing moan",
+   "zh": "渐弱的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "trailing nasal moan",
+   "zh": "渐弱的鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7090,7 +8511,15 @@
    "zh": "发抖的气声呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "trembling breathy moan and gasp",
+   "zh": "发抖气声呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7138,7 +8567,15 @@
    "zh": "发抖的呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "trembling moan and gasp",
+   "zh": "发抖呻吟后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7310,6 +8747,22 @@
    "common": false
   },
   {
+   "en": "wavering breathy moan",
+   "zh": "颤抖的气声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wavering closed-mouth moan",
+   "zh": "颤抖的闭口呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "wavering cry",
    "zh": "颤抖的哭喊",
    "category": "sound",
@@ -7334,11 +8787,43 @@
    "common": false
   },
   {
+   "en": "wavering high-pitched moan",
+   "zh": "颤抖的高声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "wavering moan",
    "zh": "颤抖的呻吟",
    "category": "sound",
    "tier": 1,
-   "group": "vocal",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wavering moan and sharp inhale",
+   "zh": "颤抖呻吟后急吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wavering nasal moan",
+   "zh": "颤抖的鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wavering whimpering moan",
+   "zh": "颤抖的呜咽呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7382,19 +8867,83 @@
    "common": false
   },
   {
+   "en": "wet kissing and mouth sounds",
+   "zh": "亲吻和口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet kissing and sucking sounds",
+   "zh": "亲吻和吮吸声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "wet kissing sound",
    "zh": "湿润的亲吻声",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet kissing sound and breathy sigh",
+   "zh": "亲吻声后叹气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet kissing sounds",
+   "zh": "连串湿润的亲吻声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet kissing sounds and breathy sigh",
+   "zh": "连串亲吻声后叹气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet licking and sucking sounds",
+   "zh": "舔舐和吮吸声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
    "en": "wet lip smack",
-   "zh": "湿润的咂嘴声",
+   "zh": "湿润的咂嘴",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet lip sound",
+   "zh": "湿润的嘴唇声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet lip-smacking and sucking sounds",
+   "zh": "咂嘴和吮吸声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7402,7 +8951,39 @@
    "zh": "湿润的咂嘴声",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet lip-smacking sounds",
+   "zh": "连串湿润的咂嘴声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth and licking sounds",
+   "zh": "口腔和舔舐声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth and sucking sounds",
+   "zh": "口腔和吮吸声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth and swallowing sounds",
+   "zh": "口腔和吞咽声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7410,7 +8991,7 @@
    "zh": "湿润的口舌声",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
    "common": false
   },
   {
@@ -7418,7 +8999,55 @@
    "zh": "湿润的口腔声",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and breath",
+   "zh": "口腔声后呼吸",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and breathy exhale",
+   "zh": "口腔声后呼气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and breathy gasp",
+   "zh": "口腔声后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and breathy inhalation",
+   "zh": "口腔声后吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and breathy inhale",
+   "zh": "口腔声后急吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and breathy moan",
+   "zh": "口腔声后呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7426,39 +9055,535 @@
    "zh": "口腔声后叹气",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and breathy vocalization",
+   "zh": "口腔声后气声发声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and gasp",
+   "zh": "口腔声后倒吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and inhale",
+   "zh": "口腔声后轻吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and muffled groan",
+   "zh": "口腔声后闷哼",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and muffled vocalization",
+   "zh": "口腔声后闷声发声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and nasal hum",
+   "zh": "口腔声后鼻哼",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and nasal moan",
+   "zh": "口腔声后鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and quick breath",
+   "zh": "口腔声后急促呼吸",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and quick inhale",
+   "zh": "口腔声后快速吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and shaky inhale",
+   "zh": "口腔声后发颤吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and sharp gasp",
+   "zh": "口腔声后倒抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and sharp inhale",
+   "zh": "口腔声后猛吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and soft breath",
+   "zh": "口腔声后轻轻呼吸",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and soft breathy sigh",
+   "zh": "口腔声后轻叹",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and soft breathy vocalization",
+   "zh": "口腔声后轻声发声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and soft exhale",
+   "zh": "口腔声后轻轻呼气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and soft hum",
+   "zh": "口腔声后轻哼",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and soft inhale",
+   "zh": "口腔声后轻轻吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sound and soft nasal hum",
+   "zh": "口腔声后轻轻鼻哼",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
    "en": "wet mouth sounds",
-   "zh": "湿润的口腔声",
+   "zh": "连串湿润的口腔声",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breath",
+   "zh": "口腔声夹着呼吸",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy exhalation",
+   "zh": "口腔声夹着呼气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy exhale",
+   "zh": "口腔声夹着气声呼气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
    "en": "wet mouth sounds and breathy gasp",
-   "zh": "口腔声后抽气",
+   "zh": "口腔声夹着抽气",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy gasps",
+   "zh": "口腔声夹着连声抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy inhalation",
+   "zh": "口腔声夹着吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy inhale",
+   "zh": "口腔声夹着气声吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy moan",
+   "zh": "口腔声夹着呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy moans",
+   "zh": "口腔声夹着连声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
    "en": "wet mouth sounds and breathy sigh",
-   "zh": "口腔声后叹气",
+   "zh": "口腔声夹着叹气",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy sighs",
+   "zh": "口腔声夹着连声叹气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy vocalization",
+   "zh": "口腔声夹着气声发声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and breathy vocalizations",
+   "zh": "口腔声夹着连连气声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and gasp",
+   "zh": "口腔声夹着倒吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and gasps",
+   "zh": "口腔声夹着连声倒吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and muffled breathy vocalizations",
+   "zh": "口腔声夹着闷声气声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and muffled groan",
+   "zh": "口腔声夹着闷哼",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and muffled groans",
+   "zh": "口腔声夹着连声闷哼",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and muffled grunts",
+   "zh": "口腔声夹着闷哼声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and muffled hums",
+   "zh": "口腔声夹着闷声哼哼",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and muffled moan",
+   "zh": "口腔声夹着闷声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and muffled moans",
+   "zh": "口腔声夹着连声闷声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and muffled nasal vocalizations",
+   "zh": "口腔声夹着闷声鼻音",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and muffled vocalization",
+   "zh": "口腔声夹着闷声发声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and muffled vocalizations",
+   "zh": "口腔声夹着连连闷声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and nasal hums",
+   "zh": "口腔声夹着鼻哼",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and nasal moan",
+   "zh": "口腔声夹着鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and nasal moans",
+   "zh": "口腔声夹着连声鼻音呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and panting",
+   "zh": "口腔声夹着喘气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and sharp gasp",
+   "zh": "口腔声夹着倒抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and sharp inhale",
+   "zh": "口腔声夹着猛吸气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and soft breath",
+   "zh": "口腔声夹着轻轻呼吸",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and soft breathy exhale",
+   "zh": "口腔声夹着轻轻呼气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and soft breathy moan",
+   "zh": "口腔声夹着轻柔呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and soft breathy sigh",
+   "zh": "口腔声夹着轻叹",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and soft breathy vocalization",
+   "zh": "口腔声夹着轻声发声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and soft breathy vocalizations",
+   "zh": "口腔声夹着连连轻声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and soft exhale",
+   "zh": "口腔声夹着轻呼气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and soft hum",
+   "zh": "口腔声夹着轻哼",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and soft moan",
+   "zh": "口腔声夹着轻声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and soft nasal hum",
+   "zh": "口腔声夹着轻轻鼻哼",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet mouth sounds and soft nasal hums",
+   "zh": "口腔声夹着连声鼻哼",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet slurping and mouth sounds",
+   "zh": "啜吸和口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
    "en": "wet slurping and sucking sounds",
-   "zh": "啜吸声",
+   "zh": "啜吸和吮吸声",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet slurping mouth sound",
+   "zh": "啜吸的口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet slurping mouth sounds",
+   "zh": "连串啜吸的口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7466,7 +9591,39 @@
    "zh": "啜吸声",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet slurping sounds",
+   "zh": "连串啜吸声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking and gulping sounds",
+   "zh": "吮吸和吞咽声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking and kissing sounds",
+   "zh": "吮吸和亲吻声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking and licking sounds",
+   "zh": "吮吸和舔舐声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7474,7 +9631,23 @@
    "zh": "吮吸咂嘴声",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking and mouth sounds",
+   "zh": "吮吸和口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking and slurping mouth sounds",
+   "zh": "吮吸啜吸的口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7482,7 +9655,31 @@
    "zh": "吮吸啜吸声",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking and smacking sounds",
+   "zh": "吮吸和咂嘴声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking and swallowing sounds",
+   "zh": "吮吸和吞咽的声音",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking and tongue sounds",
+   "zh": "吮吸和舌头声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7490,15 +9687,87 @@
    "zh": "吮吸声",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking sound and breathy exhale",
+   "zh": "吮吸声后呼气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking sound and breathy gasp",
+   "zh": "吮吸声后抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking sound and breathy moan",
+   "zh": "吮吸声后呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking sound and breathy sigh",
+   "zh": "吮吸声后叹气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
    "en": "wet sucking sounds",
-   "zh": "吮吸声",
+   "zh": "连串吮吸声",
    "category": "sound",
    "tier": 1,
-   "group": "mouth",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking sounds and breathy gasp",
+   "zh": "吮吸声夹着抽气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking sounds and breathy sigh",
+   "zh": "吮吸声夹着叹气",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet sucking sounds and muffled moans",
+   "zh": "吮吸声夹着闷声呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet tongue and mouth sounds",
+   "zh": "舌头和口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "wet tongue sound",
+   "zh": "湿润的舌头声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7515,6 +9784,14 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "common": false
+  },
+  {
+   "en": "whimpering moan",
+   "zh": "呜咽般的呻吟",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
@@ -7574,6 +9851,22 @@
    "common": true
   },
   {
+   "en": "with a wet mouth sound",
+   "zh": "带一声口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "with continuous wet mouth sounds",
+   "zh": "带着不断的口腔声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
+   "common": false
+  },
+  {
    "en": "with vocal fry",
    "zh": "带气泡音",
    "category": "tone",
@@ -7586,7 +9879,15 @@
    "zh": "带口腔声",
    "category": "tone",
    "tier": 1,
-   "group": "voice",
+   "group": "adult",
+   "common": false
+  },
+  {
+   "en": "with wet tongue sounds",
+   "zh": "伴舌头声",
+   "category": "sound",
+   "tier": 2,
+   "group": "adult",
    "common": false
   },
   {
