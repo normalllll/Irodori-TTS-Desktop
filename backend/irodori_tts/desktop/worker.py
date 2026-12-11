@@ -1,4 +1,4 @@
-"""Background compute entry point. No Qt imports, windows, or desktop input."""
+"""Background compute entry point: no windows or desktop input."""
 
 from __future__ import annotations
 
