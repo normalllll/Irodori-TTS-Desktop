@@ -9,6 +9,7 @@
   "more": "更多",
   "pause": "暂停",
   "play": "播放",
+  "position": "播放位置",
   "reset": "恢复默认",
   "reset_name": "将{name}恢复默认"
 }

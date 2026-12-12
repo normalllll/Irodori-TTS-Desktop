@@ -727,6 +727,8 @@ function SampleRow({
             width={width}
             height={26}
             color={primary ? '--pink' : '--track-strong'}
+            progress={player.progress}
+            onSeek={player.seek}
           />
         ) : (
           <Button

@@ -184,7 +184,14 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
             />
             <span ref={box} className="flex h-[26px] min-w-0 flex-1 items-center overflow-hidden">
               {path ? (
-                <MiniWaveform path={path} width={waveWidth} height={26} color="--pink" />
+                <MiniWaveform
+                  path={path}
+                  width={waveWidth}
+                  height={26}
+                  color="--pink"
+                  progress={player.progress}
+                  onSeek={player.seek}
+                />
               ) : (
                 <span className="text-xs text-muted">{t('page_models.no_sample')}</span>
               )}
