@@ -2066,12 +2066,21 @@ export interface components {
       /** Archive */
       archive: string
     }
-    /** ImportRecordings */
+    /**
+     * ImportRecordings
+     * @description With `split`, recordings longer than a clip are cut after the import: their
+     *     transcripts are divided among the clips where speech recognition finds the boundaries.
+     */
     ImportRecordings: {
       /** Folder */
       folder: string
       /** Csv */
       csv?: string | null
+      /**
+       * Split
+       * @default false
+       */
+      split: boolean
     }
     /** ImportResult */
     ImportResult: {
@@ -2099,6 +2108,8 @@ export interface components {
       busy: boolean
       /** Imported */
       imported: components['schemas']['Material'][]
+      /** Task Id */
+      task_id?: string | null
     } & {
       [key: string]: unknown
     }

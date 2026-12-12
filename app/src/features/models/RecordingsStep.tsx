@@ -144,10 +144,10 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
   const importFolder = async (folder: string, csv?: string | null, withTranscripts = true) => {
     try {
       if (withTranscripts) {
-        const result = await importRecordings(project.id, folder, csv)
+        // Long recordings are cut after the import; their text is divided among the clips.
+        const result = await importRecordings(project.id, folder, csv, split)
         if (result.imported.length === 0) showError(t('page_models.import_nothing'))
       } else {
-        // Text that comes with the recordings belongs to whole files, so only these are cut.
         await transcribe(project.id, { folder, split })
       }
       void refresh()

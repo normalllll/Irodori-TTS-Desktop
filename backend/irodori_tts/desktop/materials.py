@@ -561,7 +561,9 @@ def import_transcribed(root: Path, entries: list[dict], replaced=()) -> list[dic
                 "path": path,
                 "source": entry["source"],
                 "text": clean_field(entry["text"]),
-                "style_captions": clean_captions((existing or {}).get("style_captions")),
+                "style_captions": clean_captions(
+                    entry.get("style_captions") or (existing or {}).get("style_captions")
+                ),
                 "included": True,
                 "duration": duration,
                 "error": error,

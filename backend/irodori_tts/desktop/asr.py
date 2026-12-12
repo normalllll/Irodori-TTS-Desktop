@@ -5,6 +5,7 @@ loaders, after the worker was launched with the add-on directories in front of i
 
 from __future__ import annotations
 
+import difflib
 import gc
 import json
 import math
@@ -466,6 +467,86 @@ def readings_differ(main_text: str, check_text: str) -> bool:
     return reading(main_text) != reading(check_text)
 
 
+# ----- dividing a given transcript among the clips of its recording -----
+
+# A clip boundary moves to a punctuation mark or space at most this many characters away.
+SNAP_CHARACTERS = 8
+# Below this share of matching characters the recognized text does not locate the transcript.
+ALIGNED_SHARE = 0.6
+
+
+def _surface_map(text: str) -> tuple[str, list[int]]:
+    """The surface characters of text, and for each the index of the character it came from."""
+    chars, origins = [], []
+    for index, char in enumerate(text):
+        for normal in surface(char):
+            chars.append(normal)
+            origins.append(index)
+    return "".join(chars), origins
+
+
+def _locate(blocks, position: int) -> float:
+    """Where `position` of the first sequence falls in the second, between matching blocks."""
+    previous = (0, 0)
+    for first, second, size in blocks:
+        if position < first:
+            # Between two blocks: spread the unmatched stretch evenly.
+            gap_a, gap_b = first - previous[0], second - previous[1]
+            share = (position - previous[0]) / gap_a if gap_a else 0
+            return previous[1] + share * gap_b
+        if position <= first + size:
+            return second + (position - first)
+        previous = (first + size, second + size)
+    return previous[1]
+
+
+def divide_text(text: str, parts: list[str]) -> tuple[list[str], bool]:
+    """Divide a recording's transcript among its clips, in order, using what the recognizer
+    heard in each clip to find where one ends. A boundary moves to the nearest punctuation mark
+    or space. The flag says whether the division can be trusted: the recognized text matches
+    the transcript well, every boundary found a punctuation mark and no clip is left empty."""
+    if len(parts) <= 1:
+        return [text.strip()], True
+    target, origins = _surface_map(text)
+    heard = [surface(part) for part in parts]
+    joined = "".join(heard)
+    if not target or not joined:
+        return [text.strip()] + [""] * (len(parts) - 1), False
+    matcher = difflib.SequenceMatcher(None, joined, target, autojunk=False)
+    blocks = matcher.get_matching_blocks()
+    matched = sum(size for _a, _b, size in blocks)
+    trusted = matched / max(len(joined), len(target)) >= ALIGNED_SHARE
+    breaks = [0]
+    end = 0
+    for part in heard[:-1]:
+        end += len(part)
+        at = min(len(target) - 1, max(0, round(_locate(blocks, end))))
+        cut = origins[at] if at < len(origins) else len(text)
+        cut, snapped = _snap(text, cut)
+        trusted = trusted and snapped
+        breaks.append(max(cut, breaks[-1]))
+    breaks.append(len(text))
+    pieces = [text[a:b].strip() for a, b in zip(breaks, breaks[1:], strict=False)]
+    return pieces, trusted and all(surface(piece) for piece in pieces)
+
+
+def _snap(text: str, cut: int) -> tuple[int, bool]:
+    """The boundary just after the punctuation run nearest to `cut`, and whether one was near."""
+    best = None
+    for distance in range(SNAP_CHARACTERS + 1):
+        for index in (cut - distance, cut + distance - 1):
+            if 0 <= index < len(text) and not surface(text[index]):
+                best = index
+                break
+        if best is not None:
+            break
+    if best is None:
+        return cut, False
+    while best + 1 < len(text) and not surface(text[best + 1]):
+        best += 1
+    return best + 1, True
+
+
 # ----- backends (run inside the worker) -----
 
 
@@ -916,6 +997,8 @@ def prepare_units(
     staging: Path,
     *,
     split: bool,
+    only: set[str] | None = None,
+    given: dict[str, dict] | None = None,
     cancel: Callable[[], bool] | None = None,
     progress: Callable[[int, int], None] | None = None,
 ) -> tuple[list[dict], dict]:
@@ -923,7 +1006,10 @@ def prepare_units(
 
     Segments are cut from the original samples into `staging`; short files are copied at
     commit. Recordings the project already has with a transcript are skipped, so importing the
-    same folder again never overwrites edits."""
+    same folder again never overwrites edits. `only` keeps the files with these resolved paths;
+    `given` holds, by resolved path, the transcript and style captions a file came with, which
+    its segments divide among themselves (`given`, `piece` on each unit)."""
+    given = given or {}
     project = load_project(root)
     known = {}
     for item in project["materials"]:
@@ -932,6 +1018,8 @@ def prepare_units(
     candidates = sorted(
         p for p in folder.rglob("*") if p.suffix.lower() in AUDIO_SUFFIXES and p.is_file()
     )
+    if only is not None:
+        candidates = [p for p in candidates if str(p.resolve()) in only]
     if not candidates:
         raise BusinessError(t("materials.no_supported_recordings_in_the_selected_folder"))
     units: list[dict] = []
@@ -1000,7 +1088,7 @@ def prepare_units(
             if item.get("source") == source
             and json.dumps(item.get("segment"), sort_keys=True) not in cuts_now
         ]
-        for segment, audio, moved, length, name in pieces:
+        for piece, (segment, audio, moved, length, name) in enumerate(pieces):
             existing = known.get((source, json.dumps(segment, sort_keys=True)))
             if existing and (
                 (segment is not None or existing.get("sha256") == checksum)
@@ -1021,6 +1109,7 @@ def prepare_units(
                     "segment": segment,
                     "length": length,
                     "existing": existing["id"] if existing else None,
+                    **({"given": given[source], "piece": piece} if source in given else {}),
                 }
             )
     if problem is not None and not units and not stats["skipped"]:
@@ -1138,6 +1227,32 @@ def entries_for(units: list[dict], backends: list[Backend], outputs: list[list[s
     return entries
 
 
+def divide_given(units: list[dict], entries: list[dict]) -> None:
+    """Entries of units that came with a transcript take their share of it instead of what the
+    recognizer heard, which only located the boundaries, and the style captions of their file.
+    A division that cannot be trusted marks its recordings for review."""
+    groups: dict[str, list[int]] = {}
+    for index, unit in enumerate(units):
+        if unit.get("given") and clean_field(unit["given"].get("text")):
+            groups.setdefault(unit["source"], []).append(index)
+    for indexes in groups.values():
+        indexes.sort(key=lambda index: units[index]["piece"])
+        given = units[indexes[0]]["given"]
+        heard = [entries[index]["text"] for index in indexes]
+        pieces, trusted = divide_text(given["text"], heard)
+        for index, piece in zip(indexes, pieces, strict=True):
+            entry = entries[index]
+            entry["asr"] = {
+                **entry["asr"],
+                # On review the page shows what was heard beside the divided transcript.
+                "check_backend": None if trusted else entry["asr"]["backend"],
+                "check_text": None if trusted else entry["text"],
+                "needs_review": entry["asr"].get("needs_review", False) or not trusted,
+            }
+            entry["text"] = piece
+            entry["style_captions"] = given.get("style_captions") or []
+
+
 def model_paths(backend: Backend) -> dict[str, Path]:
     paths = {}
     for model in backend.models:
@@ -1211,11 +1326,14 @@ def run_import(
         if again:
             units, stats = project_units(root, again, cancel=channel.stopped, progress=reading)
         else:
+            only = payload.get("only")
             units, stats = prepare_units(
                 root,
                 Path(payload["folder"]),
                 staging,
                 split=bool(payload.get("split", True)),
+                only=set(only) if only is not None else None,
+                given=payload.get("given"),
                 cancel=channel.stopped,
                 progress=reading,
             )
@@ -1245,7 +1363,12 @@ def run_import(
             )
 
             def first(indexes, texts):
-                found = {units[i]["placed"]: text for i, text in zip(indexes, texts, strict=True)}
+                # A recording with its own transcript shows it once divided, not what was heard.
+                found = {
+                    units[i]["placed"]: text
+                    for i, text in zip(indexes, texts, strict=True)
+                    if not units[i].get("given")
+                }
                 record_transcripts(root, channel.task_id, {k: v for k, v in found.items() if k})
 
             for unit in units:
@@ -1271,9 +1394,9 @@ def run_import(
             check_cancel(channel.stopped)
             channel.emit("stage", message=t("asr.saving_recordings"))
             saving = time.perf_counter()
-            items = import_transcribed(
-                root, entries_for(units, backends, outputs), replaced=stats.get("replaced", ())
-            )
+            entries = entries_for(units, backends, outputs)
+            divide_given(units, entries)
+            items = import_transcribed(root, entries, replaced=stats.get("replaced", ()))
             placed = False
             print(f"[timing] saving {time.perf_counter() - saving:.2f} s", flush=True)
         else:
