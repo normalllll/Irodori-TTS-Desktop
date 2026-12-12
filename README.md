@@ -145,9 +145,9 @@ The server hands SKILL.md to the client as its instructions.
 caption. The rules, wordings by situation and the index of the vocabulary are in SKILL.md. Run
 `check_text` before every generation.
 
-The local API runs one task at a time and answers `409` while another runs; it listens on this
-computer only and has no password. Settings left out take the values the app saved for that
-voice on the Generate page.
+The local API runs one compute task at a time and answers `409` while another runs (a model
+download runs beside it); it listens on this computer only and has no password. Settings left
+out take the values the app saved for that voice on the Generate page.
 
 | Parameter | Default | Meaning and use |
 |---|---|---|

@@ -30,6 +30,7 @@
   "stopped": "已停止",
   "task_complete": "任务完成",
   "training_did_not_start": "预处理已完成，但训练没有开始：{reason}",
+  "follow_up_did_not_start": "下载已完成，但等待它的任务没有开始：{reason}",
   "training_recommendation": "训练参数推荐",
   "transcription": "自动转写",
   "verify_resources": "校验基础模型",

@@ -90,8 +90,7 @@ class ProjectList(BaseModel):
 
 
 def is_busy(state: ServerState, root: Path) -> bool:
-    busy = state.busy_project()
-    return busy is not None and Path(busy).resolve() == root.resolve()
+    return state.project_busy(root)
 
 
 def summary(state: ServerState, root: Path, project: dict) -> dict:

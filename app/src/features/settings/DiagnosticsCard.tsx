@@ -21,7 +21,7 @@ import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { pickSaveFile, revealPath } from '@/platform/files'
 import { taskKindKey } from '@/shell/taskKind'
-import { useTaskStore } from '@/stores/tasks'
+import { laneOf, useTaskStore } from '@/stores/tasks'
 import { lastFailedTask } from './logic'
 import { Card, PathText, Row } from './parts'
 
@@ -92,13 +92,16 @@ export function DiagnosticsCard() {
   const queryClient = useQueryClient()
   const label = useTaskLabel()
   const tasks = useRecentTasks().data ?? []
-  const busy = useTaskStore((state) => Object.keys(state.tasks).length > 0)
+  const running = useTaskStore((state) => state.tasks)
   const [selected, setSelected] = useState<string | null>(null)
   const [shown, setShown] = useState<TaskView | null>(null)
   const [includeLogs, setIncludeLogs] = useState(false)
   const [exported, setExported] = useState<string | null>(null)
   const current = tasks.find((task) => task.id === selected) ?? tasks[0]
   const failed = lastFailedTask(tasks)
+  // A retry waits only for its own lane: a download does not hold up compute work.
+  const busy =
+    !!failed && Object.values(running).some((task) => laneOf(task.kind) === laneOf(failed.kind))
 
   const exportBundle = async () => {
     const destination = await pickSaveFile({

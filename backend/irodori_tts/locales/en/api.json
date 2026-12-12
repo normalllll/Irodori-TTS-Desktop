@@ -1,5 +1,6 @@
 {
   "busy": "Another task is running.",
+  "busy_downloading": "Model files are being downloaded or copied; try again once that ends.",
   "forbidden": "Requests must be addressed to localhost.",
   "invalid_field": "Invalid value for {field}.",
   "invalid_json": "Send a JSON object with Content-Type: application/json.",

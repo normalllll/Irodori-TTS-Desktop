@@ -40,6 +40,8 @@ export interface PreprocessStepProps {
   /** This project's preprocessing while it runs. */
   task: TaskView | undefined
   busy: boolean
+  /** Compute work runs elsewhere; preprocessing starts once it has ended. */
+  waiting: boolean
   onOpenRecording: (id: string | null) => void
   onTrain: () => void
 }
@@ -61,6 +63,7 @@ export function PreprocessStep({
   project,
   task,
   busy,
+  waiting,
   onOpenRecording,
   onTrain,
 }: PreprocessStepProps) {
@@ -93,7 +96,17 @@ export function PreprocessStep({
     [taskId],
   )
 
-  const start = useStartPreprocess(project.id)
+  const startPreprocess = useStartPreprocess(project.id)
+  const [starting, setStarting] = useState(false)
+  const start = async () => {
+    if (starting) return
+    setStarting(true)
+    try {
+      await startPreprocess()
+    } finally {
+      setStarting(false)
+    }
+  }
 
   const refresh = () => {
     void client.invalidateQueries({ queryKey: projectKeys.all })
@@ -306,7 +319,7 @@ export function PreprocessStep({
             <Button
               variant="primary"
               size="pill"
-              disabled={issues.length > 0 || included.length === 0}
+              disabled={issues.length > 0 || included.length === 0 || waiting || starting}
               onClick={() => void start()}
             >
               {head === 'failed' || head === 'stopped' || head === 'changed'
@@ -315,6 +328,9 @@ export function PreprocessStep({
             </Button>
           )}
         </div>
+        {waiting && head !== 'running' && head !== 'done' && (
+          <p className="m-0 text-right text-xs text-muted">{t('page_models.wait_for_task')}</p>
+        )}
       </section>
 
       <section

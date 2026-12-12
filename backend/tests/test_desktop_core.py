@@ -2101,7 +2101,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         asr.place_transcribing(self.root, units, "killed")
         self.assertEqual(len(load_project(self.root)["materials"]), 3)
         # Left alone while the project's task still runs.
-        recover_records(store, busy_project=str(self.root))
+        recover_records(store, busy_projects=[str(self.root)])
         self.assertEqual(len(load_project(self.root)["materials"]), 3)
         recover_records(store)
         self.assertEqual(load_project(self.root)["materials"], before["materials"])

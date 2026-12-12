@@ -27,7 +27,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** Busy */
+    /**
+     * Busy
+     * @description Whether either lane runs a task; the compute task is the one described.
+     */
     get: operations['busy_v1_tasks_busy_get']
     put?: never
     post?: never
@@ -48,7 +51,7 @@ export interface paths {
     put?: never
     /**
      * Stop Current
-     * @description Stop whatever runs at its next safe point (training saves first).
+     * @description Stop whatever runs, in both lanes, at its next safe point (training saves first).
      */
     post: operations['stop_current_v1_tasks_stop_post']
     delete?: never
@@ -105,7 +108,7 @@ export interface paths {
     put?: never
     /**
      * Force Stop
-     * @description End the compute process now; what it has not saved is lost.
+     * @description End the task's process now; what it has not saved is lost.
      */
     post: operations['force_stop_v1_tasks__task_id__force_stop_post']
     delete?: never

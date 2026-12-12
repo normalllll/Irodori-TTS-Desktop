@@ -1,7 +1,8 @@
-"""What every route shares: the data folder, the task manager and the event hub."""
+"""What every route shares: the data folder, the task lanes and the event hub."""
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import threading
 import time
@@ -18,8 +19,16 @@ from irodori_tts.desktop.training import create_run, delete_run
 from irodori_tts.desktop.voices import model_sample_finished, training_preview_payload
 from irodori_tts.desktop.voices import voice_entries as list_voices
 
+from .errors import ApiError, busy_key
 from .events import EventHub
-from .tasks import WORKER_MODULE, TaskManager, TasksHeld, TaskState
+from .tasks import (
+    DOWNLOAD_KINDS,
+    WORKER_MODULE,
+    TaskManager,
+    TasksHeld,
+    TaskState,
+    resource_action,
+)
 
 # How long a run created after preprocessing waits for a project another request holds.
 PROJECT_LOCK_WAIT = 10.0
@@ -36,15 +45,32 @@ class ServerState:
         if (layer := pytorch_layer.layer_root()) is not None:
             pytorch_layer.apply_pending(layer)
         self.hub = EventHub()
-        self.tasks = TaskManager(self.store, repo, worker_module=worker_module)
-        self.tasks.event_listeners.append(self.hub.task_event)
-        self.tasks.finish_listeners.append(self.task_finished)
+        # Two lanes decided under one lock: compute work (the GPU), and model downloads.
+        lock = threading.RLock()
+        self.tasks = TaskManager(
+            self.store,
+            repo,
+            worker_module=worker_module,
+            owns=lambda kind: kind not in DOWNLOAD_KINDS,
+            lock=lock,
+        )
+        self.downloads = TaskManager(
+            self.store,
+            repo,
+            worker_module=worker_module,
+            owns=lambda kind: kind in DOWNLOAD_KINDS,
+            lock=lock,
+        )
+        for lane in self.lanes:
+            lane.event_listeners.append(self.hub.task_event)
+            lane.finish_listeners.append(self.task_finished)
+            lane.hand_on = self.hand_on
         self.device: dict | None = None
         self.device_lock = threading.Lock()
         # The external API's own server, while the settings switch it on.
         self.external = None
         self.external_problem = None
-        recover_records(self.store, busy_project=self.busy_project())
+        recover_records(self.store, busy_projects=self.busy_projects())
 
     # Shared lookups
 
@@ -69,8 +95,6 @@ class ServerState:
             return None
         voices = self.voice_entries()
         if voice_id not in voices:
-            from .errors import ApiError
-
             raise ApiError(404, t("api.unknown_voice", voice=str(voice_id)))
         return voices[voice_id]
 
@@ -86,22 +110,130 @@ class ServerState:
         gpu = (self.device or {}).get("gpu")
         return model_files.card_memory_gb(gpu["total_mib"]) if gpu else None
 
-    def busy_project(self) -> str | None:
-        current = self.tasks.current
-        return current.get("project") if current and self.tasks.busy else None
+    # Lanes
+
+    @property
+    def lanes(self) -> tuple[TaskManager, TaskManager]:
+        return (self.tasks, self.downloads)
+
+    def lane_for(self, kind: str) -> TaskManager:
+        return self.downloads if kind in DOWNLOAD_KINDS else self.tasks
+
+    def find_task(self, task_id: str) -> tuple[TaskManager, dict] | tuple[None, None]:
+        """The task with this id and the lane it belongs to."""
+        for lane in self.lanes:
+            if (task := lane.find(task_id)) is not None:
+                return lane, task
+        return None, None
+
+    def all_tasks(self) -> list[dict]:
+        """Every lane's tasks, newest first."""
+        with self.tasks.lock:
+            tasks = [task for lane in self.lanes for task in lane.tasks]
+        return sorted(tasks, key=lambda task: task.get("created") or "", reverse=True)
+
+    def running(self) -> list[tuple[TaskManager, dict]]:
+        """The task each busy lane runs, compute first."""
+        with self.tasks.lock:
+            return [(lane, lane.current) for lane in self.lanes if lane.busy and lane.current]
+
+    def busy_projects(self) -> set[str]:
+        return {task["project"] for _lane, task in self.running() if task.get("project")}
+
+    def project_busy(self, root: Path) -> bool:
+        root = root.resolve()
+        return any(Path(project).resolve() == root for project in self.busy_projects())
+
+    @staticmethod
+    def _refusal(task: dict | None) -> ApiError:
+        return ApiError(409, t(busy_key(task)), task_id=task["id"] if task else None)
+
+    @staticmethod
+    def _conflict(step: dict, running: dict) -> bool:
+        """Whether a task of one lane must wait for what the other lane runs: installing the
+        compute environment or an add-on replaces code a compute task loads, and a repair or
+        update rewrites model files a compute task reads."""
+        kinds = {step["kind"], running["kind"]}
+        if "pytorch" in kinds or kinds == {"addon", "transcribe"}:
+            return True
+        actions = {resource_action(step) if step["kind"] == "resources" else None}
+        actions.add(running.get("action"))
+        return "resources" in kinds and bool(actions & {"repair", "update"})
+
+    def check_start(self, payload: dict) -> None:
+        """Refuse a task, with what holds it up, when a lane any step of its chain runs in is
+        busy or the other lane runs work it conflicts with."""
+        with self.tasks.lock:
+            step = payload
+            while step:
+                lane = self.lane_for(step["kind"])
+                if lane.busy:
+                    raise self._refusal(lane.current)
+                self.check_conflicts(step)
+                step = step.get("then")
+
+    def check_conflicts(self, step: dict) -> None:
+        """Refuse a task the other lane's running work conflicts with; its own lane decides
+        the rest (a sample made while its run trains)."""
+        lane = self.lane_for(step["kind"])
+        with self.tasks.lock:
+            for other in self.lanes:
+                if other is not lane and other.busy and other.current:
+                    if self._conflict(step, other.current):
+                        raise self._refusal(other.current)
 
     def require_idle(self) -> None:
-        if self.tasks.busy:
-            from .errors import ApiError
+        """Before compute work: the compute lane is free and no download conflicts with it."""
+        self.check_start({"kind": "generate"})
 
-            current = self.tasks.current
-            raise ApiError(409, t("api.busy"), task_id=current["id"] if current else None)
+    def require_all_idle(self) -> None:
+        """Before work on the model files themselves: neither lane runs anything."""
+        with self.tasks.lock:
+            for _lane, task in self.running():
+                raise self._refusal(task)
 
     def start(self, payload: dict) -> dict:
-        """Start a task; refused while another runs."""
+        """Start a task in its lane; refused while that lane is busy or the work conflicts."""
         with self.tasks.lock:
-            self.require_idle()
-            return self.tasks.start(payload)
+            self.check_start(payload)
+            return self.lane_for(payload["kind"]).start(payload)
+
+    def hand_on(self, task: dict, follow: dict) -> None:
+        """A finished download's chained task belongs to the other lane (a transcription that
+        waited for its models): start it there, or tell why it did not start."""
+        try:
+            self.start(follow)
+        except Exception as exc:
+            reason = getattr(exc, "message", None) or str(exc)
+            self.lane_for(task["kind"]).announce(
+                task,
+                "error",
+                message=t("tasks.follow_up_did_not_start", reason=reason),
+                status=task["status"],
+            )
+
+    @contextlib.asynccontextmanager
+    async def exclusive_files(self):
+        """Hold both lanes for work on model files: no download may write them meanwhile and
+        the compute process lets go of them. The value is whether it did."""
+
+        def hold():
+            with self.tasks.lock:
+                lane = self.downloads
+                if lane.held or lane.closing or lane.busy:
+                    raise TasksHeld(lane.current if lane.busy else None)
+                lane.held = True
+
+        def unhold():
+            with self.tasks.lock:
+                self.downloads.held = False
+
+        await asyncio.to_thread(hold)
+        try:
+            async with self.tasks.exclusive() as released:
+                yield released
+        finally:
+            await asyncio.to_thread(unhold)
 
     # What follows a finished task
 
@@ -116,7 +248,7 @@ class ServerState:
         if task.get("project"):
             recover_records(
                 self.store,
-                busy_project=self.busy_project(),
+                busy_projects=self.busy_projects(),
                 only=Path(task["project"]).resolve(),
             )
         if task["kind"] == "generate" and task["status"] == TaskState.COMPLETED:
@@ -146,13 +278,12 @@ class ServerState:
         root = Path(task["project"])
         run = None
         try:
-            if self.tasks.busy:
-                raise TasksHeld(self.tasks.current)
+            self.require_idle()
             base = self.training_base(then.get("base"))
             run = self._create_run_when_unlocked(root, then, base)
             # Another task may have started while the run was being created.
             self.tasks.start_idle({"kind": "train", "project": str(root), "run": str(run)})
-        except (BusinessError, TasksHeld, OSError, ValueError) as exc:
+        except (ApiError, BusinessError, TasksHeld, OSError, ValueError) as exc:
             if run is not None:
                 self._discard_untrained_run(root, run)
             reason = getattr(exc, "message", None) or str(exc)

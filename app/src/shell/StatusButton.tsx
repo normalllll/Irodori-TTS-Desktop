@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '@/api/client'
 import { showApiError } from '@/api/messages'
 import { useEnvironment, useResources } from '@/api/resources'
-import { forceStopTask, stopCurrentTask, taskDetail } from '@/api/settings'
+import { forceStopTask, taskDetail } from '@/api/settings'
 import type { Schema } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
@@ -17,8 +17,8 @@ import { formatProgress } from '@/features/start/format'
 import { DOWNLOAD_KINDS } from '@/features/start/logic'
 import { useTaskDetail } from '@/features/start/useTaskDetail'
 import { useBackendStore } from '@/stores/backend'
-import { useTaskStore, type RunningTask } from '@/stores/tasks'
-import { destinationOf, percentOf, pickTask } from './statusState'
+import { laneTasks, useTaskStore, type RunningTask } from '@/stores/tasks'
+import { destinationOf, percentOf } from './statusState'
 import { taskKindKey } from './taskKind'
 
 const ACTION_NAMES: Record<string, string> = {
@@ -172,8 +172,8 @@ function Running({ task }: { task: RunningTask }) {
   const stop = async () => {
     useTaskStore.getState().setStatus(task.id, 'stopping')
     try {
-      // Both stop at the next safe point; training saves a checkpoint first.
-      await (task.kind === 'train' ? api.cancelTask(task.id) : stopCurrentTask())
+      // It stops at the next safe point; training saves a checkpoint first.
+      await api.cancelTask(task.id)
     } catch (error) {
       useTaskStore.getState().setStatus(task.id, task.status)
       showApiError(t, t('app_shell.toast_stop_failed'), error)
@@ -255,19 +255,20 @@ function Running({ task }: { task: RunningTask }) {
   )
 }
 
-/** The pill in the title bar: that the app is ready, on which card, or what runs. It opens the
- * details, and for a task its actions. */
+/** The pills in the title bar: that the app is ready, on which card, or what runs, one pill for
+ * the compute work and one for a download beside it. Each opens the details, and for a task its
+ * actions. */
 export function StatusButton() {
   const { t } = useTranslation()
   const tasks = useTaskStore((state) => state.tasks)
-  const task = pickTask(tasks)
+  const running = laneTasks(tasks)
   const backend = useBackendStore((state) => state.status)
   return (
-    <section aria-label={t('app_shell.status_label')} className="flex min-w-0">
+    <section aria-label={t('app_shell.status_label')} className="flex min-w-0 gap-1.5">
       {backend !== 'ready' ? (
         <Offline exited={backend === 'exited'} />
-      ) : task ? (
-        <Running task={task} />
+      ) : running.length > 0 ? (
+        running.map((task) => <Running key={task.id} task={task} />)
       ) : (
         <Idle />
       )}

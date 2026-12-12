@@ -1,5 +1,6 @@
 {
   "busy": "正在运行其他任务。",
+  "busy_downloading": "正在下载或复制模型文件，结束后再试。",
   "forbidden": "请求必须发往本机地址。",
   "invalid_field": "{field} 的值无效。",
   "invalid_json": "请发送 JSON 对象，并设置 Content-Type: application/json。",

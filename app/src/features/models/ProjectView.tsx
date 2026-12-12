@@ -157,7 +157,7 @@ export function ProjectView({
               {t('page_models.export_project')}
             </MenuItem>
             {step === 'preprocess' && project.initialized && (
-              <MenuItem disabled={projectBusy} onClick={() => void preprocess()}>
+              <MenuItem disabled={projectBusy || busy} onClick={() => void preprocess()}>
                 {t('page_models.preprocess_again')}
               </MenuItem>
             )}
@@ -201,6 +201,7 @@ export function ProjectView({
           project={project}
           task={task}
           busy={projectBusy}
+          waiting={busy && !projectBusy}
           onOpenRecording={(id) => {
             setFocus({ id })
             onStep('recordings')

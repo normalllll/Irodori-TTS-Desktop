@@ -105,9 +105,9 @@ def clean(state: State, body: CleanRequest):
         if entry is None:
             continue
         root = Path(entry["root"])
-        if entry["kind_id"] == "partial_downloads" and state.tasks.busy:
+        if entry["kind_id"] == "partial_downloads" and state.downloads.busy:
             raise BusinessError(t("settings_page.wait_for_compute_or_download_tasks_before"))
-        if state.busy_project() and Path(state.busy_project()).resolve() == root.resolve():
+        if state.project_busy(root):
             raise BusinessError(t("settings_page.a_project_task_is_running_wait_before"))
         if entry.get("referenced"):
             raise BusinessError(t("settings_page.this_is_the_recovery_checkpoint_used_by"))
