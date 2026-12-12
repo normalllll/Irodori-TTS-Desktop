@@ -18,6 +18,7 @@ import { cn } from '@/components/ui/cn'
 import { confirm } from '@/components/ui/confirm'
 import { MiniWaveform } from '@/features/audio/MiniWaveform'
 import { pickSaveFile } from '@/platform/files'
+import { useBusy } from './data'
 import { voiceStateText } from './ModelList'
 import { formatLearningRate } from './state'
 import { PlayButton, SectionLabel, WELL } from './ui'
@@ -29,6 +30,8 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
   const client = useQueryClient()
   const navigate = useNavigate()
   const [sampling, setSampling] = useState<string | null>(null)
+  // A sample is compute work: it waits for the task under way, a download does not count.
+  const busy = useBusy()
   const [version, setVersion] = useState(0)
   const path = voice.preview ? `${voicePreviewPath(voice.id)}?v=${version}` : null
   // The waveform fills its row, as wide as the window makes it.
@@ -146,12 +149,17 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
         >
           <div className="flex items-center gap-2.5">
             <SectionLabel>{t('page_models.sample')}</SectionLabel>
-            <Button size="sm" disabled={!!sampling} onClick={() => void regenerate()}>
+            <Button size="sm" disabled={!!sampling || busy} onClick={() => void regenerate()}>
               <ArrowSync16Regular aria-hidden />
               {sampling
                 ? t('page_models.sampling')
                 : t(path ? 'page_models.regenerate' : 'page_models.make_sample')}
             </Button>
+            {busy && !sampling && (
+              <span className="min-w-0 text-xs text-muted">
+                {t('page_models.sample_wait_for_task')}
+              </span>
+            )}
           </div>
           {voice.preview_text && (
             <div

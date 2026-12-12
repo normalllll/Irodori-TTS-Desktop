@@ -10,7 +10,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from irodori_tts.desktop.messages import BusinessError, Message, message_json, t
 
-from .tasks import TasksHeld
+from .tasks import DOWNLOAD_KINDS, TasksHeld
+
+
+def busy_key(task: dict | None) -> str:
+    """The refusal for a lane that runs this task."""
+    return "api.busy_downloading" if task and task["kind"] in DOWNLOAD_KINDS else "api.busy"
 
 
 class ErrorMessage(BaseModel):
@@ -61,7 +66,7 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(TasksHeld)
     async def held(_request: Request, exc: TasksHeld):
         extra = {"task_id": exc.task["id"]} if exc.task else {}
-        return JSONResponse(body(t("api.busy"), **extra), status_code=409)
+        return JSONResponse(body(t(busy_key(exc.task)), **extra), status_code=409)
 
     @app.exception_handler(BusinessError)
     async def business_error(_request: Request, exc: BusinessError):

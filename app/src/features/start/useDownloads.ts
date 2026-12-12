@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { api } from '@/api/client'
 import { showApiError } from '@/api/messages'
 import {
   importPytorch,
@@ -8,9 +9,8 @@ import {
   useEnvironment,
   useResources,
 } from '@/api/resources'
-import { stopCurrentTask } from '@/api/settings'
 import { pickFiles } from '@/platform/files'
-import { useTaskStore } from '@/stores/tasks'
+import { laneOf, useTaskStore } from '@/stores/tasks'
 import { beginDownload, useDownloadStore } from './downloadStore'
 import { COMPUTE_KEY, runningDownload, summarize } from './logic'
 import { useTaskDetail } from './useTaskDetail'
@@ -73,8 +73,10 @@ export function useDownloads() {
   }
 
   const pause = async () => {
+    const downloading = Object.values(tasks).find((task) => laneOf(task.kind) === 'download')
+    if (!downloading) return
     try {
-      await stopCurrentTask()
+      await api.cancelTask(downloading.id)
     } catch (error) {
       showApiError(t, t('app_shell.toast_stop_failed'), error)
     }
@@ -86,8 +88,8 @@ export function useDownloads() {
     asr,
     task,
     rate: task ? (detail?.rate ?? null) : null,
-    /** Another task, of any kind, keeps a new one from starting. */
-    busy: Object.keys(tasks).length > 0,
+    /** Another download, import or export keeps a new one from starting; compute work does not. */
+    busy: Object.values(tasks).some((task) => laneOf(task.kind) === 'download'),
     current: download.current,
     requested: download.requested,
     failures: download.failures,

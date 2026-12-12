@@ -274,7 +274,7 @@ def batch(state: State, body: BatchRequest):
 
 @router.get("/v1/tasks/{task_id}", response_model=TaskResponse, response_model_exclude_none=True)
 def task(state: State, request: Request, task_id: str):
-    found = state.tasks.find(task_id)
+    _lane, found = state.find_task(task_id)
     if found is None:
         raise ApiError(404, t("api.unknown_task"))
     body = task_summary(request, found)
@@ -297,13 +297,13 @@ def task(state: State, request: Request, task_id: str):
 @router.post("/v1/tasks/{task_id}/cancel", response_model=TaskSummary)
 def cancel(state: State, request: Request, task_id: str):
     """Stop the running task at its next safe point."""
-    tasks = state.tasks
-    with tasks.lock:
+    with state.tasks.lock:
+        tasks, found = state.find_task(task_id)
+        if found is None:
+            raise ApiError(404, t("api.unknown_task"))
         current = tasks.current
         if not current or current["id"] != task_id or not tasks.busy:
-            if tasks.find(task_id) is not None:
-                raise ApiError(409, t("api.not_running"))
-            raise ApiError(404, t("api.unknown_task"))
+            raise ApiError(409, t("api.not_running"))
         tasks.stop()
         return task_summary(request, current)
 

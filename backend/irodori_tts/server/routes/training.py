@@ -151,12 +151,14 @@ def create(state: State, project_id: str, body: CreateRun):
     task = None
     if body.start:
         with state.tasks.lock:
-            if state.tasks.busy:
+            try:
+                state.require_idle()
+            except ApiError:
                 # A task started meanwhile: the run that was never trained goes, so it
                 # neither lingers as interrupted nor takes the voice name.
                 with project_lock(root):
                     remove_tree(run_root.parent, run_root)
-                state.require_idle()
+                raise
             task = state.tasks.start({"kind": "train", "project": str(root), "run": str(run_root)})
     _root, run_root, run = run_entry(state, project_id, _run_id(run_root))
     project = load_project(root)
@@ -278,6 +280,8 @@ def sample(state: State, project_id: str, run_id: str, body: SampleRequest):
     root, run_root, _run = run_entry(state, project_id, run_id)
     checkpoint = checkpoint_in_run(run_root, body.checkpoint) if body.checkpoint else None
     payload = training_preview_payload(root, run_root, state.bases(), checkpoint)
+    # Checked before: the sample copies its checkpoint outside the lock.
+    state.check_conflicts(payload)
     return started(state.tasks.preview(payload))
 
 

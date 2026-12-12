@@ -246,7 +246,7 @@ async def remove_base(state: State, base_id: str):
             base_models.remove_catalog_files(root, base)
 
     # No task starts until the files are gone; the resident worker lets go of the checkpoint.
-    async with state.tasks.exclusive() as released:
+    async with state.exclusive_files() as released:
         if not released:
             raise BusinessError(t("library_page.compute_process_still_holds_the_files"))
         await run_in_threadpool(remove)
@@ -312,7 +312,7 @@ def speech_recognition(state: State):
 
 @router.delete("/v1/asr/addons/{key}", response_model=Accepted)
 def remove_addon(state: State, key: str):
-    state.require_idle()
+    state.require_all_idle()
     if key not in asr.ADDONS:
         raise ApiError(404, t("api.not_found"))
     asr.remove_addon(key)
@@ -321,7 +321,7 @@ def remove_addon(state: State, key: str):
 
 @router.delete("/v1/asr/models/{key}", response_model=Accepted)
 def remove_asr_models(state: State, key: str):
-    state.require_idle()
+    state.require_all_idle()
     if key not in asr.BACKEND_BY_KEY:
         raise ApiError(404, t("api.not_found"))
     for model in asr.backend_for(key).models:

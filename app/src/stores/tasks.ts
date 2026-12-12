@@ -24,6 +24,32 @@ export interface TaskFailure {
 
 type Tasks = Record<string, RunningTask>
 
+/** Task kinds that only fetch, install or copy model files. The backend runs them in a lane of
+ * their own, beside the compute lane every other kind runs in, so neither holds up the other. */
+const DOWNLOAD_LANE_KINDS: ReadonlySet<string> = new Set([
+  'resources',
+  'models',
+  'addon',
+  'pytorch',
+  'import_models',
+  'export_models',
+])
+
+export type Lane = 'download' | 'compute'
+
+export const laneOf = (kind: string): Lane =>
+  DOWNLOAD_LANE_KINDS.has(kind) ? 'download' : 'compute'
+
+/** The task each lane runs, compute first. */
+export function laneTasks(tasks: Tasks): RunningTask[] {
+  const lanes: Lane[] = ['compute', 'download']
+  return lanes.flatMap((lane) => {
+    const own = Object.values(tasks).filter((task) => laneOf(task.kind) === lane)
+    const task = own.findLast((candidate) => candidate.status !== 'queued') ?? own.at(-1)
+    return task ? [task] : []
+  })
+}
+
 const FINAL_EVENTS = new Set(['result', 'error', 'cancelled'])
 // Describe the worker process, not the progress of a task.
 const SILENT_EVENTS = new Set(['sources', 'loaded'])

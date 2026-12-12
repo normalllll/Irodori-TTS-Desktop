@@ -58,6 +58,7 @@ class ServerCase(unittest.TestCase):
         self.state = ServerState(self.root, **options)
         if not self.fake_worker:
             self.launch = patch.object(self.state.tasks, "_launch").start()
+            self.download_launch = patch.object(self.state.downloads, "_launch").start()
         self.client = TestClient(create_app(self.state, TOKEN, poll=self.poll))
         self.client.__enter__()
         self.addCleanup(self.client.__exit__, None, None, None)
@@ -71,11 +72,15 @@ class ServerCase(unittest.TestCase):
         )
 
     def payload(self, task_id=None):
-        task = self.state.tasks.find(task_id) if task_id else self.state.tasks.current
-        return read_json(self.state.tasks.task_dir(task) / "request.json")
+        if task_id:
+            lane, task = self.state.find_task(task_id)
+        else:
+            lane, task = self.state.running()[0]
+        return read_json(lane.task_dir(task) / "request.json")
 
     def finish_current(self, status=TaskState.COMPLETED):
-        self.state.tasks.current["status"] = status
+        for _lane, task in self.state.running():
+            task["status"] = status
 
 
 class AccessTests(ServerCase):
@@ -226,7 +231,7 @@ class ResourceTests(ServerCase):
         )
         busy = self.post("/v1/resources/repair")
         self.assertEqual(busy.status_code, 409)
-        self.assertEqual(busy.json()["error"]["key"], "api.busy")
+        self.assertEqual(busy.json()["error"]["key"], "api.busy_downloading")
         self.assertIn("task_id", busy.json())
 
     def test_speech_recognition_and_model_packs(self):
@@ -234,6 +239,106 @@ class ResourceTests(ServerCase):
         self.assertTrue(listing["backends"])
         answer = self.post("/v1/model-packs/import", {"source": "pack.zip"})
         self.assertEqual(self.payload(answer.json()["task_id"])["source"], "pack.zip")
+
+
+class LaneTests(ServerCase):
+    """Downloads run in a lane of their own; compute work waits only for what it conflicts with."""
+
+    def run_in(self, lane, kind, **fields):
+        lane.current = {"id": f"running-{kind}", "kind": kind, "status": TaskState.RUNNING}
+        lane.current.update(fields)
+
+    def refusal(self, payload):
+        from irodori_tts.server.errors import ApiError
+
+        with self.assertRaises(ApiError) as caught:
+            self.state.check_start(payload)
+        return caught.exception.message.key
+
+    def test_a_download_does_not_hold_up_compute_work(self):
+        self.run_in(self.state.downloads, "models")
+        for kind in ("initialize", "train", "transcribe", "generate"):
+            self.state.check_start({"kind": kind})
+        self.state.require_idle()
+        self.assertEqual(self.refusal({"kind": "resources"}), "api.busy_downloading")
+        self.assertEqual(self.refusal({"kind": "import_models"}), "api.busy_downloading")
+        from irodori_tts.server.errors import ApiError
+
+        with self.assertRaises(ApiError):
+            self.state.require_all_idle()
+
+    def test_compute_work_does_not_hold_up_a_download(self):
+        self.run_in(self.state.tasks, "train")
+        for payload in (
+            {"kind": "models"},
+            {"kind": "resources", "bases": ["v5-small"]},
+            {"kind": "resources", "verify": True},
+            {"kind": "import_models"},
+        ):
+            self.state.check_start(payload)
+        self.assertEqual(self.refusal({"kind": "initialize"}), "api.busy")
+
+    def test_work_that_replaces_what_the_other_lane_uses_waits(self):
+        self.run_in(self.state.tasks, "transcribe")
+        self.assertEqual(self.refusal({"kind": "addon"}), "api.busy")
+        self.assertEqual(self.refusal({"kind": "pytorch"}), "api.busy")
+        self.assertEqual(self.refusal({"kind": "resources", "repair": True}), "api.busy")
+        self.assertEqual(self.refusal({"kind": "resources", "update": True}), "api.busy")
+        self.state.tasks.current = None
+        self.run_in(self.state.downloads, "pytorch")
+        self.assertEqual(self.refusal({"kind": "generate"}), "api.busy_downloading")
+        self.run_in(self.state.downloads, "resources", action="repair")
+        self.assertEqual(self.refusal({"kind": "train"}), "api.busy_downloading")
+        self.run_in(self.state.downloads, "addon")
+        self.assertEqual(self.refusal({"kind": "transcribe"}), "api.busy_downloading")
+        self.state.check_start({"kind": "train"})
+
+    def test_a_sample_during_training_still_waits_for_an_install(self):
+        self.run_in(self.state.tasks, "train")
+        self.state.check_conflicts({"kind": "preview"})
+        self.run_in(self.state.downloads, "pytorch")
+        from irodori_tts.server.errors import ApiError
+
+        with self.assertRaises(ApiError):
+            self.state.check_conflicts({"kind": "preview"})
+
+    def test_a_chain_needs_every_lane_it_reaches(self):
+        self.run_in(self.state.tasks, "train")
+        chain = {"kind": "models", "backends": ["x"], "then": {"kind": "transcribe"}}
+        self.assertEqual(self.refusal(chain), "api.busy")
+
+    def test_a_download_hands_its_compute_follow_up_to_the_compute_lane(self):
+        task = self.state.downloads.start({"kind": "models", "backends": ["x"]})
+        follow = {"kind": "transcribe", "project": "p"}
+        with patch("irodori_tts.server.tasks.require_ready"):
+            self.state.hand_on(task, follow)
+        self.assertEqual(self.state.tasks.current["kind"], "transcribe")
+        self.assertIs(self.state.downloads.current, task)
+
+    def test_a_follow_up_that_cannot_start_says_why(self):
+        task = self.state.downloads.start({"kind": "models", "backends": ["x"]})
+        task["status"] = TaskState.COMPLETED
+        self.run_in(self.state.tasks, "train")
+        events = []
+        self.state.downloads.event_listeners.append(
+            lambda task, event, fields: events.append((event, fields))
+        )
+        self.state.hand_on(task, {"kind": "transcribe", "project": "p"})
+        self.assertEqual(events[-1][0], "error")
+        self.assertEqual(events[-1][1]["message"].key, "tasks.follow_up_did_not_start")
+
+    def test_task_routes_see_both_lanes(self):
+        download = self.state.downloads.start({"kind": "models", "backends": ["x"]})
+        with patch("irodori_tts.server.tasks.require_ready"):
+            compute = self.state.start({"kind": "transcribe", "project": "p"})
+        listed = [task["id"] for task in self.get("/v1/tasks").json()["tasks"]]
+        self.assertEqual(set(listed), {download["id"], compute["id"]})
+        self.assertEqual(self.get(f"/v1/tasks/{download['id']}/detail").json()["kind"], "models")
+        busy = self.get("/v1/tasks/busy").json()
+        self.assertEqual((busy["busy"], busy["task"]["id"]), (True, compute["id"]))
+        self.post("/v1/tasks/stop")
+        self.assertEqual(download["status"], TaskState.STOP_REQUESTED)
+        self.assertEqual(compute["status"], TaskState.STOP_REQUESTED)
 
 
 class ProjectTests(ServerCase):
@@ -760,6 +865,36 @@ class EventStreamTests(ServerCase):
         deadline = time.monotonic() + 10
         while self.state.tasks.process is not None and time.monotonic() < deadline:
             time.sleep(0.05)
+
+    def wait_for(self, condition, timeout=20):
+        deadline = time.monotonic() + timeout
+        while not condition() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertTrue(condition())
+
+    def test_a_download_and_compute_work_run_at_once(self):
+        result = ["result", {"result": {"status": "completed"}}]
+        with patch("irodori_tts.server.tasks.require_ready"):
+            download = self.state.start({"kind": "models", "fake": {"wait_stop": True}})
+            compute = self.state.start({"kind": "initialize", "fake": {"events": [result]}})
+            self.wait_for(lambda: compute["status"] == TaskState.COMPLETED)
+            self.assertEqual(download["status"], TaskState.RUNNING)
+            self.state.downloads.stop()
+            self.wait_for(lambda: download["status"] == TaskState.STOPPED)
+            # A download that a compute task waited for hands it on when it completes.
+            chained = self.state.start(
+                {
+                    "kind": "models",
+                    "fake": {"events": [result]},
+                    "then": {"kind": "initialize", "fake": {"events": [result]}},
+                }
+            )
+            self.wait_for(lambda: self.state.tasks.current is not compute)
+        follow = self.state.tasks.current
+        self.assertEqual((chained["status"], follow["kind"]), (TaskState.COMPLETED, "initialize"))
+        self.wait_for(lambda: follow["status"] == TaskState.COMPLETED)
+        self.wait_for(lambda: self.state.downloads.process is None)
+        self.wait_for(lambda: self.state.tasks.process is None)
 
 
 class ExternalPortTests(ServerCase):

@@ -30,6 +30,7 @@
   "stopped": "Stopped",
   "task_complete": "Task complete",
   "training_did_not_start": "Preprocessing finished, but training did not start: {reason}",
+  "follow_up_did_not_start": "The download finished, but the work that waited for it did not start: {reason}",
   "training_recommendation": "Training recommendation",
   "transcription": "Automatic transcription",
   "verify_resources": "Verify the base model",

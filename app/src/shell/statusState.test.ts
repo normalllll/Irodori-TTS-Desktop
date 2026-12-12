@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import type { TaskView } from '@/api/settings'
 import type { TaskEvent } from '@/api/types'
-import { reduceTaskEvent } from '@/stores/tasks'
-import { destinationOf, eventsFromTasks, percentOf, pickTask } from './statusState'
+import { laneTasks, reduceTaskEvent } from '@/stores/tasks'
+import { destinationOf, eventsFromTasks, percentOf } from './statusState'
 
 type Tasks = Parameters<typeof reduceTaskEvent>[0]
 
@@ -14,6 +14,8 @@ const event = (task_id: string, name: string, fields: Record<string, unknown> = 
   event: name,
   ...fields,
 })
+
+const pickTask = (tasks: Tasks) => laneTasks(tasks)[0]
 
 describe('what the status bar shows', () => {
   it('takes progress and loss from the events', () => {
@@ -39,6 +41,15 @@ describe('what the status bar shows', () => {
   it('prefers the task under way over a queued one', () => {
     const tasks = apply([event('a', 'running'), event('b', 'queued')])
     expect(pickTask(tasks)?.id).toBe('a')
+  })
+
+  it('shows the compute task and a download beside it', () => {
+    const tasks = apply([
+      event('d', 'running', { kind: 'models' }),
+      event('a', 'running'),
+      event('e', 'queued', { kind: 'import_models' }),
+    ])
+    expect(laneTasks(tasks).map((task) => task.id)).toEqual(['a', 'd'])
   })
 })
 

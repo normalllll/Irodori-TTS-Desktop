@@ -1,4 +1,5 @@
-"""The compute task manager: one task at a time, each in a worker process.
+"""A task lane: one task at a time, each in a worker process. The server keeps two lanes,
+one for compute work and one for model downloads, so a download does not hold up training.
 
 Workers are started with `subprocess.Popen` and followed by a poll every 150 ms, which reads
 the events a worker appends to its task folder (`events.jsonl`). A worker is stopped through
@@ -51,6 +52,10 @@ POLL_INTERVAL = 0.15
 WRITE_ATTEMPTS = 20
 WRITE_RETRY = 0.05
 RESIDENT_KINDS = frozenset({"generate", "preview", "batch"})
+# Tasks that only fetch, install or copy model files; they run in a lane of their own.
+DOWNLOAD_KINDS = frozenset(
+    {"resources", "models", "addon", "pytorch", "import_models", "export_models"}
+)
 WORKER_MODULE = "irodori_tts.desktop.worker"
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -100,6 +105,8 @@ ACTIVE = {TaskState.PREPARING, TaskState.RUNNING, TaskState.STOP_REQUESTED, Task
 
 
 def resource_action(payload: dict) -> str:
+    if payload.get("update"):
+        return "update"
     return "repair" if payload.get("repair") else "verify" if payload.get("verify") else "download"
 
 
@@ -192,10 +199,24 @@ TaskListener = Callable[[dict], None]
 
 
 class TaskManager:
-    def __init__(self, store: AppStore, repo: Path, *, worker_module: str = WORKER_MODULE):
+    """`owns` says which task kinds belong to this lane (all by default): it adopts only those
+    after a restart. `lock` is shared by lanes whose starts must be decided together. A chained
+    task of a kind the lane does not own goes to `hand_on(task, follow)`."""
+
+    def __init__(
+        self,
+        store: AppStore,
+        repo: Path,
+        *,
+        worker_module: str = WORKER_MODULE,
+        owns: Callable[[str], bool] | None = None,
+        lock: threading.RLock | None = None,
+    ):
         self.store, self.repo = store, repo
         self.worker_module = worker_module
-        self.lock = threading.RLock()
+        self.owns = owns or (lambda kind: True)
+        self.hand_on: Callable[[dict, dict], None] | None = None
+        self.lock = lock or threading.RLock()
         self.process: Worker | None = None
         self.current: dict | None = None
         self.resident = False
@@ -267,6 +288,8 @@ class TaskManager:
             try:
                 task = read_json(path)
                 if not isinstance(task, dict) or not task.get("id") or not task.get("kind"):
+                    continue
+                if not self.owns(task["kind"]):
                     continue
                 if task.get("status") in ACTIVE:
                     # Only this app's verified command line can remain active after a crash.
@@ -783,10 +806,15 @@ class TaskManager:
     def _continue_chain(self, task: dict) -> None:
         """A task may carry the one that follows it (installing an add-on before the work that
         needs it). It starts only when this one completed."""
-        if task["status"] != TaskState.COMPLETED or self.busy or self.held or self.closing:
+        if task["status"] != TaskState.COMPLETED or self.held or self.closing:
             return
         follow = (read_json(self.task_dir(task) / "request.json", {}) or {}).get("then")
-        if follow:
+        if not follow:
+            return
+        if not self.owns(follow["kind"]):
+            if self.hand_on is not None:
+                self.hand_on(task, follow)
+        elif not self.busy:
             self._start(follow)
 
     @staticmethod

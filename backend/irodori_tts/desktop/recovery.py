@@ -18,12 +18,13 @@ from .storage import (
 from .training import latest_checkpoint
 
 
-def recover_records(store: AppStore, *, busy_project: str | None = None, only: Path | None = None):
+def recover_records(store: AppStore, *, busy_projects=(), only: Path | None = None):
     """Every project at startup, then the one whose task just ended (it checks each recording,
-    too much for all of them each time). The project a running task works on is left alone."""
+    too much for all of them each time). The projects running tasks work on are left alone."""
+    held = {Path(project).resolve() for project in busy_projects}
 
     def busy(root):
-        return busy_project is not None and Path(busy_project).resolve() == root
+        return root in held
 
     for root, _project in store.projects():
         if busy(root) or (only and root != only):

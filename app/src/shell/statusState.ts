@@ -4,12 +4,6 @@ import type { ModelStep } from '@/routes/router'
 import { DOWNLOAD_KINDS } from '@/features/start/logic'
 import type { RunningTask } from '@/stores/tasks'
 
-/** The task the status bar describes: the newest one that is under way. */
-export function pickTask(tasks: Record<string, RunningTask>): RunningTask | undefined {
-  const all = Object.values(tasks)
-  return all.findLast((task) => task.status !== 'queued') ?? all.at(-1)
-}
-
 export const percentOf = (task: Pick<RunningTask, 'step' | 'total'>): number | null =>
   task.total > 0 ? Math.min(100, Math.floor((task.step / task.total) * 100)) : null
 

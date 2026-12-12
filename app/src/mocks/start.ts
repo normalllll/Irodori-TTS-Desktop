@@ -4,7 +4,7 @@ import type { TaskView } from '@/api/settings'
 import { emitTaskEvent, onTaskEvent } from '@/api/taskEvents'
 import type { TaskEvent } from '@/api/types'
 import { beginDownload } from '@/features/start/downloadStore'
-import { useTaskStore } from '@/stores/tasks'
+import { laneOf, useTaskStore } from '@/stores/tasks'
 import { mockUrl, refusal } from './http'
 
 /**
@@ -360,9 +360,12 @@ function environment(): EnvironmentResponse {
   }
 }
 
-const busyRefusal = () => HttpResponse.json({ error: { key: 'api.busy' } }, { status: 409 })
+const busyRefusal = () =>
+  HttpResponse.json({ error: { key: 'api.busy_downloading' } }, { status: 409 })
 
-const busy = () => Object.keys(useTaskStore.getState().tasks).length > 0
+/** Downloads run in a lane of their own: only another download holds one up. */
+const busy = () =>
+  Object.values(useTaskStore.getState().tasks).some((task) => laneOf(task.kind) === 'download')
 
 function startDownload(keys: string[]) {
   sequence += 1

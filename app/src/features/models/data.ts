@@ -12,7 +12,7 @@ import {
   type TaskView,
 } from '@/api/projects'
 import { useTaskEvents } from '@/api/taskEvents'
-import { useTaskStore } from '@/stores/tasks'
+import { laneOf, useTaskStore } from '@/stores/tasks'
 import {
   isActiveTask,
   projectState,
@@ -96,11 +96,14 @@ export function useStartPreprocess(projectId: string): () => Promise<void> {
   }
 }
 
-/** Whether the backend runs any task now; the page then waits for it to start a new one. */
+/** Whether the backend runs compute work now; the page then waits for it to start new work.
+ * A download runs beside it and does not count. */
 export function useBusy(): boolean {
   const { data: tasks } = useTaskList()
-  const running = useTaskStore((state) => Object.keys(state.tasks).length > 0)
-  return running || !!tasks?.some(isActiveTask)
+  const running = useTaskStore((state) =>
+    Object.values(state.tasks).some((task) => laneOf(task.kind) === 'compute'),
+  )
+  return running || !!tasks?.some((task) => isActiveTask(task) && laneOf(task.kind) === 'compute')
 }
 
 export function useProjects() {

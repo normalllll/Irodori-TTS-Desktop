@@ -19,7 +19,7 @@ from irodori_tts.desktop import APP_VERSION
 from irodori_tts.desktop.messages import BusinessError, english, t
 
 from . import errors
-from .errors import ApiError
+from .errors import ApiError, busy_key
 from .routes import ROUTERS
 from .routes.external import router as external_router
 from .state import ServerState
@@ -49,7 +49,8 @@ def create_app(state: ServerState, token: str, *, poll: bool = True) -> FastAPI:
     async def lifespan(app: FastAPI):
         state.hub.bind(asyncio.get_running_loop())
         if poll:
-            state.tasks.start_polling()
+            for lane in state.lanes:
+                lane.start_polling()
         from .external import sync_external
 
         await sync_external(state)
@@ -59,7 +60,8 @@ def create_app(state: ServerState, token: str, *, poll: bool = True) -> FastAPI:
             from .external import stop_external
 
             await stop_external(state)
-            await state.tasks.close()
+            for lane in state.lanes:
+                await lane.close()
 
     app = FastAPI(
         title="Irodori TTS Desktop backend",
@@ -176,7 +178,9 @@ def create_external_app(state: ServerState, port: int = EXTERNAL_PORT) -> FastAP
 
     @app.exception_handler(TasksHeld)
     async def held(_request, exc: TasksHeld):
-        return failure(409, t("api.busy"), **({"task_id": exc.task["id"]} if exc.task else {}))
+        return failure(
+            409, t(busy_key(exc.task)), **({"task_id": exc.task["id"]} if exc.task else {})
+        )
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_request, exc: RequestValidationError):
