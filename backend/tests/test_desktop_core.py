@@ -1686,6 +1686,16 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertTrue(19.95 <= segments[1][1] <= 20.15, segments)
         self.assertTrue(all(end - start <= 12.0 for start, end in segments))
 
+    def test_a_transcript_csv_may_call_its_caption_column_caption(self):
+        transcript = self.folder / "transcripts.csv"
+        transcript.write_text(
+            "file_name,text,caption\nshort.wav,短い。,明るく\nlong.wav,長い。,\n",
+            encoding="utf-8",
+        )
+        imported = import_materials(self.root, self.folder, transcript)
+        captions = {item["file_name"]: item["style_captions"] for item in imported}
+        self.assertEqual((captions["short.wav"], captions["long.wav"]), (["明るく"], []))
+
     def test_segments_keep_their_source_and_time_range(self):
         staging = self.root / "temp" / "asr-test"
         # A file that cannot be read is left out and named, not the end of the import.
