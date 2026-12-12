@@ -447,10 +447,24 @@ export const startHandlers: HttpHandler[] = [
     }),
   ),
   http.post(
-    mockUrl('/v1/resources/bases/import'),
+    mockUrl('/v1/model-packs/import'),
     guard(() => {
+      if (busy()) return busyRefusal()
+      sequence += 1
+      const id = `mock-import-${sequence}`
       installed.add('speech')
-      return HttpResponse.json(resources().bases[0])
+      publish({ task_id: id, kind: 'import_models', event: 'queued' })
+      const result = {
+        status: 'completed',
+        base: 'Irodori-TTS v5 Small',
+        imported: [],
+        rejected: [],
+      }
+      setTimeout(
+        () => publish({ task_id: id, kind: 'import_models', event: 'result', result }),
+        300,
+      )
+      return HttpResponse.json({ task_id: id })
     }),
   ),
   http.get(

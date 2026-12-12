@@ -17,6 +17,7 @@ from irodori_tts.desktop.base_models import (
     add_variant,
     architecture_of_config,
     base_record,
+    base_source,
     catalog_base,
     download_catalog_base,
     download_variant,
@@ -694,6 +695,22 @@ class ImportBaseTests(TempRootCase):
         write_tokenizer(folder / "tokenizer")
         with self.assertRaises(BusinessError):
             import_base(folder, self.dest)
+
+    def test_a_base_source_is_told_from_other_model_files(self):
+        folder = self.make_source()
+        size = base_source(folder)
+        expected = sum(path.stat().st_size for path in folder.rglob("*") if path.is_file())
+        self.assertEqual(size, expected)
+        self.assertEqual(base_source(folder / "model.safetensors"), expected)
+        whisper = self.root / "src" / "whisper"
+        write_checkpoint(whisper / "model.safetensors", None)
+        (whisper / "config.json").write_text("{}", encoding="utf-8")
+        self.assertIsNone(base_source(whisper))
+        self.assertIsNone(base_source(whisper / "config.json"))
+        junk = self.root / "src" / "junk.safetensors"
+        junk.write_bytes(b"not safetensors")
+        self.assertIsNone(base_source(junk))
+        self.assertIsNone(base_source(self.root / "missing"))
 
 
 if __name__ == "__main__":

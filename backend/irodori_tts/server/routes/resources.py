@@ -220,18 +220,6 @@ def update_base(state: State, base_id: str):
     return started(state.start({"kind": "resources", "bases": [base_id], "update": True}))
 
 
-class ImportBaseRequest(BaseModel):
-    path: str
-
-
-@router.post("/v1/resources/bases/import", response_model=InstalledBaseView)
-def import_base(state: State, body: ImportBaseRequest):
-    """Install a base model from a checkpoint file or folder on this machine."""
-    state.require_idle()
-    base = base_models.import_base(Path(body.path), state.resource_root)
-    return base_view(base)
-
-
 @router.delete("/v1/resources/bases/{base_id}", response_model=Accepted)
 async def remove_base(state: State, base_id: str):
     base = next((b for b in state.bases() if b.id == base_id), None)
@@ -335,7 +323,9 @@ class PackImportRequest(BaseModel):
 
 @router.post("/v1/model-packs/import", response_model=TaskStarted)
 def import_pack(state: State, body: PackImportRequest):
-    """Install the models in a pack (a folder, zip or 7z) exported on another machine."""
+    """Import model files on this machine: an Irodori TTS base model (folder or checkpoint),
+    or the files of the models the app downloads (a folder, a zip or 7z, or one file), as
+    downloaded from their repositories or exported by another copy of the app."""
     return started(state.start({"kind": "import_models", "source": body.source}))
 
 

@@ -387,6 +387,10 @@ def _source_files(source: Path, cancel=None):
         finally:
             archive.close()
         return
+    if source.is_file() and not zipfile.is_zipfile(source):
+        # One model file picked on its own.
+        yield [(source.name, source.stat().st_size, lambda: source.open("rb"))]
+        return
     if not zipfile.is_zipfile(source):
         raise BusinessError(t("models.import_not_a_folder_or_zip", name=fmt(source.name, "", -1)))
     with zipfile.ZipFile(source) as archive:

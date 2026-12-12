@@ -818,10 +818,53 @@ class StoreReviewTests(unittest.TestCase):
                 model_files.snapshot_path("org/voice", "rev1", "model.safetensors").exists()
             )
             self.assertEqual(list((self.root / "third/hub").glob(".import-*")), [])
+            # One file picked on its own is read as it is; a file of no model brings nothing.
+            os.environ["HF_HOME"] = str(self.root / "fourth")
+            single = self.root / "picked" / "model.safetensors"
+            single.parent.mkdir()
+            single.write_bytes(weights)
+            alone = model_files.import_model_files(single, resources)
+            self.assertEqual(alone["imported"], ["org/voice/model.safetensors"])
             stray = self.root / "notes.txt"
             stray.write_text("not models", encoding="utf-8")
+            nothing = model_files.import_model_files(stray, resources)
+            self.assertEqual((nothing["imported"], nothing["present"]), ([], []))
             with self.assertRaises(BusinessError):
-                model_files.import_model_files(stray, resources)
+                model_files.import_model_files(self.root / "missing", resources)
+
+    def test_importing_model_files_tells_a_base_from_other_models(self):
+        from types import SimpleNamespace
+
+        from irodori_tts.desktop import worker
+        from irodori_tts.desktop.messages import BusinessError
+
+        channel = SimpleNamespace(stopped=lambda: False, emit=lambda *args, **fields: None)
+        payload = {"source": str(self.root / "picked"), "resource_root": str(self.root / "res")}
+        with (
+            patch.object(worker.base_models, "base_source", return_value=10),
+            patch.object(
+                worker.base_models, "import_base", return_value=SimpleNamespace(name="Mine")
+            ) as imported,
+        ):
+            self.assertEqual(worker.import_models(payload, channel)["base"], "Mine")
+        imported.assert_called_once()
+        empty = {"imported": [], "present": [], "kept": [], "rejected": [], "complete": []}
+        for rejected, key in (
+            ([], "models.import_nothing_recognised"),
+            ([("model.safetensors", "other")], "models.import_other_version"),
+        ):
+            with (
+                patch.object(worker.base_models, "base_source", return_value=None),
+                patch.object(
+                    worker.model_files,
+                    "import_model_files",
+                    return_value={**empty, "rejected": rejected},
+                ),
+                patch.object(worker, "adopt_cached_resources"),
+                self.assertRaises(BusinessError) as caught,
+            ):
+                worker.import_models(payload, channel)
+            self.assertEqual(caught.exception.message.key, key)
 
     def test_model_files_import_reads_a_7z_in_one_pass(self):
         import hashlib

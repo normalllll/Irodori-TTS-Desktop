@@ -851,16 +851,41 @@ def shared_progress(channel):
 
 
 def import_models(payload: dict, channel: TaskChannel) -> dict:
-    result = model_files.import_model_files(
-        Path(payload["source"]),
-        Path(payload["resource_root"]),
-        cancel=channel.stopped,
-        progress=copy_progress(
-            channel, lambda done, total: t("models.importing", done=done, total=total)
-        ),
+    """Model files on this machine: an Irodori TTS base model (its folder or checkpoint), or
+    the files of the models the app downloads (a folder, a zip or 7z, or one file), as
+    downloaded from their repositories or exported by another copy of the app."""
+    source, root = Path(payload["source"]), Path(payload["resource_root"])
+    report = copy_progress(
+        channel, lambda done, total: t("models.importing", done=done, total=total)
     )
+    size = base_models.base_source(source)
+    if size is not None:
+        done = 0
+
+        def copied(amount):
+            nonlocal done
+            done += amount
+            report(done, max(size, done))
+
+        base = base_models.import_base(source, root, cancel=channel.stopped, progress=copied)
+        return {
+            "status": "completed",
+            "base": base.name,
+            "imported": [],
+            "present": [],
+            "kept": [],
+            "rejected": [],
+            "complete": [],
+        }
+    result = model_files.import_model_files(source, root, cancel=channel.stopped, progress=report)
     # The speech resources are read from their manifest; record what the cache now has.
-    adopt_cached_resources(Path(payload["resource_root"]))
+    adopt_cached_resources(root)
+    if not result["imported"] and not result["present"] and not result["kept"]:
+        name = fmt(source.name, "", -1)
+        if result["rejected"]:
+            files = ", ".join(file for file, _reason in result["rejected"][:3])
+            raise BusinessError(t("models.import_other_version", name=name, files=files))
+        raise BusinessError(t("models.import_nothing_recognised", name=name))
     return {"status": "completed", **result}
 
 
