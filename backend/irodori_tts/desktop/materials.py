@@ -40,6 +40,8 @@ MAX_TEXT_LENGTH = 500
 MAX_CAPTION_LENGTH = 200
 # Columns of a transcript CSV; style_caption is optional and holds one caption per line.
 TRANSCRIPT_COLUMNS = ("file_name", "text", "style_caption")
+# Other names the caption column goes by in transcript CSVs people make themselves.
+CAPTION_COLUMNS = ("style_caption", "caption", "style_captions", "captions")
 
 
 def inspect_audio(path: Path) -> tuple[float, str]:
@@ -124,6 +126,12 @@ def project_peaks(root: Path, project: dict) -> dict[str, str]:
 def clean_field(value) -> str:
     """Transcript and caption values as stored: stripped text, never None."""
     return value.strip() if isinstance(value, str) else ""
+
+
+def csv_captions(row: dict) -> list[str]:
+    """The style captions of a transcript CSV row, one per line, under any caption column."""
+    found = next((row[name] for name in CAPTION_COLUMNS if clean_field(row.get(name))), "")
+    return clean_field(found).splitlines()
 
 
 def clean_captions(values) -> list[str]:
@@ -284,7 +292,7 @@ def import_materials(root: Path, folder: Path, csv_path: Path | None = None) -> 
             if csv_path:
                 row = rows(relative)
                 text = clean_field(row.get("text"))
-                captions = clean_captions(clean_field(row.get("style_caption")).splitlines())
+                captions = clean_captions(csv_captions(row))
             else:
                 text_path = original.with_suffix(".txt")
                 text = clean_field(read_text(text_path)) if text_path.exists() else ""
