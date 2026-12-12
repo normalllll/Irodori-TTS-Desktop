@@ -6,6 +6,11 @@ export const toasts = Toast.createToastManager()
 /** How long an answer to the user's own action stays; hovering or focusing it pauses this. */
 const ANSWER_TIMEOUT = 10_000
 
+/** A toast that says something the user asked for has finished. */
+export function showNotice(title: string, description?: string): void {
+  toasts.add({ title, description, type: 'success', timeout: ANSWER_TIMEOUT })
+}
+
 /** The error toasts on screen, by title and description. */
 const shown = new Set<string>()
 

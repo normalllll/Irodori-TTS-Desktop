@@ -8,11 +8,10 @@ import {
   Pause16Filled,
   Warning24Filled,
 } from '@fluentui/react-icons'
-import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage, showApiError, translateMessage } from '@/api/messages'
-import { importBase, resourceKeys } from '@/api/resources'
+import { importModelFiles } from '@/api/resources'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
 import { Menu, MenuItem } from '@/components/ui/menu'
@@ -29,16 +28,16 @@ const ICONS = {
   failed: { className: 'bg-danger-fg', icon: <ErrorCircle24Filled /> },
 }
 
-function ImportBaseMenu({ disabled }: { disabled: boolean }) {
+/** Model files on this computer: a base model, or the files of a model listed here as
+ * downloaded from its repository. The backend tells which, and copies them as a task. */
+function ImportMenu({ disabled }: { disabled: boolean }) {
   const { t } = useTranslation()
-  const queryClient = useQueryClient()
 
   const run = async (pick: () => Promise<string | null | undefined>) => {
     try {
       const path = await pick()
       if (!path) return
-      await importBase(path)
-      await queryClient.invalidateQueries({ queryKey: resourceKeys.resources })
+      await importModelFiles(path)
     } catch (error) {
       showApiError(t, t('page_start.import_failed_title'), error)
     }
@@ -55,14 +54,7 @@ function ImportBaseMenu({ disabled }: { disabled: boolean }) {
       }
     >
       <MenuItem onClick={() => void run(pickFolder)}>{t('page_start.import_folder')}</MenuItem>
-      <MenuItem
-        onClick={() =>
-          void run(async () => {
-            const filters = [{ name: 'safetensors', extensions: ['safetensors'] }]
-            return (await pickFiles({ filters }))?.[0]
-          })
-        }
-      >
+      <MenuItem onClick={() => void run(async () => (await pickFiles())?.[0])}>
         {t('page_start.import_file')}
       </MenuItem>
     </Menu>
@@ -185,7 +177,7 @@ export function SummaryCard({ downloads }: { downloads: Downloads }) {
             </Button>
           ) : (
             <>
-              <ImportBaseMenu disabled={busy} />
+              <ImportMenu disabled={busy} />
               {summary.primary === 'create' ? (
                 <Button
                   variant="primary"

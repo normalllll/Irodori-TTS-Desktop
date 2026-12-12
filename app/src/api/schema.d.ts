@@ -324,26 +324,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v1/resources/bases/import': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Import Base
-     * @description Install a base model from a checkpoint file or folder on this machine.
-     */
-    post: operations['import_base_v1_resources_bases_import_post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/v1/resources/bases/{base_id}': {
     parameters: {
       query?: never
@@ -423,7 +403,9 @@ export interface paths {
     put?: never
     /**
      * Import Pack
-     * @description Install the models in a pack (a folder, zip or 7z) exported on another machine.
+     * @description Import model files on this machine: an Irodori TTS base model (folder or checkpoint),
+     *     or the files of the models the app downloads (a folder, a zip or 7z, or one file), as
+     *     downloaded from their repositories or exported by another copy of the app.
      */
     post: operations['import_pack_v1_model_packs_import_post']
     delete?: never
@@ -2079,11 +2061,6 @@ export interface components {
     } & {
       [key: string]: unknown
     }
-    /** ImportBaseRequest */
-    ImportBaseRequest: {
-      /** Path */
-      path: string
-    }
     /** ImportProject */
     ImportProject: {
       /** Archive */
@@ -3483,39 +3460,6 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['TaskStarted']
-        }
-      }
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['HTTPValidationError']
-        }
-      }
-    }
-  }
-  import_base_v1_resources_bases_import_post: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ImportBaseRequest']
-      }
-    }
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['InstalledBaseView']
         }
       }
       /** @description Validation Error */

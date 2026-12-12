@@ -500,20 +500,40 @@ def _link_or_copy(source: Path, target: Path, *, cancel=None, progress=None) -> 
         partial.unlink(missing_ok=True)
 
 
-def import_base(source: Path, root: Path, *, cancel=None, progress=None) -> InstalledBase:
-    """Register a base model from a folder holding model.safetensors and tokenizer/, or from
-    a safetensors file with tokenizer/ beside it. The files are copied (hard linked on the
-    same disk) into the resource folder, so the source can be deleted afterwards.
-    progress(n) receives the bytes just copied."""
-    source = Path(source)
+def _base_source(source: Path) -> tuple[Path, Path, str]:
+    """The folder, checkpoint and name a base model would be imported from."""
     if source.is_dir():
         folder, model, name = source, source / "model.safetensors", source.name
         if not model.is_file():
             found = sorted(source.glob("*.safetensors"))
             model = found[0] if len(found) == 1 else model
-    else:
-        folder, model = source.parent, source
-        name = source.stem if source.stem.lower() != "model" else source.parent.name
+        return folder, model, name
+    name = source.stem if source.stem.lower() != "model" else source.parent.name
+    return source.parent, source, name
+
+
+def base_source(source: Path) -> int | None:
+    """The bytes an import of source as a base model copies, or None when its checkpoint does
+    not describe an Irodori TTS model."""
+    folder, model, _name = _base_source(Path(source))
+    if not model.is_file() or model.suffix.lower() != ".safetensors":
+        return None
+    try:
+        if read_architecture(model) is None:
+            return None
+    except (BusinessError, OSError, ValueError):
+        return None
+    tokenizer = folder / "tokenizer"
+    extra = sum(path.stat().st_size for path in tokenizer.rglob("*") if path.is_file())
+    return model.stat().st_size + extra
+
+
+def import_base(source: Path, root: Path, *, cancel=None, progress=None) -> InstalledBase:
+    """Register a base model from a folder holding model.safetensors and tokenizer/, or from
+    a safetensors file with tokenizer/ beside it. The files are copied (hard linked on the
+    same disk) into the resource folder, so the source can be deleted afterwards.
+    progress(n) receives the bytes just copied."""
+    folder, model, name = _base_source(Path(source))
     raw = _header(model) if model.is_file() else None
     architecture = read_architecture(model) if raw is not None else None
     if architecture is None:

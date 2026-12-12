@@ -1,5 +1,9 @@
 import { Toast } from '@base-ui/react/toast'
-import { Dismiss16Regular, ErrorCircle20Filled } from '@fluentui/react-icons'
+import {
+  CheckmarkCircle20Filled,
+  Dismiss16Regular,
+  ErrorCircle20Filled,
+} from '@fluentui/react-icons'
 import { useTranslation } from 'react-i18next'
 import { toasts } from './toasts'
 
@@ -12,7 +16,11 @@ function ToastList() {
       toast={toast}
       className="flex items-start gap-2.5 rounded-card bg-surface p-3 shadow-popover transition-[opacity,transform] duration-200 data-ending-style:translate-x-4 data-ending-style:opacity-0 data-limited:hidden data-starting-style:translate-y-2 data-starting-style:opacity-0"
     >
-      <ErrorCircle20Filled className="shrink-0 text-danger-fg" aria-hidden />
+      {toast.type === 'success' ? (
+        <CheckmarkCircle20Filled className="shrink-0 text-success-fg" aria-hidden />
+      ) : (
+        <ErrorCircle20Filled className="shrink-0 text-danger-fg" aria-hidden />
+      )}
       <Toast.Content className="min-w-0 flex-1">
         <Toast.Title className="m-0 text-[13px] font-bold break-words text-fg" />
         <Toast.Description className="m-0 mt-0.5 line-clamp-6 text-xs break-words text-muted select-text" />

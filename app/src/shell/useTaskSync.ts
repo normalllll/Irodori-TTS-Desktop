@@ -1,7 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { resourceKeys } from '@/api/resources'
 import { listTasks, settingsKeys } from '@/api/settings'
+import type { TaskEvent } from '@/api/types'
+import { showNotice } from '@/components/ui/toasts'
 import { onTaskEvent } from '@/api/taskEvents'
 import { applyDownloadEvent, seedFromTasks, useDownloadStore } from '@/features/start/downloadStore'
 import { DOWNLOAD_KINDS } from '@/features/start/logic'
@@ -11,12 +15,31 @@ import { eventsFromTasks } from './statusState'
 
 const FINAL_EVENTS = new Set(['result', 'error', 'cancelled'])
 
+const count = (value: unknown) => (Array.isArray(value) ? value.length : 0)
+
+/** What an import of model files brought in; an import that found nothing ends with an error. */
+export function importSummary(t: TFunction, event: TaskEvent): string {
+  const result = (event.result ?? {}) as Record<string, unknown>
+  if (typeof result.base === 'string')
+    return t('page_start.import_done_base', { name: result.base })
+  const parts = [
+    count(result.imported) > 0
+      ? t('page_start.import_done_files', { count: count(result.imported) })
+      : t('page_start.import_done_present'),
+  ]
+  if (count(result.rejected) > 0) {
+    parts.push(t('page_start.import_done_rejected', { count: count(result.rejected) }))
+  }
+  return parts.join(' ')
+}
+
 /**
  * Keeps the shell's view of tasks whole: restores running tasks the store lost (a new backend or
  * a dropped event stream), follows downloads for the start page, and reloads what a finished
  * task changed.
  */
 export function useTaskSync(): void {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
 
   useEffect(() => {
@@ -48,6 +71,9 @@ export function useTaskSync(): void {
         void queryClient.invalidateQueries({ queryKey: resourceKeys.resources })
         void queryClient.invalidateQueries({ queryKey: resourceKeys.asr })
       }
+      if (event.kind === 'import_models' && event.event === 'result') {
+        showNotice(t('page_start.import_done_title'), importSummary(t, event))
+      }
     })
     // The link to the backend empties the store when it reconnects.
     const stopStore = useTaskStore.subscribe((state, previous) => {
@@ -63,7 +89,7 @@ export function useTaskSync(): void {
       stopStore()
       stopBackend()
     }
-  }, [queryClient])
+  }, [queryClient, t])
 
   // A download finishes one model at a time, and each changes what is installed.
   const current = useDownloadStore((state) => state.current)

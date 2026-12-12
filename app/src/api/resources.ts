@@ -61,5 +61,7 @@ export const verifyResources = () => api.post<Schema<'TaskStarted'>>('/v1/resour
 
 export const repairResources = () => api.post<Schema<'TaskStarted'>>('/v1/resources/repair')
 
-export const importBase = (path: string) =>
-  api.post<InstalledBaseView>('/v1/resources/bases/import', { path })
+/** Imports model files on this computer: a base model, or the files of a model the app
+ * downloads, as a folder, an archive or one file. */
+export const importModelFiles = (source: string) =>
+  api.post<Schema<'TaskStarted'>>('/v1/model-packs/import', { source })

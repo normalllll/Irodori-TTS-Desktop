@@ -14,6 +14,8 @@
   "import_hash_mismatch": "Does not match the pinned version (another version, or damaged).",
   "import_needs_7zip": "Reading a 7z file needs 7-Zip, which was not found. Install 7-Zip, or extract the file and import the folder.",
   "import_not_a_folder_or_zip": "{name} is not a folder, a zip file or a 7z file.",
+  "import_nothing_recognised": "{name} holds no model file this app knows. Import an Irodori TTS base model, or the files of a model on this page (anime-whisper, say) as downloaded from its repository.",
+  "import_other_version": "The files in {name} are another version of a model this app uses ({files}); it uses only the version it downloads.",
   "importing": "Importing model files: {done} / {total} GB",
   "low_vram_reason": "Generates only, on a card with about {need} GB (the standard model needs about {standard} GB). Installs without the standard model; training needs it.",
   "low_vram_title": "{name}: low video memory",
