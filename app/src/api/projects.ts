@@ -136,10 +136,13 @@ export const importProjectPackage = (archive: string) =>
 export const openProjectFolder = (folder: string) =>
   api.post<Schema<'ProjectList'>>('/v1/projects/open', { folder } satisfies Schema<'AddProjects'>)
 
-export const importRecordings = (id: string, folder: string, csv?: string | null) =>
+/** With `split`, recordings longer than a clip are cut afterwards in a transcription task,
+ * whose id the answer carries; their text is divided among the clips. */
+export const importRecordings = (id: string, folder: string, csv?: string | null, split = false) =>
   api.post<Schema<'ImportResult'>>(`${project(id)}/materials/import`, {
     folder,
     csv: csv ?? null,
+    split,
   } satisfies Schema<'ImportRecordings'>)
 
 export const editRecording = (projectId: string, id: string, edit: Schema<'EditRecording'>) =>

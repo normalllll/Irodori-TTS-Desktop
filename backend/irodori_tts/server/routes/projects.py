@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import soundfile as sf
 from fastapi import APIRouter
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
@@ -11,6 +12,7 @@ from pydantic import BaseModel, Field
 from irodori_tts.desktop import asr
 from irodori_tts.desktop.exports import export_project, import_project
 from irodori_tts.desktop.materials import (
+    AUDIO_SUFFIXES,
     PEAK_COUNT,
     edit_material,
     import_materials,
@@ -24,6 +26,7 @@ from irodori_tts.desktop.materials import (
     transcript_template,
 )
 from irodori_tts.desktop.messages import BusinessError, t
+from irodori_tts.desktop.splitting import MAX_SEGMENT
 from irodori_tts.desktop.storage import (
     create_project,
     load_project,
@@ -245,12 +248,17 @@ def export(state: State, project_id: str, body: ExportRequest):
 
 
 class ImportRecordings(BaseModel):
+    """With `split`, recordings longer than a clip are cut after the import: their
+    transcripts are divided among the clips where speech recognition finds the boundaries."""
+
     folder: str
     csv: str | None = None
+    split: bool = False
 
 
 class ImportResult(Project):
     imported: list[Material]
+    task_id: str | None = None
 
 
 @router.post("/v1/projects/{project_id}/materials/import", response_model=ImportResult)
@@ -259,11 +267,71 @@ def import_recordings(state: State, project_id: str, body: ImportRecordings):
     text files beside the audio)."""
     root = project_root(state, project_id)
     editable(state, root)
-    items = import_materials(root, Path(body.folder), Path(body.csv) if body.csv else None)
+    folder = Path(body.folder)
+    long = long_recordings(folder) if body.split else []
+    if long:
+        # Refused before anything is imported, so the recordings never stay uncut.
+        state.check_start(transcription_payload(state, root, {"folder": str(folder)}))
+    items = import_materials(root, folder, Path(body.csv) if body.csv else None)
+    task = None
+    if long:
+        sources = {str(path.resolve()) for path in long}
+        given = {
+            item["source"]: {"text": item["text"], "style_captions": item["style_captions"]}
+            for item in items
+            if item.get("source") in sources
+        }
+        fields = {"folder": str(folder), "split": True, "only": sorted(sources), "given": given}
+        # The recognizer only locates the boundaries; there is nothing to cross-check.
+        task = state.start(transcription_payload(state, root, fields, check=False))
     view = project_view(state, root)
     ids = {item["id"] for item in items}
     view["imported"] = [item for item in view["materials"] if item["id"] in ids]
+    view["task_id"] = task and task["id"]
     return view
+
+
+def long_recordings(folder: Path) -> list[Path]:
+    """The audio files in folder longer than a training clip."""
+    found = []
+    for path in sorted(folder.rglob("*")):
+        if path.suffix.lower() not in AUDIO_SUFFIXES or not path.is_file():
+            continue
+        try:
+            info = sf.info(path)
+        except Exception:
+            continue
+        if info.frames / info.samplerate > MAX_SEGMENT:
+            found.append(path)
+    return found
+
+
+def transcription_payload(
+    state: ServerState, root: Path, fields: dict, *, main=None, check=None
+) -> dict:
+    """A transcription task for the project, after the add-on and models it needs. `check`
+    False runs no cross-check."""
+    saved_main, saved_check = asr.choice(state.store.settings)
+    main = main or saved_main
+    check = None if check is False else check or saved_check
+    backends = asr.selection(main, check)
+    payload = {
+        "kind": "transcribe",
+        "project": str(root),
+        "folder": None,
+        "materials": None,
+        "main": main,
+        "check": check,
+        "split": False,
+        "addons": asr.required_addons(backends),
+        **fields,
+    }
+    # Each step that is needed runs first and queues the next: add-on, models, transcription.
+    if missing := [b.key for b in backends if asr.missing_models([b])]:
+        payload = {"kind": "models", "project": str(root), "backends": missing, "then": payload}
+    if missing := asr.missing_addons(backends):
+        payload = {"kind": "addon", "project": str(root), "keys": missing, "then": payload}
+    return payload
 
 
 class EditRecording(BaseModel):
@@ -392,24 +460,12 @@ def transcribe(state: State, project_id: str, body: TranscribeRequest):
     root = project_root(state, project_id)
     if not body.folder and not body.materials:
         raise BusinessError(t("training_page.select_a_recording_first"))
-    saved_main, saved_check = asr.choice(state.store.settings)
-    main, check = body.main or saved_main, body.check or saved_check
-    backends = asr.selection(main, check)
-    payload = {
-        "kind": "transcribe",
-        "project": str(root),
+    fields = {
         "folder": body.folder,
         "materials": body.materials,
-        "main": main,
-        "check": check,
         "split": body.split if body.folder else False,
-        "addons": asr.required_addons(backends),
     }
-    # Each step that is needed runs first and queues the next: add-on, models, transcription.
-    if missing := [b.key for b in backends if asr.missing_models([b])]:
-        payload = {"kind": "models", "project": str(root), "backends": missing, "then": payload}
-    if missing := asr.missing_addons(backends):
-        payload = {"kind": "addon", "project": str(root), "keys": missing, "then": payload}
+    payload = transcription_payload(state, root, fields, main=body.main, check=body.check)
     return started(state.start(payload))
 
 

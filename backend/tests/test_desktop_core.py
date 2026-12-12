@@ -1696,6 +1696,47 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         captions = {item["file_name"]: item["style_captions"] for item in imported}
         self.assertEqual((captions["short.wav"], captions["long.wav"]), (["明るく"], []))
 
+    def test_a_transcript_given_with_a_long_recording_is_divided_among_its_clips(self):
+        transcript = self.folder / "transcripts.csv"
+        transcript.write_text(
+            "file_name,text,caption\n"
+            "long.wav,一つ目です。二つ目です！ 三つ目です。,落ち着いて\n"
+            "short.wav,短い。,明るく\n",
+            encoding="utf-8",
+        )
+        import_materials(self.root, self.folder, transcript)
+        source = str((self.folder / "long.wav").resolve())
+        given = {
+            source: {
+                "text": "一つ目です。二つ目です！ 三つ目です。",
+                "style_captions": ["落ち着いて"],
+            }
+        }
+        heard = [["ひとつめです", "二つ目です", "三つめです"]]
+        with patch.object(asr, "transcribe_units", return_value=heard):
+            result, _channel = self.run_import(check=None, only=[source], given=given)
+        self.assertEqual((result["imported"], result["needs_review"]), (3, 0))
+        items = load_project(self.root)["materials"]
+        clips = sorted((i for i in items if i.get("segment")), key=lambda i: i["segment"]["start"])
+        self.assertEqual(
+            [i["text"] for i in clips], ["一つ目です。", "二つ目です！", "三つ目です。"]
+        )
+        self.assertTrue(all(i["style_captions"] == ["落ち着いて"] for i in clips))
+        self.assertTrue(all(i["included"] for i in clips))
+        # The whole recording gives way to its clips; the short one is left as imported.
+        names = sorted(i["file_name"] for i in items if not i.get("segment"))
+        self.assertEqual(names, ["short.wav", "sub/clip.wav"])
+
+    def test_a_division_the_recognizer_does_not_support_is_marked_for_review(self):
+        text = "聖杯？ 大釜じゃねえの、ダグザの。へえ、そっか。"
+        pieces, trusted = asr.divide_text(text, ["聖杯大釜じゃねえの", "ダグザのへえそっか"])
+        self.assertEqual(pieces, ["聖杯？ 大釜じゃねえの、", "ダグザの。へえ、そっか。"])
+        self.assertTrue(trusted)
+        pieces, trusted = asr.divide_text(text, ["全然", "ちがう", "ことば"])
+        self.assertEqual(len(pieces), 3)
+        self.assertFalse(trusted)
+        self.assertEqual(asr.divide_text(" 一つ。 ", ["x"]), (["一つ。"], True))
+
     def test_segments_keep_their_source_and_time_range(self):
         staging = self.root / "temp" / "asr-test"
         # A file that cannot be read is left out and named, not the end of the import.

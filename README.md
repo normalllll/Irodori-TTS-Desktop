@@ -82,7 +82,9 @@ says which one to download.
 ### Transcription models
 
 They write the text of recordings imported without one. Recordings longer than 12 seconds are
-cut at pauses.
+cut at pauses. A long recording imported with a CSV or TXT transcript is cut too: the model only
+finds which part of the transcript each piece holds, the text stays as written, and a piece that
+does not match is marked for review.
 
 | Model | Download / video memory | Best for |
 |---|---|---|

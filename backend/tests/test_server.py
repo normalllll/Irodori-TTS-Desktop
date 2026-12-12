@@ -437,6 +437,45 @@ class ProjectTests(ServerCase):
         self.assertEqual(export.status_code, 400)
         self.assertEqual(export.json()["error"]["key"], "asr.wait_for_the_running_task")
 
+    def test_a_long_recording_imported_with_its_text_is_cut_afterwards(self):
+        import numpy as np
+        import soundfile as sf
+
+        pid = self.create()["id"]
+        folder = Path(self.temp.name) / "lines"
+        folder.mkdir()
+        sf.write(folder / "long.wav", np.full(16000 * 13, 0.1, dtype=np.float32), 16000)
+        sf.write(folder / "short.wav", np.full(16000 * 3, 0.1, dtype=np.float32), 16000)
+        transcript = folder / "lines.csv"
+        transcript.write_text(
+            "file_name,text,caption\nlong.wav,長い。台詞。,静かに\nshort.wav,短い。,\n",
+            encoding="utf-8",
+        )
+        body = {"folder": str(folder), "csv": str(transcript), "split": True}
+        with (
+            patch("irodori_tts.desktop.asr.missing_addons", return_value=[]),
+            patch("irodori_tts.desktop.asr.missing_models", return_value=[]),
+            patch("irodori_tts.server.tasks.require_ready"),
+        ):
+            self.state.tasks.current = {"id": "t", "kind": "train", "status": TaskState.RUNNING}
+            refused = self.post(f"/v1/projects/{pid}/materials/import", body)
+            self.assertEqual(refused.status_code, 409)
+            self.assertEqual(self.get(f"/v1/projects/{pid}").json()["materials"], [])
+            self.state.tasks.current = None
+            answer = self.post(f"/v1/projects/{pid}/materials/import", body).json()
+        self.assertEqual(len(answer["imported"]), 2)
+        payload = self.payload(answer["task_id"])
+        source = str((folder / "long.wav").resolve())
+        self.assertEqual(
+            (payload["kind"], payload["check"], payload["only"]), ("transcribe", None, [source])
+        )
+        self.assertEqual(
+            payload["given"], {source: {"text": "長い。台詞。", "style_captions": ["静かに"]}}
+        )
+        self.finish_current()
+        plain = self.post(f"/v1/projects/{pid}/materials/import", {**body, "split": False})
+        self.assertIsNone(plain.json()["task_id"])
+
     def test_transcription_installs_what_it_needs_first(self):
         pid = self.create()["id"]
         with (
