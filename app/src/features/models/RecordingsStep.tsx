@@ -696,7 +696,15 @@ function RecordingDetail({
             className="bg-pink"
           />
           <span className="flex h-11 min-w-0 flex-1 items-center overflow-hidden">
-            <MiniWaveform path={path} peaks={peaks} width={220} height={40} color="--track" />
+            <MiniWaveform
+              path={path}
+              peaks={peaks}
+              width={220}
+              height={40}
+              color="--track"
+              progress={player.progress}
+              onSeek={player.seek}
+            />
           </span>
           <span className="shrink-0 font-display text-xs font-bold text-fg tabular-nums">
             {item.duration != null ? `${item.duration.toFixed(1)}s` : ''}

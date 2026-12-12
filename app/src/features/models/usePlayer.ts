@@ -5,6 +5,14 @@ import { showApiError } from '@/api/messages'
 import { claimPlayback, releasePlayback } from '@/features/audio/playback'
 import { audioQuery } from '@/features/audio/useAudioUrl'
 
+function metadata(element: HTMLAudioElement): Promise<void> {
+  if (element.readyState >= HTMLMediaElement.HAVE_METADATA) return Promise.resolve()
+  return new Promise((resolve, reject) => {
+    element.addEventListener('loadedmetadata', () => resolve(), { once: true })
+    element.addEventListener('error', () => reject(element.error), { once: true })
+  })
+}
+
 /** Plays one backend audio route with a button of the page's own: only one plays at a time. */
 export function usePlayer(path: string | null) {
   const { t } = useTranslation()
@@ -26,35 +34,54 @@ export function usePlayer(path: string | null) {
     [path],
   )
 
-  const toggle = async () => {
+  const player = () => {
+    if (audio.current) return audio.current
+    const element = new Audio()
+    element.addEventListener('play', () => setPlaying(true))
+    element.addEventListener('pause', () => setPlaying(false))
+    element.addEventListener('ended', () => setProgress(0))
+    element.addEventListener('timeupdate', () => {
+      if (element.duration > 0 && !element.ended)
+        setProgress(element.currentTime / element.duration)
+    })
+    audio.current = element
+    return element
+  }
+
+  /** Plays from `at`, a fraction of the length, or from where it stopped. */
+  const start = async (at?: number) => {
     if (!path) return
-    if (!audio.current) {
-      const element = new Audio()
-      element.addEventListener('play', () => setPlaying(true))
-      element.addEventListener('pause', () => setPlaying(false))
-      element.addEventListener('ended', () => setProgress(0))
-      element.addEventListener('timeupdate', () => {
-        if (element.duration > 0 && !element.ended)
-          setProgress(element.currentTime / element.duration)
-      })
-      audio.current = element
-    }
-    const element = audio.current
-    if (!element.paused) {
-      element.pause()
-      return
-    }
+    const element = player()
     try {
       const { url } = await client.fetchQuery(audioQuery(client, path))
       if (audio.current !== element) return
       if (element.src !== url) element.src = url
+      if (at !== undefined) {
+        await metadata(element)
+        if (audio.current !== element) return
+        element.currentTime = at * element.duration
+      }
       claimPlayback(element)
-      await element.play()
+      if (element.paused) await element.play()
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       showApiError(t, t('ui.audio_failed'), error)
     }
   }
 
-  return { playing, progress, toggle }
+  const toggle = async () => {
+    const element = audio.current
+    if (element && !element.paused) {
+      element.pause()
+      return
+    }
+    await start()
+  }
+
+  const seek = (at: number) => {
+    setProgress(at)
+    void start(at)
+  }
+
+  return { playing, progress, toggle, seek }
 }

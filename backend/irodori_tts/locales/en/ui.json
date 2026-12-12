@@ -9,6 +9,7 @@
   "more": "More",
   "pause": "Pause",
   "play": "Play",
+  "position": "Playback position",
   "reset": "Reset to default",
   "reset_name": "Reset {name} to default"
 }

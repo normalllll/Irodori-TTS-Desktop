@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { type PointerEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/api/client'
 import { showApiError } from '@/api/messages'
@@ -61,6 +61,10 @@ export interface MiniWaveformProps {
   height?: number
   /** Makes the waveform a button that plays and pauses the audio. */
   playable?: boolean
+  /** How much has been played, from 0 to 1, when a player of the caller's own plays the audio. */
+  progress?: number
+  /** Makes the waveform a slider that moves that player to a fraction of the length. */
+  onSeek?: (at: number) => void
   /** The colour token of the bars that have not been played. */
   color?: `--${string}`
   /** The name of the button, when playable. */
@@ -75,6 +79,8 @@ export function MiniWaveform({
   width = 84,
   height = 20,
   playable,
+  progress: shown,
+  onSeek,
   color = '--track-strong',
   className,
   ...props
@@ -87,7 +93,8 @@ export function MiniWaveform({
   // Rows outside the view are not downloaded until they are scrolled to.
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined')
   const [playing, setPlaying] = useState(false)
-  const [progress, setProgress] = useState(0)
+  const [played, setPlayed] = useState(0)
+  const progress = shown ?? played
 
   const measured = useQuery({
     queryKey: ['audio-peaks', path],
@@ -121,7 +128,7 @@ export function MiniWaveform({
       releasePlayback(element)
       audio.current = null
       setPlaying(false)
-      setProgress(0)
+      setPlayed(0)
     },
     [path],
   )
@@ -130,10 +137,10 @@ export function MiniWaveform({
     const element = new Audio()
     element.addEventListener('play', () => setPlaying(true))
     element.addEventListener('pause', () => setPlaying(false))
-    element.addEventListener('ended', () => setProgress(0))
+    element.addEventListener('ended', () => setPlayed(0))
     element.addEventListener('timeupdate', () => {
       if (element.duration > 0 && !element.ended) {
-        setProgress(element.currentTime / element.duration)
+        setPlayed(element.currentTime / element.duration)
       }
     })
     return element
@@ -171,6 +178,50 @@ export function MiniWaveform({
       )}
     </span>
   )
+
+  if (onSeek) {
+    const seekTo = (event: PointerEvent<HTMLSpanElement>) => {
+      const box = event.currentTarget.getBoundingClientRect()
+      onSeek(Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)))
+    }
+    const step = 0.05
+    const keys: Record<string, number> = {
+      ArrowLeft: progress - step,
+      ArrowDown: progress - step,
+      ArrowRight: progress + step,
+      ArrowUp: progress + step,
+      Home: 0,
+    }
+    const percent = Math.round(progress * 100)
+    return (
+      <span
+        role="slider"
+        tabIndex={0}
+        aria-label={props['aria-label'] ?? t('ui.position')}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={`${percent}%`}
+        onPointerDown={(event) => {
+          if (event.button !== 0) return
+          event.currentTarget.setPointerCapture(event.pointerId)
+          seekTo(event)
+        }}
+        onPointerMove={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) seekTo(event)
+        }}
+        onKeyDown={(event) => {
+          const at = keys[event.key]
+          if (at === undefined) return
+          event.preventDefault()
+          onSeek(Math.min(1, Math.max(0, at)))
+        }}
+        className={cn('inline-flex shrink-0 cursor-pointer touch-none rounded-tag', className)}
+      >
+        {picture}
+      </span>
+    )
+  }
 
   if (!playable) return <span className={cn('inline-flex shrink-0', className)}>{picture}</span>
   return (
