@@ -34,12 +34,17 @@ toolchain.
 git submodule update --init --recursive
 cd backend
 . ./local-env.ps1
-uv sync --python 3.12 --extra cu128 --extra dev
+uv sync --locked --python 3.12 --extra cu128 --extra dev
 cd ../app
 bun install
 ```
 
 `local-env.ps1` keeps uv's cache and the model downloads inside `backend/.cache`.
+
+`backend/uv.lock` pins every package, so each checkout gets the versions the app is tested
+with; most requirements in `pyproject.toml` have no upper bound, and an unlocked install takes
+whatever is newest. After changing a requirement, run `uv lock` and commit the lock with it.
+`uv lock --upgrade-package <name>` moves one package forward.
 
 ## Running
 

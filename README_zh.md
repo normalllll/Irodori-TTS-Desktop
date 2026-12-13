@@ -27,7 +27,7 @@
 ```powershell
 git clone --recursive https://github.com/normalllll/Irodori-TTS-Desktop.git
 cd Irodori-TTS-Desktop/backend
-uv sync --python 3.12 --extra cu128
+uv sync --locked --python 3.12 --extra cu128
 cd ../app
 bun install
 bun tauri dev
