@@ -7,7 +7,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogClose } from '@/components/ui/dialog'
 import { cn } from '@/components/ui/cn'
 import { TextField } from '@/components/ui/text-field'
-import { recordSummary, recordVoiceName, timeAgo } from './format'
+import { ModelAvatar } from '@/features/avatars/ModelAvatar'
+import { recordAvatar, recordSummary, recordVoiceName, timeAgo } from './format'
 import { useVoices } from './queries'
 import { PlayButton } from './PlayButton'
 import type { RecordActions } from './useRecordActions'
@@ -203,15 +204,21 @@ export function HistoryDialog({
                   <span lang="ja" className="line-clamp-2 text-[13px] font-medium break-all">
                     {summary}
                   </span>
-                  <span className="max-w-full truncate text-[11px] font-medium text-muted">
-                    {[
-                      voiceName(record),
-                      t('page_generate.seconds', { seconds: record.duration.toFixed(1) }),
-                      record.seed != null && t('page_generate.seed_value', { seed: record.seed }),
-                      timeAgo(t, record.created),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
+                  <span className="flex max-w-full items-center gap-1 text-[11px] font-medium text-muted">
+                    <ModelAvatar
+                      source={recordAvatar(record, voices, voiceName(record))}
+                      size={14}
+                    />
+                    <span className="min-w-0 truncate">
+                      {[
+                        voiceName(record),
+                        t('page_generate.seconds', { seconds: record.duration.toFixed(1) }),
+                        record.seed != null && t('page_generate.seed_value', { seed: record.seed }),
+                        timeAgo(t, record.created),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
                   </span>
                 </button>
                 <span className="flex shrink-0 gap-0.5">

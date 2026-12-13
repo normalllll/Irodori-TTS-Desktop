@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { historyAudioPath, type HistoryRecord, type Voice } from '@/api/generation'
 import { apiErrorMessage } from '@/api/messages'
 import { cn } from '@/components/ui/cn'
-import { recordMeta, recordSummary, recordVoiceName } from './format'
+import { ModelAvatar } from '@/features/avatars/ModelAvatar'
+import { recordAvatar, recordMeta, recordSummary, recordVoiceName } from './format'
 import { HistoryDialog } from './HistoryDialog'
 import { Panel, PANEL_TITLE } from './Panel'
 import { PlayButton } from './PlayButton'
@@ -51,7 +52,8 @@ function RecentRow({
           {summary}
         </span>
         {/* A long name elides; the length and age stay. */}
-        <span className="flex max-w-full text-[11px] font-medium whitespace-pre text-muted">
+        <span className="flex max-w-full items-center text-[11px] font-medium whitespace-pre text-muted">
+          <ModelAvatar source={recordAvatar(record, voices, voice)} size={14} className="mr-1" />
           <span className="min-w-0 truncate" title={voice}>
             {voice}
           </span>

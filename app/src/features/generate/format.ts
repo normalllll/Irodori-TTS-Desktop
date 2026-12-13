@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
-import type { HistoryRecord, Voice } from '@/api/generation'
+import { DEFAULT_VOICE, type HistoryRecord, type Voice } from '@/api/generation'
 import { isMessage, translateMessage } from '@/api/messages'
+import { voiceAvatar, type AvatarSource } from '@/features/avatars/avatar'
 import { scanTags } from '@/features/tag-editor/tags'
 
 /** How long ago `created` (an ISO time) was, or its date when that is more than a week. */
@@ -63,17 +64,20 @@ export function voiceDetail(t: TFunction, voice: Voice): string {
   return parts.filter(Boolean).join(' · ')
 }
 
-const AVATARS = ['bg-pink', 'bg-[#6B9BD8]', 'bg-[#E6A15A]', 'bg-[#E2574C]']
-
-/** One solid colour per voice, the same wherever it is listed. */
-export function avatarColor(id: string): string {
-  let sum = 0
-  for (const char of id) sum += char.codePointAt(0)!
-  return AVATARS[sum % AVATARS.length]!
+/** The avatar of the voice a record was made with; `name` is how the record names it. */
+export function recordAvatar(
+  record: HistoryRecord,
+  voices: readonly Voice[],
+  name: string,
+): AvatarSource {
+  const voice = voices.find((item) => item.id === record.voice_id)
+  if (voice) return voiceAvatar(voice)
+  return { colourKey: record.voice_id ?? DEFAULT_VOICE, name, owner: null, version: null }
 }
 
-export function initial(name: string): string {
-  return (name.trim()[0] ?? '?').toUpperCase()
+/** The avatar of the base model alone, without a trained voice. */
+export function defaultAvatar(name: string): AvatarSource {
+  return { colourKey: DEFAULT_VOICE, name, owner: null, version: null }
 }
 
 /** "length · when" of a history row, which follows the voice's name. */

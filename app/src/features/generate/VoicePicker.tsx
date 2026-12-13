@@ -5,32 +5,18 @@ import { DEFAULT_VOICE, type Voice } from '@/api/generation'
 import { translateMessage, isMessage } from '@/api/messages'
 import { cn } from '@/components/ui/cn'
 import { Popover } from '@/components/ui/popover'
-import { avatarColor, initial, voiceDetail } from './format'
-
-function Avatar({ id, name }: { id: string; name: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'flex size-8 shrink-0 items-center justify-center rounded-full font-display text-[13px] font-extrabold text-white',
-        avatarColor(id),
-      )}
-    >
-      {initial(name)}
-    </span>
-  )
-}
+import { voiceAvatar, type AvatarSource } from '@/features/avatars/avatar'
+import { ModelAvatar } from '@/features/avatars/ModelAvatar'
+import { defaultAvatar, voiceDetail } from './format'
 
 function Option({
-  id,
-  name,
+  avatar,
   detail,
   problem,
   selected,
   onSelect,
 }: {
-  id: string
-  name: string
+  avatar: AvatarSource
   detail: string
   problem?: string
   selected: boolean
@@ -48,10 +34,10 @@ function Option({
         selected ? 'bg-accent-soft' : 'bg-transparent',
       )}
     >
-      <Avatar id={id} name={name} />
+      <ModelAvatar source={avatar} size={32} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[13px] font-bold" title={name}>
-          {name}
+        <span className="truncate text-[13px] font-bold" title={avatar.name}>
+          {avatar.name}
         </span>
         {(problem ?? detail) && (
           <span
@@ -112,7 +98,7 @@ export function VoicePicker({
           aria-label={t('page_generate.choose_voice')}
           className="flex h-11 max-w-[320px] min-w-0 items-center gap-2.5 rounded-pill border-0 bg-fill pr-3.5 pl-1.5"
         >
-          <Avatar id={voice?.id ?? DEFAULT_VOICE} name={name} />
+          <ModelAvatar source={voice ? voiceAvatar(voice) : defaultAvatar(name)} size={32} />
           <span className="flex min-w-0 flex-col items-start">
             <span className="max-w-full truncate text-sm font-bold text-fg" title={name}>
               {name}
@@ -126,8 +112,7 @@ export function VoicePicker({
       }
     >
       <Option
-        id={DEFAULT_VOICE}
-        name={t('page_generate.default_voice')}
+        avatar={defaultAvatar(t('page_generate.default_voice'))}
         detail={t('page_generate.default_voice_detail')}
         selected={!voice}
         onSelect={() => select(DEFAULT_VOICE)}
@@ -141,8 +126,7 @@ export function VoicePicker({
             {items.map((item) => (
               <Option
                 key={item.id}
-                id={item.id}
-                name={item.name}
+                avatar={voiceAvatar(item)}
                 detail={voiceDetail(t, item)}
                 problem={problem(item)}
                 selected={item.id === voiceId}

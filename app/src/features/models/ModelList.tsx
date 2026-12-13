@@ -7,6 +7,8 @@ import type { ProjectSummary } from '@/api/projects'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
 import { Menu, MenuGroup, MenuItem, MenuSeparator } from '@/components/ui/menu'
+import { projectAvatar, voiceAvatar, type AvatarSource } from '@/features/avatars/avatar'
+import { ModelAvatar } from '@/features/avatars/ModelAvatar'
 import { useProjectState } from './data'
 import {
   PROJECT_STATE_TONE,
@@ -16,7 +18,7 @@ import {
   type ProjectState,
   type TrainedModel,
 } from './state'
-import { Avatar, ToneText } from './ui'
+import { ToneText } from './ui'
 
 export type ModelKey = `project:${string}` | `voice:${string}`
 
@@ -85,8 +87,7 @@ function ProjectItem({
   const state = useProjectState(project, trained)
   return (
     <Item
-      id={project.id}
-      name={project.name}
+      avatar={projectAvatar(project)}
       active={active}
       onSelect={onSelect}
       line={<ToneText tone={PROJECT_STATE_TONE[state.kind]}>{projectStateText(t, state)}</ToneText>}
@@ -95,15 +96,13 @@ function ProjectItem({
 }
 
 function Item({
-  id,
-  name,
+  avatar,
   line,
   active,
   muted,
   onSelect,
 }: {
-  id: string
-  name: string
+  avatar: AvatarSource
   line: ReactNode
   active: boolean
   muted?: boolean
@@ -119,13 +118,13 @@ function Item({
         active ? 'bg-accent-soft' : 'bg-transparent hover:bg-fill',
       )}
     >
-      <Avatar id={id} name={name} muted={muted} />
+      <ModelAvatar source={avatar} muted={muted} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span
           className={cn('truncate text-[13.5px] font-bold', active && 'text-accent-soft-fg')}
-          title={name}
+          title={avatar.name}
         >
-          {name}
+          {avatar.name}
         </span>
         <span className="text-[11.5px] font-semibold">{line}</span>
       </span>
@@ -184,8 +183,7 @@ export function ModelList({
         {imported.map((voice) => (
           <Item
             key={voice.id}
-            id={voice.id}
-            name={voice.name}
+            avatar={voiceAvatar(voice)}
             muted
             active={selected === `voice:${voice.id}`}
             onSelect={() => onSelect(`voice:${voice.id}`)}

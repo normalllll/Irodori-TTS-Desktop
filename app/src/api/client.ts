@@ -65,6 +65,9 @@ export function createApiClient(getEndpoint: () => BackendEndpoint | null) {
     del: <T>(path: string, signal?: AbortSignal) => request<T>(path, { method: 'DELETE', signal }),
     /** A response that is a file, such as audio. */
     blob: async (path: string, signal?: AbortSignal) => (await send(path, { signal })).blob(),
+    /** A file made from a request body, such as a picture scaled down by the backend. */
+    postBlob: async (path: string, body: unknown, signal?: AbortSignal) =>
+      (await send(path, { method: 'POST', body, signal })).blob(),
     status: (signal?: AbortSignal) => request<BackendStatus>('/v1/status', { signal }),
     cancelTask: (taskId: string) =>
       request<void>(`/v1/tasks/${encodeURIComponent(taskId)}/cancel`, { method: 'POST' }),
