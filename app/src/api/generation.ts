@@ -98,6 +98,9 @@ export const generationApi = {
   history: async (signal?: AbortSignal) =>
     (await api.get<{ records: HistoryRecord[] }>('/v1/history', signal)).records,
   deleteRecord: (id: string) => api.del<Schema<'Accepted'>>(recordPath(id)),
+  /** Deletes several records; those that could not be deleted come back in `failed`. */
+  removeRecords: (recordIds: string[]) =>
+    api.post<Schema<'Removed'>>('/v1/history/remove', { record_ids: recordIds }),
   exportRecord: (id: string, destination: string, candidate: number | null) =>
     api.post<Schema<'Accepted'>>(`${recordPath(id)}/export`, { destination, candidate }),
   exportRecords: (recordIds: string[], folder: string) =>

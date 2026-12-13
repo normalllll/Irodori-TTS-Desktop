@@ -415,6 +415,17 @@ export const generateHandlers: HttpHandler[] = [
   ),
 
   http.post(
+    mockUrl('/v1/history/remove'),
+    guarded(async ({ request }) => {
+      const body = (await request.json()) as { record_ids: string[] }
+      const removed = new Set(body.record_ids)
+      const count = history.filter((item) => removed.has(item.id)).length
+      history = history.filter((item) => !removed.has(item.id))
+      return json({ count, failed: [] })
+    }),
+  ),
+
+  http.post(
     mockUrl('/v1/history/export'),
     guarded(async ({ request }) => {
       const body = (await request.json()) as { record_ids: string[]; folder: string }

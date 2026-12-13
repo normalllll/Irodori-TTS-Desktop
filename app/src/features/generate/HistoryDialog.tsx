@@ -3,7 +3,9 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { historyAudioPath, type HistoryRecord } from '@/api/generation'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogClose } from '@/components/ui/dialog'
+import { cn } from '@/components/ui/cn'
 import { TextField } from '@/components/ui/text-field'
 import { recordSummary, recordVoiceName, timeAgo } from './format'
 import { useVoices } from './queries'
@@ -66,27 +68,103 @@ export function HistoryDialog({
 }) {
   const { t } = useTranslation()
   const [filter, setFilter] = useState('')
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [deleting, setDeleting] = useState(false)
   const voices = useVoices().data ?? []
   const voiceName = (record: HistoryRecord) => recordVoiceName(t, record, voices)
   const found = open ? filterRecords(records, filter, voiceName) : []
+  // Only rows on screen count: a record the filter hides, or one deleted meanwhile, is never
+  // deleted unseen.
+  const chosen = found.filter((record) => selected.has(record.id))
+  const allChosen = chosen.length > 0 && chosen.length === found.length
+  const everything = allChosen && chosen.length === records.length
+
+  const changeFilter = (value: string) => {
+    setFilter(value)
+    const shown = new Set(filterRecords(records, value, voiceName).map((record) => record.id))
+    setSelected((current) => new Set([...current].filter((id) => shown.has(id))))
+  }
+
+  const toggle = (id: string, on: boolean) =>
+    setSelected((current) => {
+      const next = new Set(current)
+      if (on) next.add(id)
+      else next.delete(id)
+      return next
+    })
+
+  const removeChosen = async () => {
+    setDeleting(true)
+    try {
+      if (await actions.removeMany(chosen, everything)) setSelected(new Set())
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const changeOpen = (next: boolean) => {
+    if (!next) setSelected(new Set())
+    onOpenChange(next)
+  }
 
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={changeOpen}
       title={t('page_generate.history_title')}
       className="w-[min(46rem,calc(100vw-2rem))]!"
-      footer={<DialogClose render={<Button />}>{t('page_generate.close')}</DialogClose>}
+      footer={
+        <>
+          {chosen.length > 0 && (
+            <span className="mr-auto flex min-w-0 items-center gap-3 text-[12.5px] font-bold">
+              <span className="truncate">
+                {t('page_generate.selected_count', { count: chosen.length })}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelected(new Set())}
+                className="shrink-0 border-0 bg-transparent p-0 text-[12.5px] font-bold text-accent-text underline hover:text-accent-hover"
+              >
+                {t('page_generate.select_none')}
+              </button>
+            </span>
+          )}
+          {chosen.length > 0 && (
+            <Button variant="destructive" disabled={deleting} onClick={() => void removeChosen()}>
+              {t(everything ? 'page_generate.delete_count_all' : 'page_generate.delete_count', {
+                count: chosen.length,
+              })}
+            </Button>
+          )}
+          <DialogClose render={<Button />}>{t('page_generate.close')}</DialogClose>
+        </>
+      }
     >
       <div className="flex min-w-0 flex-col gap-2.5">
-        <TextField
-          aria-label={t('page_generate.filter')}
-          placeholder={t('page_generate.filter')}
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          // Room for the focus ring, which the scrolling box would clip.
-          className="sticky top-0 z-10 bg-surface p-1"
-        />
+        {/* Room for the focus ring, which the scrolling box would clip. */}
+        <div className="sticky top-0 z-10 flex min-w-0 items-center gap-2.5 bg-surface p-1 pl-2">
+          <Checkbox
+            aria-label={t('page_generate.select_all')}
+            checked={allChosen}
+            indeterminate={chosen.length > 0 && !allChosen}
+            disabled={found.length === 0}
+            onCheckedChange={(on) =>
+              setSelected(on ? new Set(found.map((record) => record.id)) : new Set())
+            }
+          />
+          <TextField
+            aria-label={t('page_generate.filter')}
+            placeholder={t('page_generate.filter')}
+            value={filter}
+            onChange={(event) => changeFilter(event.target.value)}
+            className="min-w-0 flex-1"
+          />
+          {filter.trim() && (
+            <span className="shrink-0 text-xs font-medium whitespace-nowrap text-muted">
+              {t('page_generate.filtered_count', { shown: found.length, total: records.length })}
+            </span>
+          )}
+        </div>
         {found.length === 0 && (
           <p className="m-0 py-4 text-center text-xs text-muted">
             {t(records.length === 0 ? 'page_generate.history_empty' : 'page_generate.no_match')}
@@ -98,8 +176,16 @@ export function HistoryDialog({
             return (
               <li
                 key={record.id}
-                className="flex min-w-0 items-center gap-2.5 rounded-[12px] px-2 py-2 hover:bg-row-active"
+                className={cn(
+                  'flex min-w-0 items-center gap-2.5 rounded-[12px] px-2 py-2',
+                  selected.has(record.id) ? 'bg-accent-soft' : 'hover:bg-row-active',
+                )}
               >
+                <Checkbox
+                  aria-label={t('page_generate.select_record')}
+                  checked={selected.has(record.id)}
+                  onCheckedChange={(on) => toggle(record.id, on)}
+                />
                 <PlayButton
                   path={historyAudioPath(record.id)}
                   label={t('page_generate.play_record', { text: summary })}

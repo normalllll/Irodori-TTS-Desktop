@@ -104,9 +104,45 @@ export function useRecordActions(voices: readonly Voice[], generation: Generatio
     }
   }
 
+  /** Deletes the records after asking; true when they were deleted. `all` says they are every
+   * record of the history, which the question then says. */
+  const removeMany = async (records: readonly HistoryRecord[], all: boolean) => {
+    const count = records.length
+    const confirmed = await confirm({
+      title: t(all ? 'page_generate.delete_all_title' : 'page_generate.delete_many_title', {
+        count,
+      }),
+      description: t('page_generate.delete_many_message'),
+      confirmLabel: t('page_generate.delete_count', { count }),
+      danger: true,
+    })
+    if (!confirmed) return false
+    try {
+      const ids = records.map((record) => record.id)
+      const answer = await generationApi.removeRecords(ids)
+      const failed = new Set(answer.failed)
+      const outputId = useGenerateStore.getState().outputId
+      if (outputId && ids.includes(outputId) && !failed.has(outputId)) {
+        useGenerateStore.setState({ outputId: null })
+      }
+      if (failed.size > 0) {
+        showError(
+          t('page_generate.delete_partly', { count: answer.count, failed: failed.size }),
+          t('page_generate.delete_partly_detail'),
+        )
+      }
+      return true
+    } catch (error) {
+      showApiError(t, t('page_generate.delete_failed'), error)
+      return false
+    } finally {
+      await client.invalidateQueries({ queryKey: KEYS.history })
+    }
+  }
+
   const show = (record: HistoryRecord) => useGenerateStore.setState({ outputId: record.id })
 
-  return { fillBack, regenerate, remove, show }
+  return { fillBack, regenerate, remove, removeMany, show }
 }
 
 export type RecordActions = ReturnType<typeof useRecordActions>
