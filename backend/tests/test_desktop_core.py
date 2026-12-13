@@ -1808,6 +1808,8 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         # Only the add-on that carries another transformers may replace the application's.
         self.assertTrue(asr.ADDONS["qwen3-asr"].replaces)
         self.assertIn("transformers==4.57.6", asr.ADDONS["qwen3-asr"].packages)
+        # It carries a tokenizers inside transformers 4.57's range, whatever the app ships.
+        self.assertIn("tokenizers==0.22.2", asr.ADDONS["qwen3-asr"].packages)
         self.assertFalse(asr.ADDONS["funasr"].replaces)
         self.assertFalse(any(p.startswith("transformers") for p in asr.ADDONS["funasr"].packages))
 
