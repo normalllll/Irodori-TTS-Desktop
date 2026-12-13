@@ -453,18 +453,3 @@ export function splitDuration(seconds: number) {
   const whole = Math.max(0, Math.round(seconds))
   return { minutes: Math.floor(whole / 60), seconds: whole % 60 }
 }
-
-/** The first letter of a name, for its avatar. */
-export function initial(name: string): string {
-  const first = [...name.trim()][0] ?? '?'
-  return first.toUpperCase()
-}
-
-/** Avatar colours: one solid colour per model, picked from its id. */
-export const AVATAR_COLOURS = ['var(--pink)', '#6B9BD8', '#E6A15A', 'var(--accent)', '#E2574C']
-
-export function avatarColour(id: string): string {
-  let hash = 0
-  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  return AVATAR_COLOURS[hash % AVATAR_COLOURS.length] as string
-}

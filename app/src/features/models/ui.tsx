@@ -2,7 +2,7 @@ import { Pause16Filled, Play16Filled } from '@fluentui/react-icons'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/components/ui/cn'
 import { Tooltip } from '@/components/ui/tooltip'
-import { avatarColour, initial, type Tone } from './state'
+import type { Tone } from './state'
 
 export const TONE_TEXT: Record<Tone, string> = {
   ok: 'text-success-fg',
@@ -36,21 +36,6 @@ export function ToneText({
     <span className={cn('flex min-w-0 items-center gap-1.5', TONE_TEXT[tone], className)}>
       <span aria-hidden className={cn('size-[7px] shrink-0 rounded-pill', TONE_DOT[tone])} />
       <span className="min-w-0 truncate">{children}</span>
-    </span>
-  )
-}
-
-export function Avatar({ id, name, muted }: { id: string; name: string; muted?: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'flex size-9 shrink-0 items-center justify-center rounded-pill font-display text-sm font-extrabold',
-        muted ? 'bg-border-dashed text-fg' : 'text-white',
-      )}
-      style={muted ? undefined : { background: avatarColour(id) }}
-    >
-      {initial(name)}
     </span>
   )
 }

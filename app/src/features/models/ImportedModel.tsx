@@ -1,4 +1,4 @@
-import { ArrowSync16Regular } from '@fluentui/react-icons'
+import { ArrowSync16Regular, MoreHorizontal20Regular } from '@fluentui/react-icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -16,6 +16,10 @@ import { useTaskEvents } from '@/api/taskEvents'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
 import { confirm } from '@/components/ui/confirm'
+import { Menu, MenuItem } from '@/components/ui/menu'
+import { voiceAvatar } from '@/features/avatars/avatar'
+import { HeaderAvatar } from '@/features/avatars/HeaderAvatar'
+import { useAvatarEditor } from '@/features/avatars/useAvatarEditor'
 import { MiniWaveform } from '@/features/audio/MiniWaveform'
 import { pickSaveFile } from '@/platform/files'
 import { useBusy } from './data'
@@ -32,6 +36,7 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
   const [sampling, setSampling] = useState<string | null>(null)
   // A sample is compute work: it waits for the task under way, a download does not count.
   const busy = useBusy()
+  const avatar = useAvatarEditor({ kind: 'voice', id: voice.id })
   const [version, setVersion] = useState(0)
   const path = voice.preview ? `${voicePreviewPath(voice.id)}?v=${version}` : null
   // The waveform fills its row, as wide as the window makes it.
@@ -133,12 +138,36 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
     <>
       <header className="flex min-h-11 flex-wrap items-center gap-4">
         {narrowMenu}
-        <h2
-          className="m-0 min-w-0 truncate font-display text-[23px] font-extrabold"
-          title={voice.name}
-        >
-          {voice.name}
-        </h2>
+        <span className="flex min-w-0 items-center gap-1">
+          <HeaderAvatar source={voiceAvatar(voice)} muted onChange={() => void avatar.change()} />
+          <h2
+            className="m-0 ml-2 min-w-0 truncate font-display text-[23px] font-extrabold"
+            title={voice.name}
+          >
+            {voice.name}
+          </h2>
+          <Menu
+            trigger={
+              <button
+                type="button"
+                aria-label={t('page_models.project_actions')}
+                className="flex size-[30px] shrink-0 items-center justify-center rounded-control-sm border-0 bg-transparent p-0 text-muted hover:bg-fill hover:text-fg"
+              >
+                <MoreHorizontal20Regular aria-hidden />
+              </button>
+            }
+          >
+            <MenuItem onClick={() => void avatar.change()}>
+              {t('page_models.avatar_change')}
+            </MenuItem>
+            {voice.avatar && (
+              <MenuItem onClick={() => void avatar.reset()}>
+                {t('page_models.avatar_reset')}
+              </MenuItem>
+            )}
+          </Menu>
+        </span>
+        {avatar.dialog}
         <span className="flex-1" />
         <span className="text-xs font-semibold text-muted">{voiceStateText(t, voice)}</span>
       </header>

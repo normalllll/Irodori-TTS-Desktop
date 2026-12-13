@@ -18,6 +18,9 @@ import { Dialog, DialogClose } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Menu, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { TextField } from '@/components/ui/text-field'
+import { projectAvatar } from '@/features/avatars/avatar'
+import { HeaderAvatar } from '@/features/avatars/HeaderAvatar'
+import { useAvatarEditor } from '@/features/avatars/useAvatarEditor'
 import { pickSaveFile, revealPath } from '@/platform/files'
 import type { ModelStep } from '@/routes/router'
 import { useProjectTask, useStartPreprocess } from './data'
@@ -50,6 +53,7 @@ export function ProjectView({
   const [focus, setFocus] = useState<{ id: string | null } | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
   const preprocess = useStartPreprocess(projectId)
+  const avatar = useAvatarEditor({ kind: 'project', id: projectId })
 
   if (error) {
     return <EmptyState className="flex-1" title={t('page_models.project_missing')} />
@@ -132,8 +136,9 @@ export function ProjectView({
         {narrowMenu}
         {/* The name gives way long before the run pills beside the step bar do. */}
         <div className="flex min-w-26 shrink-[100] items-center gap-1 max-xl:max-w-56">
+          <HeaderAvatar source={projectAvatar(project)} onChange={() => void avatar.change()} />
           <h2
-            className="m-0 min-w-0 truncate font-display text-[23px] font-extrabold"
+            className="m-0 ml-2 min-w-0 truncate font-display text-[23px] font-extrabold"
             title={project.name}
           >
             {project.name}
@@ -150,6 +155,14 @@ export function ProjectView({
             }
           >
             <MenuItem onClick={() => setRenaming(project.name)}>{t('page_models.rename')}</MenuItem>
+            <MenuItem onClick={() => void avatar.change()}>
+              {t('page_models.avatar_change')}
+            </MenuItem>
+            {project.avatar && (
+              <MenuItem onClick={() => void avatar.reset()}>
+                {t('page_models.avatar_reset')}
+              </MenuItem>
+            )}
             <MenuItem onClick={() => void revealPath(project.root)}>
               {t('page_models.open_folder')}
             </MenuItem>
@@ -186,6 +199,7 @@ export function ProjectView({
           )
         )}
       </header>
+      {avatar.dialog}
 
       {step === 'recordings' && (
         <RecordingsStep

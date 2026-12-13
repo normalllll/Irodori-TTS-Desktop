@@ -628,6 +628,7 @@ function summary(project: MockProject): ProjectSummary {
     needs_review: project.materials.filter((item) => item.needs_review).length,
     initialized: project.initialized,
     busy: project.busy,
+    avatar: project.avatar ?? null,
     updated: runs
       .filter((run) => run.project_id === project.id)
       .reduce((latest, run) => (run.created > latest ? run.created : latest), project.created),
@@ -659,9 +660,104 @@ function trainedVoices(): Voice[] {
         base_id: run.base_id,
         base_name: run.base_id ? 'v5 Small' : null,
         base_problem: run.base_problem,
+        avatar: project?.avatar ?? null,
       }
     })
 }
+
+/** The pictures set in this session, by owner (`project:<id>` or `voice:<id>`): the crop of
+ * the mock picture each keeps. */
+const avatars = new Map<string, { left: number; top: number; width: number; height: number }>()
+
+/** A picture to crop from: drawn, since the mock has no files to read. */
+async function mockPicture(crop?: { left: number; top: number; width: number; height: number }) {
+  const width = 800
+  const height = 520
+  const side = crop ? 256 : 0
+  const canvas = new OffscreenCanvas(crop ? side : width, crop ? side : height)
+  const context = canvas.getContext('2d')!
+  if (crop) {
+    context.scale(side / (crop.width * width), side / (crop.height * height))
+    context.translate(-crop.left * width, -crop.top * height)
+  }
+  const sky = context.createLinearGradient(0, 0, 0, height)
+  sky.addColorStop(0, '#f0819a')
+  sky.addColorStop(1, '#27b7ed')
+  context.fillStyle = sky
+  context.fillRect(0, 0, width, height)
+  context.fillStyle = '#fff6e8'
+  context.beginPath()
+  context.arc(400, 250, 150, 0, Math.PI * 2)
+  context.fill()
+  context.fillStyle = '#3a2a30'
+  for (const x of [345, 455]) {
+    context.beginPath()
+    context.arc(x, 230, 18, 0, Math.PI * 2)
+    context.fill()
+  }
+  context.lineWidth = 10
+  context.strokeStyle = '#3a2a30'
+  context.beginPath()
+  context.arc(400, 290, 55, 0.15 * Math.PI, 0.85 * Math.PI)
+  context.stroke()
+  const blob = await canvas.convertToBlob({ type: 'image/png' })
+  return new HttpResponse(blob, { headers: { 'Content-Type': 'image/png' } })
+}
+
+function avatarOwner(kind: string, id: unknown) {
+  if (kind === 'project') {
+    const project = findProject(id)
+    return project
+      ? { key: `project:${project.id}`, set: (v: string | null) => (project.avatar = v) }
+      : null
+  }
+  const voice = voices.find((item) => item.id === id)
+  return voice ? { key: `voice:${voice.id}`, set: (v: string | null) => (voice.avatar = v) } : null
+}
+
+/** The picture of a trained model is its project's. */
+function avatarKey(kind: string, id: unknown): string | null {
+  if (kind === 'project') return `project:${String(id)}`
+  const run = trainedVoices().find((item) => item.id === id)
+  return run ? `project:${run.project_id}` : `voice:${String(id)}`
+}
+
+const avatarHandlers = (kind: 'project' | 'voice', base: string): HttpHandler[] => [
+  http.get(
+    mockUrl(`${base}/:id/avatar`),
+    guarded(async ({ params }) => {
+      const crop = avatars.get(avatarKey(kind, params.id) ?? '')
+      return crop ? mockPicture(crop) : error(404, 'avatars.no_avatar')
+    }),
+  ),
+  http.put(
+    mockUrl(`${base}/:id/avatar`),
+    guarded(async ({ params, request }) => {
+      const owner = avatarOwner(kind, params.id)
+      if (!owner) return error(kind === 'project' ? 404 : 409, 'api.not_an_imported_voice')
+      const body = (await request.json()) as {
+        left: number
+        top: number
+        width: number
+        height: number
+      }
+      avatars.set(owner.key, body)
+      const version = String(Date.now())
+      owner.set(version)
+      return json({ avatar: version })
+    }),
+  ),
+  http.delete(
+    mockUrl(`${base}/:id/avatar`),
+    guarded(({ params }) => {
+      const owner = avatarOwner(kind, params.id)
+      if (!owner) return error(409, 'api.not_an_imported_voice')
+      avatars.delete(owner.key)
+      owner.set(null)
+      return json({ avatar: null })
+    }),
+  ),
+]
 
 const json = <T>(value: T, init?: ResponseInit) => HttpResponse.json(value as never, init)
 const error = (status: number, key: string, params: Record<string, unknown> = {}) =>
@@ -689,6 +785,13 @@ const busy = (project: MockProject) =>
   project.busy ? error(400, 'asr.wait_for_the_running_task') : undefined
 
 export const modelsHandlers: HttpHandler[] = [
+  http.post(
+    mockUrl('/v1/images/preview'),
+    guarded(() => mockPicture()),
+  ),
+  ...avatarHandlers('project', '/v1/projects'),
+  ...avatarHandlers('voice', '/v1/models'),
+
   http.get(
     mockUrl('/v1/projects'),
     guarded(() => json({ projects: projects.map(summary) })),
