@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { ModelSort } from '@/features/models/listing'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 export type Language = 'zh-CN' | 'en'
@@ -10,10 +11,13 @@ export interface SettingsState {
   reduceMotion: boolean
   /** Recordings imported for transcription are cut at silences when longer than 12 s. */
   splitLongRecordings: boolean
+  /** The order of the models page's list. */
+  modelSort: ModelSort
   setTheme: (theme: ThemePreference) => void
   setLanguage: (language: Language) => void
   setReduceMotion: (reduceMotion: boolean) => void
   setSplitLongRecordings: (split: boolean) => void
+  setModelSort: (sort: ModelSort) => void
 }
 
 export const SETTINGS_KEY = 'irodori.settings'
@@ -29,10 +33,12 @@ export const useSettingsStore = create<SettingsState>()(
       language: systemLanguage(),
       reduceMotion: false,
       splitLongRecordings: true,
+      modelSort: 'recent',
       setTheme: (theme) => set({ theme }),
       setLanguage: (language) => set({ language }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
       setSplitLongRecordings: (splitLongRecordings) => set({ splitLongRecordings }),
+      setModelSort: (modelSort) => set({ modelSort }),
     }),
     { name: SETTINGS_KEY },
   ),

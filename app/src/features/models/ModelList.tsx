@@ -1,15 +1,28 @@
-import { Add16Regular, ChevronDown16Regular } from '@fluentui/react-icons'
+import {
+  Add16Regular,
+  ArrowSort16Regular,
+  ChevronDown16Regular,
+  Dismiss12Regular,
+  Search16Regular,
+} from '@fluentui/react-icons'
+import { useQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
-import type { ReactNode } from 'react'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Voice } from '@/api/models'
 import type { ProjectSummary } from '@/api/projects'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
-import { Menu, MenuGroup, MenuItem, MenuSeparator } from '@/components/ui/menu'
+import { Menu, MenuGroup, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
+import { Popover } from '@/components/ui/popover'
+import { LIST_ITEM } from '@/components/ui/popup'
 import { projectAvatar, voiceAvatar, type AvatarSource } from '@/features/avatars/avatar'
 import { ModelAvatar } from '@/features/avatars/ModelAvatar'
+import { taskListQuery } from '@/api/projects'
+import { useSettingsStore } from '@/stores/settings'
 import { useProjectState } from './data'
+import { matchesSearch, MODEL_SORTS, sortProjects, sortVoices, type ModelSort } from './listing'
+import { useModelSearch } from './search'
 import {
   PROJECT_STATE_TONE,
   trainedModels,
@@ -132,9 +145,137 @@ function Item({
   )
 }
 
+/** The projects and imported models the search finds, in the chosen order, and how many
+ * there are in all. */
+function useListing(projects: readonly ProjectSummary[], voices: readonly Voice[]) {
+  const query = useModelSearch((state) => state.query)
+  const sort = useSettingsStore((state) => state.modelSort)
+  const { data: tasks } = useQuery(taskListQuery())
+  const trained = trainedModels(voices)
+  const imported = voices.filter((voice) => voice.source === 'imported')
+  return {
+    query,
+    trained,
+    projects: sortProjects(
+      projects.filter((project) => matchesSearch(project.name, query)),
+      sort,
+      trained,
+      tasks,
+    ),
+    imported: sortVoices(
+      imported.filter((voice) => matchesSearch(voice.name, query)),
+      sort,
+    ),
+    totals: { projects: projects.length, imported: imported.length },
+  }
+}
+
+const SORT_LABEL = {
+  recent: 'page_models.sort_recent',
+  name: 'page_models.sort_name',
+  steps: 'page_models.sort_steps',
+  status: 'page_models.sort_status',
+} as const
+
+/** The order of the list, chosen from a menu; the choice is kept between sessions. */
+function SortMenu() {
+  const { t } = useTranslation()
+  const sort = useSettingsStore((state) => state.modelSort)
+  const setSort = useSettingsStore((state) => state.setModelSort)
+  return (
+    <Menu
+      align="end"
+      trigger={
+        <button
+          type="button"
+          aria-label={t('page_models.sort_label', { order: t(SORT_LABEL[sort]) })}
+          title={t('page_models.sort_label', { order: t(SORT_LABEL[sort]) })}
+          className="flex size-[34px] shrink-0 items-center justify-center rounded-control border-0 bg-field p-0 text-muted hover:text-fg"
+        >
+          <ArrowSort16Regular aria-hidden />
+        </button>
+      }
+    >
+      <MenuGroup label={t('page_models.sort_title')}>
+        <MenuRadioGroup value={sort} onValueChange={(value: ModelSort) => setSort(value)}>
+          {MODEL_SORTS.map((key) => (
+            <MenuRadioItem key={key} value={key}>
+              {t(SORT_LABEL[key])}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuGroup>
+    </Menu>
+  )
+}
+
+/** The search field of the list: Esc clears it. */
+function SearchField({ className }: { className?: string }) {
+  const { t } = useTranslation()
+  const query = useModelSearch((state) => state.query)
+  const setQuery = useModelSearch((state) => state.setQuery)
+  const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape' && query) {
+      event.stopPropagation()
+      setQuery('')
+    }
+  }
+  return (
+    <span className={cn('relative flex min-w-0 flex-1 items-center', className)}>
+      <Search16Regular aria-hidden className="pointer-events-none absolute left-2.5 text-muted" />
+      <input
+        type="search"
+        aria-label={t('page_models.search')}
+        placeholder={t('page_models.search')}
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={keyDown}
+        className="h-[34px] w-full min-w-0 rounded-control border-0 bg-field pr-7 pl-8 text-[13px] font-medium text-fg outline-none placeholder:text-faint focus-visible:shadow-[inset_0_0_0_1.5px_var(--accent)] [&::-webkit-search-cancel-button]:hidden"
+      />
+      {query && (
+        <button
+          type="button"
+          aria-label={t('page_models.search_clear')}
+          onClick={() => setQuery('')}
+          className="absolute right-1.5 flex size-5 items-center justify-center rounded-pill border-0 bg-transparent p-0 text-muted hover:bg-fill-strong hover:text-fg"
+        >
+          <Dismiss12Regular aria-hidden />
+        </button>
+      )}
+    </span>
+  )
+}
+
+/** A group's heading; while searching it says how many of the group match. */
+function GroupLabel({
+  label,
+  found,
+  total,
+  searching,
+  className,
+}: {
+  label: string
+  found: number
+  total: number
+  searching: boolean
+  className?: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className={cn('flex gap-1.5 px-2.5 text-xs font-bold text-muted', className)}>
+      <span className="min-w-0 truncate">{label}</span>
+      {searching && (
+        <span className="shrink-0 font-semibold">
+          {t('page_models.found_count', { found, total })}
+        </span>
+      )}
+    </div>
+  )
+}
+
 /** The 236px column of models: those trained here (projects) and those imported. */
 export function ModelList({
-  projects,
+  projects: allProjects,
   voices,
   selected,
   onSelect,
@@ -142,14 +283,14 @@ export function ModelList({
   loading = false,
 }: ListProps) {
   const { t } = useTranslation()
-  const trained = trainedModels(voices)
-  const imported = voices.filter((voice) => voice.source === 'imported')
+  const { query, trained, projects, imported, totals } = useListing(allProjects, voices)
+  const searching = query.trim() !== ''
   return (
     <aside
       aria-label={t('page_models.list_label')}
       className="flex w-[222px] min-h-0 shrink-0 flex-col gap-1 pt-1"
     >
-      <div className="flex items-center gap-2 pr-1 pb-3 pl-1.5">
+      <div className="flex items-center gap-2 pr-1 pb-2 pl-1.5">
         <h1 className="m-0 min-w-0 flex-1 truncate font-display text-[21px] leading-9 font-extrabold">
           {t('page_models.title')}
         </h1>
@@ -158,12 +299,24 @@ export function ModelList({
           {t('page_models.new')}
         </Button>
       </div>
+      <div className="flex items-center gap-1.5 pr-1 pb-2 pl-1">
+        <SearchField />
+        <SortMenu />
+      </div>
       <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-        <div className="px-2.5 py-1 text-xs font-bold text-muted">
-          {t('page_models.trained_here')}
-        </div>
+        <GroupLabel
+          label={t('page_models.trained_here')}
+          found={projects.length}
+          total={totals.projects}
+          searching={searching}
+          className="py-1"
+        />
         {projects.length === 0 && !loading && (
-          <p className="m-0 px-2.5 text-xs text-muted">{t('page_models.no_projects')}</p>
+          <p className="m-0 px-2.5 text-xs text-muted">
+            {t(
+              searching && totals.projects > 0 ? 'page_models.no_match' : 'page_models.no_projects',
+            )}
+          </p>
         )}
         {projects.map((project) => (
           <ProjectItem
@@ -174,11 +327,19 @@ export function ModelList({
             onSelect={() => onSelect(`project:${project.id}`)}
           />
         ))}
-        <div className="px-2.5 pt-4 pb-1 text-xs font-bold text-muted">
-          {t('page_models.imported')}
-        </div>
+        <GroupLabel
+          label={t('page_models.imported')}
+          found={imported.length}
+          total={totals.imported}
+          searching={searching}
+          className="pt-4 pb-1"
+        />
         {imported.length === 0 && !loading && (
-          <p className="m-0 px-2.5 text-xs text-muted">{t('page_models.no_imported')}</p>
+          <p className="m-0 px-2.5 text-xs text-muted">
+            {t(
+              searching && totals.imported > 0 ? 'page_models.no_match' : 'page_models.no_imported',
+            )}
+          </p>
         )}
         {imported.map((voice) => (
           <Item
@@ -195,12 +356,47 @@ export function ModelList({
   )
 }
 
-/** The list as a menu, for a page too narrow for the column. */
-export function ModelMenu({ projects, voices, selected, onSelect, onCreate }: ListProps) {
+/** The list as a popover, for a page too narrow for the column. A popover rather than a menu,
+ * since a menu does not let a search field inside it keep the keyboard. */
+export function ModelMenu({
+  projects: allProjects,
+  voices,
+  selected,
+  onSelect,
+  onCreate,
+}: ListProps) {
   const { t } = useTranslation()
-  const imported = voices.filter((voice) => voice.source === 'imported')
+  const [open, setOpen] = useState(false)
+  const { query, projects, imported, totals } = useListing(allProjects, voices)
+  const searching = query.trim() !== ''
+  const choose = (key: ModelKey) => {
+    setOpen(false)
+    onSelect(key)
+  }
+  const item = (key: ModelKey, avatar: AvatarSource, muted?: boolean) => (
+    <button
+      key={key}
+      type="button"
+      aria-current={selected === key ? 'page' : undefined}
+      onClick={() => choose(key)}
+      className={cn(
+        LIST_ITEM,
+        'w-full gap-2 border-0 bg-transparent text-left text-fg hover:bg-accent-soft',
+        selected === key && 'font-bold text-accent-text',
+      )}
+    >
+      <ModelAvatar source={avatar} size={20} muted={muted} />
+      <span className="min-w-0 truncate" title={avatar.name}>
+        {avatar.name}
+      </span>
+    </button>
+  )
   return (
-    <Menu
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      aria-label={t('page_models.list_label')}
+      className="flex w-80 flex-col gap-0.5 p-[5px]"
       trigger={
         <Button size="pill">
           {t('page_models.all_models')}
@@ -208,32 +404,45 @@ export function ModelMenu({ projects, voices, selected, onSelect, onCreate }: Li
         </Button>
       }
     >
-      <MenuGroup label={t('page_models.trained_here')}>
-        {projects.map((project) => (
-          <MenuItem
-            key={project.id}
-            onClick={() => onSelect(`project:${project.id}`)}
-            className={cn(selected === `project:${project.id}` && 'font-bold text-accent-text')}
-          >
-            <span className="max-w-72 truncate">{project.name}</span>
-          </MenuItem>
-        ))}
-      </MenuGroup>
-      {imported.length > 0 && (
-        <MenuGroup label={t('page_models.imported')}>
-          {imported.map((voice) => (
-            <MenuItem
-              key={voice.id}
-              onClick={() => onSelect(`voice:${voice.id}`)}
-              className={cn(selected === `voice:${voice.id}` && 'font-bold text-accent-text')}
-            >
-              <span className="max-w-72 truncate">{voice.name}</span>
-            </MenuItem>
-          ))}
-        </MenuGroup>
+      <div className="flex gap-1.5 p-1 pb-1.5">
+        <SearchField />
+        <SortMenu />
+      </div>
+      <GroupLabel
+        label={t('page_models.trained_here')}
+        found={projects.length}
+        total={totals.projects}
+        searching={searching}
+        className="pt-1.5 pb-1"
+      />
+      {projects.map((project) => item(`project:${project.id}`, projectAvatar(project)))}
+      {(imported.length > 0 || (searching && totals.imported > 0)) && (
+        <GroupLabel
+          label={t('page_models.imported')}
+          found={imported.length}
+          total={totals.imported}
+          searching={searching}
+          className="pt-2.5 pb-1"
+        />
       )}
-      <MenuSeparator />
-      <MenuItem onClick={onCreate}>{t('page_models.new_model')}</MenuItem>
-    </Menu>
+      {imported.map((voice) => item(`voice:${voice.id}`, voiceAvatar(voice), true))}
+      {searching && projects.length === 0 && imported.length === 0 && (
+        <p className="m-0 px-2.5 py-1 text-xs text-muted">{t('page_models.no_match')}</p>
+      )}
+      <div className="mx-2 my-1 h-px shrink-0 bg-fill-strong" />
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(false)
+          onCreate()
+        }}
+        className={cn(
+          LIST_ITEM,
+          'w-full border-0 bg-transparent text-left text-fg hover:bg-accent-soft',
+        )}
+      >
+        {t('page_models.new_model')}
+      </button>
+    </Popover>
   )
 }

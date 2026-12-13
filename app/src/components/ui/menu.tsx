@@ -76,6 +76,27 @@ export function MenuCheckboxItem({ className, children, ...props }: MenuCheckbox
   )
 }
 
+export type MenuRadioItemProps = Omit<BaseMenu.RadioItem.Props, 'className'> & {
+  className?: string
+}
+
+/** One choice of a `MenuRadioGroup`, ticked while it is the group's value; choosing it closes
+ * the menu. */
+export function MenuRadioItem({ className, children, ...props }: MenuRadioItemProps) {
+  return (
+    <BaseMenu.RadioItem className={cn(LIST_ITEM, 'gap-2', className)} closeOnClick {...props}>
+      <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">
+        <BaseMenu.RadioItemIndicator>
+          <Checkmark16Regular />
+        </BaseMenu.RadioItemIndicator>
+      </span>
+      {children}
+    </BaseMenu.RadioItem>
+  )
+}
+
+export const MenuRadioGroup = BaseMenu.RadioGroup
+
 export function MenuSeparator({ className }: { className?: string }) {
   return <BaseMenu.Separator className={cn('mx-2 my-1 h-px bg-fill-strong', className)} />
 }
