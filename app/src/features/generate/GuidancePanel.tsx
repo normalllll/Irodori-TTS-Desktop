@@ -181,9 +181,9 @@ export function GuidancePanel({ voice }: { voice: VoiceSettings }) {
             max={200}
             disabled={!ready}
             onChange={(steps) => update(() => ({ steps }))}
-            className="flex-1 rounded-card bg-field px-3 py-[7px] tight:py-1 tight:leading-tight"
+            className="flex-[2] rounded-card bg-field px-3 py-[7px] tight:py-1 tight:leading-tight"
           />
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-card bg-field py-[7px] pr-2 pl-3 tight:py-1 tight:leading-tight">
+          <div className="flex min-w-0 flex-[3] items-center gap-1.5 rounded-card bg-field py-[7px] pr-2 pl-3 tight:py-1 tight:leading-tight">
             <NumberBox
               label={t('page_generate.seed')}
               value={settings.seed}
