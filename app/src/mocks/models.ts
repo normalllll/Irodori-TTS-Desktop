@@ -628,6 +628,9 @@ function summary(project: MockProject): ProjectSummary {
     needs_review: project.materials.filter((item) => item.needs_review).length,
     initialized: project.initialized,
     busy: project.busy,
+    updated: runs
+      .filter((run) => run.project_id === project.id)
+      .reduce((latest, run) => (run.created > latest ? run.created : latest), project.created),
   }
 }
 

@@ -576,6 +576,31 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/models/{voice_id}/avatar': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Voice Avatar
+     * @description The model's picture; a trained model's is its project's.
+     */
+    get: operations['voice_avatar_v1_models__voice_id__avatar_get']
+    /**
+     * Set Voice Avatar
+     * @description An imported model's picture; a trained model takes its project's.
+     */
+    put: operations['set_voice_avatar_v1_models__voice_id__avatar_put']
+    post?: never
+    /** Remove Voice Avatar */
+    delete: operations['remove_voice_avatar_v1_models__voice_id__avatar_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/projects': {
     parameters: {
       query?: never
@@ -880,6 +905,48 @@ export interface paths {
      */
     post: operations['initialize_v1_projects__project_id__initialize_post']
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/images/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Image Preview
+     * @description A picture on this computer, upright and scaled down, to choose a crop from.
+     */
+    post: operations['image_preview_v1_images_preview_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/projects/{project_id}/avatar': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Project Avatar */
+    get: operations['project_avatar_v1_projects__project_id__avatar_get']
+    /**
+     * Set Project Avatar
+     * @description The project's picture, which every model trained in it shows.
+     */
+    put: operations['set_project_avatar_v1_projects__project_id__avatar_put']
+    post?: never
+    /** Remove Project Avatar */
+    delete: operations['remove_project_avatar_v1_projects__project_id__avatar_delete']
     options?: never
     head?: never
     patch?: never
@@ -1262,6 +1329,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/history/remove': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Remove Records
+     * @description Delete these generations; one that cannot be deleted does not stop the others.
+     */
+    post: operations['remove_records_v1_history_remove_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/history/{record_id}/audio': {
     parameters: {
       query?: never
@@ -1596,6 +1683,16 @@ export interface components {
       addons: components['schemas']['AddonView'][]
       /** Backends */
       backends: components['schemas']['AsrBackendView'][]
+    }
+    /** AvatarSource */
+    AvatarSource: {
+      /** Path */
+      path: string
+    }
+    /** AvatarState */
+    AvatarState: {
+      /** Avatar */
+      avatar?: string | null
     }
     /** BatchItem */
     BatchItem: {
@@ -2106,6 +2203,8 @@ export interface components {
       initialized: boolean
       /** Busy */
       busy: boolean
+      /** Avatar */
+      avatar?: string | null
       /** Imported */
       imported: components['schemas']['Material'][]
       /** Task Id */
@@ -2297,6 +2396,8 @@ export interface components {
       initialized: boolean
       /** Busy */
       busy: boolean
+      /** Avatar */
+      avatar?: string | null
     } & {
       [key: string]: unknown
     }
@@ -2327,6 +2428,10 @@ export interface components {
       initialized: boolean
       /** Busy */
       busy: boolean
+      /** Updated */
+      updated: string
+      /** Avatar */
+      avatar?: string | null
     }
     /**
      * PytorchImportRequest
@@ -2354,6 +2459,11 @@ export interface components {
       }
       /** Base */
       base?: string | null
+    }
+    /** RecordIds */
+    RecordIds: {
+      /** Record Ids */
+      record_ids: string[]
     }
     /** RecordSummary */
     RecordSummary: {
@@ -2414,6 +2524,13 @@ export interface components {
     RegisteredVoice: {
       /** Voice Id */
       voice_id: string
+    }
+    /** Removed */
+    Removed: {
+      /** Count */
+      count: number
+      /** Failed */
+      failed: string[]
     }
     /** RenameProject */
     RenameProject: {
@@ -2507,6 +2624,22 @@ export interface components {
       elapsed_seconds: number
       /** Tasks */
       tasks: components['schemas']['TaskView'][]
+    }
+    /**
+     * SetAvatar
+     * @description A picture and the part of it to keep, each edge a fraction of its width or height.
+     */
+    SetAvatar: {
+      /** Path */
+      path: string
+      /** Left */
+      left: number
+      /** Top */
+      top: number
+      /** Width */
+      width: number
+      /** Height */
+      height: number
     }
     /** Settings */
     Settings: {
@@ -2895,6 +3028,8 @@ export interface components {
             [key: string]: unknown
           }
         | null
+      /** Avatar */
+      avatar?: string | null
     } & {
       [key: string]: unknown
     }
@@ -3943,6 +4078,103 @@ export interface operations {
       }
     }
   }
+  voice_avatar_v1_models__voice_id__avatar_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        voice_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'image/png': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  set_voice_avatar_v1_models__voice_id__avatar_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        voice_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetAvatar']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AvatarState']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_voice_avatar_v1_models__voice_id__avatar_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        voice_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AvatarState']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   list_projects_v1_projects_get: {
     parameters: {
       query?: never
@@ -4543,6 +4775,136 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['TaskStarted']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  image_preview_v1_images_preview_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AvatarSource']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'image/png': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  project_avatar_v1_projects__project_id__avatar_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        project_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'image/png': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  set_project_avatar_v1_projects__project_id__avatar_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        project_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetAvatar']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AvatarState']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_project_avatar_v1_projects__project_id__avatar_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        project_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AvatarState']
         }
       }
       /** @description Validation Error */
@@ -5272,6 +5634,39 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Accepted']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_records_v1_history_remove_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordIds']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Removed']
         }
       }
       /** @description Validation Error */

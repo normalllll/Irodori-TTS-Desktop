@@ -1,0 +1,5 @@
+{
+  "bad_crop": "The crop area lies outside the picture.",
+  "no_avatar": "This model has no picture of its own.",
+  "not_an_image": "{name} is not a picture this app can read. Use a PNG, JPEG, WebP or BMP file."
+}

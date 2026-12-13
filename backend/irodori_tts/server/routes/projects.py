@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 import soundfile as sf
@@ -10,6 +11,13 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from irodori_tts.desktop import asr
+from irodori_tts.desktop.avatars import (
+    AVATAR_FILE,
+    avatar_version,
+    preview_png,
+    remove_avatar,
+    write_avatar,
+)
 from irodori_tts.desktop.exports import export_project, import_project
 from irodori_tts.desktop.materials import (
     AUDIO_SUFFIXES,
@@ -73,6 +81,10 @@ class ProjectSummary(BaseModel):
     needs_review: int
     initialized: bool
     busy: bool
+    # When the project or one of its training runs last changed.
+    updated: str
+    # Changes with the project's own picture; None when it has none.
+    avatar: str | None = None
 
 
 class Project(Record):
@@ -86,6 +98,7 @@ class Project(Record):
     initialization: dict | None = None
     initialized: bool
     busy: bool
+    avatar: str | None = None
 
 
 class ProjectList(BaseModel):
@@ -94,6 +107,17 @@ class ProjectList(BaseModel):
 
 def is_busy(state: ServerState, root: Path) -> bool:
     return state.project_busy(root)
+
+
+def last_change(root: Path) -> str:
+    """The latest change to the project file or a run's record, as an ISO time."""
+    times = []
+    for path in (root / "project.json", *(root / "runs").glob("*/run.json")):
+        try:
+            times.append(path.stat().st_mtime)
+        except OSError:
+            continue
+    return datetime.fromtimestamp(max(times, default=0), UTC).isoformat()
 
 
 def summary(state: ServerState, root: Path, project: dict) -> dict:
@@ -110,6 +134,8 @@ def summary(state: ServerState, root: Path, project: dict) -> dict:
         "needs_review": sum(1 for item in materials if needs_review(item)),
         "initialized": initialization_current(project),
         "busy": is_busy(state, root),
+        "updated": last_change(root),
+        "avatar": avatar_version(root),
     }
 
 
@@ -132,6 +158,7 @@ def project_view(state: ServerState, root: Path, project: dict | None = None) ->
     ]
     view["initialized"] = initialization_current(project)
     view["busy"] = busy
+    view["avatar"] = avatar_version(root)
     return view
 
 
@@ -529,3 +556,64 @@ def initialize(state: State, project_id: str, body: InitializeRequest):
     if body.train is not None:
         payload["train"] = body.train.model_dump()
     return started(state.start(payload))
+
+
+class AvatarSource(BaseModel):
+    path: str
+
+
+@router.post(
+    "/v1/images/preview",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}}}},
+)
+def image_preview(body: AvatarSource):
+    """A picture on this computer, upright and scaled down, to choose a crop from."""
+    return Response(preview_png(Path(body.path)), media_type="image/png")
+
+
+class SetAvatar(BaseModel):
+    """A picture and the part of it to keep, each edge a fraction of its width or height."""
+
+    path: str
+    left: float = Field(ge=0, le=1)
+    top: float = Field(ge=0, le=1)
+    width: float = Field(gt=0, le=1)
+    height: float = Field(gt=0, le=1)
+
+
+class AvatarState(BaseModel):
+    avatar: str | None = None
+
+
+def avatar_response(folder: Path) -> FileResponse:
+    path = folder / AVATAR_FILE
+    if not path.is_file():
+        raise ApiError(404, t("avatars.no_avatar"))
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+@router.get(
+    "/v1/projects/{project_id}/avatar",
+    response_class=FileResponse,
+    responses={200: {"content": {"image/png": {}}}},
+)
+def project_avatar(state: State, project_id: str):
+    return avatar_response(project_root(state, project_id))
+
+
+@router.put("/v1/projects/{project_id}/avatar", response_model=AvatarState)
+def set_project_avatar(state: State, project_id: str, body: SetAvatar):
+    """The project's picture, which every model trained in it shows."""
+    root = project_root(state, project_id)
+    with project_lock(root):
+        write_avatar(Path(body.path), (body.left, body.top, body.width, body.height), root)
+    return {"avatar": avatar_version(root)}
+
+
+@router.delete("/v1/projects/{project_id}/avatar", response_model=AvatarState)
+def remove_project_avatar(state: State, project_id: str):
+    root = project_root(state, project_id)
+    with project_lock(root):
+        remove_avatar(root)
+    return {"avatar": None}

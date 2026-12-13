@@ -255,6 +255,29 @@ def delete_record(state: State, record_id: str):
     return {}
 
 
+class RecordIds(BaseModel):
+    record_ids: list[str]
+
+
+class Removed(BaseModel):
+    count: int
+    # The records left in place, such as one whose audio another program still holds open.
+    failed: list[str]
+
+
+@router.post("/v1/history/remove", response_model=Removed)
+def remove_records(state: State, body: RecordIds):
+    """Delete these generations; one that cannot be deleted does not stop the others."""
+    count, failed = 0, []
+    for record_id in dict.fromkeys(body.record_ids):
+        try:
+            state.store.delete_history(record_id)
+            count += 1
+        except (BusinessError, OSError):
+            failed.append(record_id)
+    return {"count": count, "failed": failed}
+
+
 def record_of(state: ServerState, record_id: str) -> dict:
     path = state.root / "generations" / record_id / "generation.json"
     try:

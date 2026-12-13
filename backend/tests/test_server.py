@@ -4,6 +4,7 @@ from a fake worker, and starting the server on a free port."""
 from __future__ import annotations
 
 import base64
+import io
 import json
 import os
 import shutil
@@ -492,6 +493,60 @@ class ProjectTests(ServerCase):
         self.assertEqual(payload["then"]["folder"], str(EXAMPLES))
 
 
+def picture(path: Path, size=(40, 20), mode="RGB") -> Path:
+    from PIL import Image
+
+    Image.new(mode, size, (255, 0, 0)).save(path)
+    return path
+
+
+class AvatarTests(ServerCase):
+    def test_a_project_picture_is_cropped_served_and_removed(self):
+        pid = self.post("/v1/projects", {"name": "Voice"}).json()["id"]
+        source = picture(Path(self.temp.name) / "face.jpg")
+        project = self.get("/v1/projects").json()["projects"][0]
+        self.assertIsNone(project["avatar"])
+        self.assertTrue(project["updated"])
+        self.assertEqual(self.get(f"/v1/projects/{pid}/avatar").status_code, 404)
+        preview = self.post("/v1/images/preview", {"path": str(source)})
+        self.assertEqual(preview.headers["content-type"], "image/png")
+        box = {"left": 0.25, "top": 0, "width": 0.5, "height": 1}
+        answer = self.client.put(
+            f"/v1/projects/{pid}/avatar", json={"path": str(source), **box}, headers=AUTH
+        )
+        self.assertEqual(answer.status_code, 200, answer.json())
+        self.assertTrue(answer.json()["avatar"])
+        self.assertEqual(
+            self.get("/v1/projects").json()["projects"][0]["avatar"], answer.json()["avatar"]
+        )
+        from PIL import Image
+
+        served = self.get(f"/v1/projects/{pid}/avatar")
+        with Image.open(io.BytesIO(served.content)) as image:
+            self.assertEqual((image.format, image.size), ("PNG", (256, 256)))
+        removed = self.client.delete(f"/v1/projects/{pid}/avatar", headers=AUTH)
+        self.assertEqual(removed.json(), {"avatar": None})
+        self.assertEqual(self.get(f"/v1/projects/{pid}/avatar").status_code, 404)
+
+    def test_a_file_that_is_not_a_picture_is_refused(self):
+        pid = self.post("/v1/projects", {"name": "Voice"}).json()["id"]
+        text = Path(self.temp.name) / "notes.png"
+        text.write_text("not a picture", encoding="utf-8")
+        for path, box in (
+            (text, {"left": 0, "top": 0, "width": 1, "height": 1}),
+            (
+                picture(Path(self.temp.name) / "a.png"),
+                {"left": 1, "top": 0, "width": 1, "height": 1},
+            ),
+        ):
+            with self.subTest(path.name):
+                answer = self.client.put(
+                    f"/v1/projects/{pid}/avatar", json={"path": str(path), **box}, headers=AUTH
+                )
+                self.assertIn(answer.status_code, (400, 422))
+        self.assertEqual(self.post("/v1/images/preview", {"path": str(text)}).status_code, 400)
+
+
 class TrainingTests(ServerCase):
     def setUp(self):
         super().setUp()
@@ -573,6 +628,34 @@ class TrainingTests(ServerCase):
             self.payload()["request"]["lora_adapter"], str(self.project / self.run["checkpoint"])
         )
 
+    def test_a_trained_model_shows_its_project_picture_and_carries_it(self):
+        box = {"left": 0, "top": 0, "width": 1, "height": 1}
+        source = picture(Path(self.temp.name) / "face.png", mode="RGBA")
+        self.client.put(
+            f"/v1/projects/{self.pid}/avatar", json={"path": str(source), **box}, headers=AUTH
+        )
+        voices = {v["id"]: v for v in self.get("/v1/models").json()["voices"]}
+        self.assertTrue(voices["run-1"]["avatar"])
+        self.assertEqual(self.get("/v1/models/run-1/avatar").status_code, 200)
+        # Only an imported model has a picture of its own to change.
+        refused = self.client.put(
+            "/v1/models/run-1/avatar", json={"path": str(source), **box}, headers=AUTH
+        )
+        self.assertEqual(refused.status_code, 409)
+        package = Path(self.temp.name) / "voice.irovoice"
+        self.post("/v1/models/run-1/export", {"destination": str(package)})
+        with zipfile.ZipFile(package) as archive:
+            self.assertIn("avatar.png", archive.namelist())
+        imported = self.post("/v1/models/import", {"source": str(package)}).json()
+        self.assertTrue(imported["avatar"])
+        self.client.delete(f"/v1/models/{imported['id']}/avatar", headers=AUTH)
+        self.assertIsNone(self.get(f"/v1/models/{imported['id']}").json()["avatar"])
+        kept = self.post(
+            f"/v1/projects/{self.pid}/runs/run-1/register",
+            {"checkpoint": str(self.older), "name": "Kept"},
+        ).json()["voice_id"]
+        self.assertTrue(self.get(f"/v1/models/{kept}").json()["avatar"])
+
     def test_register_a_checkpoint_as_a_voice_and_delete_the_run(self):
         answer = self.post(
             f"/v1/projects/{self.pid}/runs/run-1/register",
@@ -582,6 +665,7 @@ class TrainingTests(ServerCase):
         voice_id = answer.json()["voice_id"]
         voices = {v["id"]: v for v in self.get("/v1/models").json()["voices"]}
         self.assertEqual(voices[voice_id]["source"], "imported")
+        self.assertIsNone(voices[voice_id]["avatar"])
         renamed = self.client.patch(
             f"/v1/models/{voice_id}", json={"name": "Renamed"}, headers=AUTH
         )
@@ -712,6 +796,20 @@ class GenerationTests(ServerCase):
         self.assertTrue(exported.is_file())
         self.assertEqual(self.client.delete("/v1/history/rec-1", headers=AUTH).status_code, 200)
         self.assertFalse(folder.exists())
+
+    def test_history_records_are_removed_together(self):
+        for name in ("rec-1", "rec-2", "rec-3"):
+            write_json(
+                self.root / f"generations/{name}/generation.json",
+                {"created": f"2026-12-01T00:00:0{name[-1]}+00:00", "request": {"text": name}},
+            )
+        answer = self.post(
+            "/v1/history/remove", {"record_ids": ["rec-1", "rec-3", "rec-1", "..", "missing"]}
+        ).json()
+        # "missing" has nothing on disk to delete; ".." is refused and left in place.
+        self.assertEqual(answer, {"count": 3, "failed": [".."]})
+        records = self.get("/v1/history").json()["records"]
+        self.assertEqual([record["id"] for record in records], ["rec-2"])
 
 
 class FollowUpTests(ServerCase):
