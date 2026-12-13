@@ -10,6 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from irodori_tts.desktop.avatars import avatar_version, remove_avatar, write_avatar
 from irodori_tts.desktop.exports import export_voice, import_voice, voice_candidates
 from irodori_tts.desktop.messages import BusinessError, t
 from irodori_tts.desktop.storage import project_lock, read_json, remove_tree, write_json
@@ -18,6 +19,7 @@ from irodori_tts.desktop.voices import model_sample_payload
 from ..common import Accepted, Record, State, TaskStarted, json_value, started
 from ..errors import ApiError
 from ..state import ServerState
+from .projects import AvatarState, SetAvatar, avatar_response
 
 router = APIRouter(tags=["models"])
 
@@ -38,6 +40,8 @@ class Voice(Record):
     base_name: str | None = None
     base_problem: str | dict | None = None
     base_note: str | dict | None = None
+    # Changes with the model's picture (a trained model's is its project's); None without one.
+    avatar: str | None = None
 
 
 class VoiceList(BaseModel):
@@ -47,7 +51,8 @@ class VoiceList(BaseModel):
 def voice_view(voice: dict) -> dict:
     view = json_value(voice)
     # Locations the page has no use for stay in the backend.
-    for key in ("adapter", "folder", "metadata", "project_root", "base"):
+    view["avatar"] = avatar_version(Path(voice["avatar_folder"]))
+    for key in ("adapter", "folder", "avatar_folder", "metadata", "project_root", "base"):
         view.pop(key, None)
     step = view.get("step")
     view["step"] = step if isinstance(step, int) else None
@@ -95,7 +100,13 @@ def export(state: State, voice_id: str, body: ExportVoice):
     voice = state.voice(voice_id)
     adapter = Path(voice["adapter"])
     run = {**(read_json(Path(voice["metadata"])) or {}), "checkpoint": adapter.name}
-    export_voice(adapter.parent, run, Path(body.destination), Path(voice["folder"]))
+    export_voice(
+        adapter.parent,
+        run,
+        Path(body.destination),
+        Path(voice["folder"]),
+        avatar=Path(voice["avatar_folder"]),
+    )
     return {}
 
 
@@ -172,3 +183,27 @@ def preview(state: State, voice_id: str):
     if path is None or not path.is_file():
         raise ApiError(404, t("api.unknown_audio"))
     return FileResponse(path)
+
+
+@router.get(
+    "/v1/models/{voice_id}/avatar",
+    response_class=FileResponse,
+    responses={200: {"content": {"image/png": {}}}},
+)
+def voice_avatar(state: State, voice_id: str):
+    """The model's picture; a trained model's is its project's."""
+    return avatar_response(Path(state.voice(voice_id)["avatar_folder"]))
+
+
+@router.put("/v1/models/{voice_id}/avatar", response_model=AvatarState)
+def set_voice_avatar(state: State, voice_id: str, body: SetAvatar):
+    """An imported model's picture; a trained model takes its project's."""
+    folder = Path(imported(state, voice_id)["folder"])
+    write_avatar(Path(body.path), (body.left, body.top, body.width, body.height), folder)
+    return {"avatar": avatar_version(folder)}
+
+
+@router.delete("/v1/models/{voice_id}/avatar", response_model=AvatarState)
+def remove_voice_avatar(state: State, voice_id: str):
+    remove_avatar(Path(imported(state, voice_id)["folder"]))
+    return {"avatar": None}

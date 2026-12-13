@@ -15,6 +15,7 @@ from pathlib import Path, PurePosixPath
 from irodori_tts.desktop.messages import BusinessError, fmt, restore, t
 
 from . import APP_VERSION
+from .avatars import AVATAR_FILE
 from .base_models import CATALOG, architecture_of_config, normalize_record
 from .resources import RESOURCE_SPEC, hf_home
 from .storage import (
@@ -162,9 +163,16 @@ def resolved_base(run: dict) -> dict:
     return base
 
 
-def export_voice(root: Path, run: dict, destination: Path, folder: Path | None = None):
+def export_voice(
+    root: Path,
+    run: dict,
+    destination: Path,
+    folder: Path | None = None,
+    avatar: Path | None = None,
+):
     """Package a voice. folder is where the model keeps its inference settings; a training
-    run keeps them in its run folder, two levels above the checkpoint."""
+    run keeps them in its run folder, two levels above the checkpoint. avatar is the folder
+    holding the model's picture, if it has one."""
     with project_lock(root):
         checkpoint = within(root, run["checkpoint"])
         base = resolved_base(run)
@@ -194,6 +202,9 @@ def export_voice(root: Path, run: dict, destination: Path, folder: Path | None =
                         archive.writestr(
                             "inference_settings.json", json.dumps(values, ensure_ascii=False)
                         )
+                picture = avatar / AVATAR_FILE if avatar else None
+                if picture and picture.is_file():
+                    archive.write(picture, AVATAR_FILE)
                 archive.writestr(
                     "voice.json",
                     json.dumps(
@@ -501,7 +512,14 @@ def import_voice(source: Path, parent: Path, folder: str | None = None, bases=()
             )
         present = set(package.names)
         weights = next(w for w in ADAPTER_WEIGHTS if _inside(folder, w) in present)
-        wanted = ["adapter_config.json", weights, *VOICE_EXTRAS, "voice.json", "base_model.json"]
+        wanted = [
+            "adapter_config.json",
+            weights,
+            *VOICE_EXTRAS,
+            "voice.json",
+            "base_model.json",
+            AVATAR_FILE,
+        ]
         voice_root = stage / "voice"
         taken = [_inside(folder, name) for name in wanted if _inside(folder, name) in present]
         package.copy(taken, voice_root)
@@ -570,6 +588,9 @@ def register_checkpoint_voice(root: Path, run: dict, checkpoint: Path, parent: P
                 source = within(root, relative / filename)
                 if source.is_file():
                     shutil.copyfile(source, stage / filename)
+            # The saved model keeps the project's picture as its own.
+            if (root / AVATAR_FILE).is_file():
+                shutil.copyfile(root / AVATAR_FILE, stage / AVATAR_FILE)
             write_json(stage / "irodori_lora_metadata.json", {"base_resource": base})
             write_json(
                 stage / "voice.json",

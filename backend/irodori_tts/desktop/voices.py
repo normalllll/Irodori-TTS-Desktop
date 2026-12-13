@@ -37,6 +37,8 @@ def run_models(store: AppStore) -> dict:
             "run_root": str(run_root),
             # Where the model keeps what belongs to it, such as its inference settings.
             "folder": str(run_root),
+            # A trained model shows its project's picture.
+            "avatar_folder": str(root),
             "step": run["step"],
             "metadata": str(run_root / "run.json"),
             "created": run["created"],
@@ -66,6 +68,7 @@ def imported_models(store: AppStore) -> dict:
                 "step": voice.get("step"),
                 "adapter": str(path.parent),
                 "folder": str(path.parent),
+                "avatar_folder": str(path.parent),
                 "project_name": voice.get("project_name"),
                 "metadata": str(path),
                 "created": voice.get("created", ""),

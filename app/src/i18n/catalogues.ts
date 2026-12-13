@@ -6,6 +6,7 @@ import enApi from '@locales/en/api.json'
 import enApp from '@locales/en/app.json'
 import enAppShell from '@locales/en/app_shell.json'
 import enAsr from '@locales/en/asr.json'
+import enAvatars from '@locales/en/avatars.json'
 import enBaseModels from '@locales/en/base_models.json'
 import enBatch from '@locales/en/batch.json'
 import enCommon from '@locales/en/common.json'
@@ -42,6 +43,7 @@ import zhCNApi from '@locales/zh-CN/api.json'
 import zhCNApp from '@locales/zh-CN/app.json'
 import zhCNAppShell from '@locales/zh-CN/app_shell.json'
 import zhCNAsr from '@locales/zh-CN/asr.json'
+import zhCNAvatars from '@locales/zh-CN/avatars.json'
 import zhCNBaseModels from '@locales/zh-CN/base_models.json'
 import zhCNBatch from '@locales/zh-CN/batch.json'
 import zhCNCommon from '@locales/zh-CN/common.json'
@@ -81,6 +83,7 @@ export const catalogues = {
     app: enApp,
     app_shell: enAppShell,
     asr: enAsr,
+    avatars: enAvatars,
     base_models: enBaseModels,
     batch: enBatch,
     common: enCommon,
@@ -119,6 +122,7 @@ export const catalogues = {
     app: zhCNApp,
     app_shell: zhCNAppShell,
     asr: zhCNAsr,
+    avatars: zhCNAvatars,
     base_models: zhCNBaseModels,
     batch: zhCNBatch,
     common: zhCNCommon,

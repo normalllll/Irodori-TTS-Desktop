@@ -1,0 +1,5 @@
+{
+  "bad_crop": "裁剪范围超出了图片。",
+  "no_avatar": "这个模型没有自定义头像。",
+  "not_an_image": "{name} 不是可读取的图片。请使用 PNG、JPEG、WebP 或 BMP 文件。"
+}
