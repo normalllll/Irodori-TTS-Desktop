@@ -81,10 +81,17 @@ class Backend:
 ADDONS = {
     # qwen-asr's model code needs transformers 4.57 (its decorators and configs predate 5.x),
     # which in turn needs huggingface_hub 0.x: the app ships transformers 5 and hub 1.x.
+    # transformers 4.57 refuses tokenizers past 0.23.0 at import, and the app's transformers 5
+    # may bring a newer one, so the add-on carries its own.
     "qwen3-asr": Addon(
         "qwen3-asr",
-        ("transformers==4.57.6", "huggingface-hub==0.36.2", "qwen-asr==0.0.6"),
-        60 * 1024**2,
+        (
+            "transformers==4.57.6",
+            "huggingface-hub==0.36.2",
+            "tokenizers==0.22.2",
+            "qwen-asr==0.0.6",
+        ),
+        61 * 1024**2,
         replaces=True,
     ),
     # funasr runs on the app's transformers 5; it only brings packages the app lacks.
