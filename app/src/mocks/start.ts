@@ -478,6 +478,13 @@ export const startHandlers: HttpHandler[] = [
     mockUrl('/v1/tasks/busy'),
     guard(() => HttpResponse.json(busyState())),
   ),
+  http.post(mockUrl('/v1/tasks/:id/cancel'), ({ request, params }) => {
+    const refused = refusal(request)
+    if (refused) return refused
+    if (!download || download.id !== params.id) return undefined
+    if (!stopDownload()) return new HttpResponse(null, { status: 409 })
+    return HttpResponse.json(records().find((task) => task.id === params.id))
+  }),
   http.post(
     mockUrl('/v1/tasks/stop'),
     guard(() => {
