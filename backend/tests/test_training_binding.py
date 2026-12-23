@@ -48,7 +48,7 @@ from irodori_tts.desktop.worker import initialize, train_run
 from irodori_tts.task_control import TaskCancelled, TaskChannel
 from tests.test_desktop_core import AdapterFixture
 
-REPO = Path(__file__).resolve().parents[1]
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 # The shape the trainer's default model configuration has, as an installed base.
 BASE = InstalledBase(
     id="v5-small",
@@ -85,9 +85,7 @@ class TrainingBindingTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = create_project(Path(self.temp.name), "binding")
-        import_materials(
-            self.root, REPO / "examples/desktop", REPO / "examples/desktop/transcripts.csv"
-        )
+        import_materials(self.root, FIXTURES, FIXTURES / "transcripts.csv")
         self.publish_fixture_initialization()
 
     def tearDown(self):
@@ -522,9 +520,7 @@ class ReinitializationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = create_project(Path(self.temp.name), "rebuild")
-        import_materials(
-            self.root, REPO / "examples/desktop", REPO / "examples/desktop/transcripts.csv"
-        )
+        import_materials(self.root, FIXTURES, FIXTURES / "transcripts.csv")
 
     def tearDown(self):
         self.temp.cleanup()

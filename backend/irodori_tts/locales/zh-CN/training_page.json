@@ -56,7 +56,6 @@
   "import_audio_and_csv": "导入音频与 CSV",
   "import_audio_and_transcribe": "导入音频（自动转写）",
   "import_audio_and_txt": "导入音频与 TXT",
-  "import_local_example": "导入示例数据",
   "import_recordings": "导入语音",
   "import_recordings_to_begin": "尚未导入语音",
   "import_summary": "已导入 {imported} 条，排除 {excluded} 条",

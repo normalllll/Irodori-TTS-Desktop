@@ -30,7 +30,7 @@ from tests.processes import managed_process, run_process
 from tests.test_task_manager import checkpoint
 
 REPO = Path(__file__).resolve().parents[1]
-EXAMPLES = REPO / "examples/desktop"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 TOKEN = "test-token"
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 DEVICE = {
@@ -356,7 +356,7 @@ class ProjectTests(ServerCase):
         self.assertEqual(renamed.json()["name"], "Renamed")
         imported = self.post(
             f"/v1/projects/{pid}/materials/import",
-            {"folder": str(EXAMPLES), "csv": str(EXAMPLES / "transcripts.csv")},
+            {"folder": str(FIXTURES), "csv": str(FIXTURES / "transcripts.csv")},
         ).json()
         self.assertEqual(len(imported["imported"]), 2)
         item = next(m for m in imported["materials"] if m["file_name"] == "voice_design.wav")
@@ -395,7 +395,7 @@ class ProjectTests(ServerCase):
 
     def test_peaks_of_every_recording_are_drawn_once_and_follow_the_audio(self):
         pid = self.create()["id"]
-        self.post(f"/v1/projects/{pid}/materials/import", {"folder": str(EXAMPLES)})
+        self.post(f"/v1/projects/{pid}/materials/import", {"folder": str(FIXTURES)})
         root = Path(self.get(f"/v1/projects/{pid}").json()["root"])
         materials = self.get(f"/v1/projects/{pid}").json()["materials"]
         self.assertTrue(all(m["sha256"] and m["transcribing"] is False for m in materials))
@@ -415,7 +415,7 @@ class ProjectTests(ServerCase):
 
     def test_material_issues_list_every_problem_and_initialize_starts_the_task(self):
         pid = self.create()["id"]
-        self.post(f"/v1/projects/{pid}/materials/import", {"folder": str(EXAMPLES)})
+        self.post(f"/v1/projects/{pid}/materials/import", {"folder": str(FIXTURES)})
         root = Path(self.get(f"/v1/projects/{pid}").json()["root"])
         project = load_project(root)
         for item in project["materials"]:
@@ -485,12 +485,12 @@ class ProjectTests(ServerCase):
         ):
             answer = self.post(
                 f"/v1/projects/{pid}/transcribe",
-                {"folder": str(EXAMPLES), "main": "whisper-large-v3", "check": "qwen3-asr"},
+                {"folder": str(FIXTURES), "main": "whisper-large-v3", "check": "qwen3-asr"},
             )
         payload = self.payload(answer.json()["task_id"])
         self.assertEqual(payload["kind"], "addon")
         self.assertEqual(payload["then"]["kind"], "transcribe")
-        self.assertEqual(payload["then"]["folder"], str(EXAMPLES))
+        self.assertEqual(payload["then"]["folder"], str(FIXTURES))
 
 
 def picture(path: Path, size=(40, 20), mode="RGB") -> Path:
@@ -687,7 +687,7 @@ class GenerationTests(ServerCase):
         ready.start()
 
     def test_parameters_are_saved_per_voice_and_references_are_copied(self):
-        reference = self.post("/v1/generation/references", {"path": str(EXAMPLES / "basic.wav")})
+        reference = self.post("/v1/generation/references", {"path": str(FIXTURES / "basic.wav")})
         self.assertEqual(reference.status_code, 200)
         copy = Path(reference.json()["path"])
         self.assertTrue(copy.is_relative_to(self.root.resolve() / "references"))
@@ -711,7 +711,7 @@ class GenerationTests(ServerCase):
         self.assertEqual((request["voice_caption"], request["cfg_scale_tag"]), ("若い女性の声", 2))
         self.assertEqual(payload["base"], "v5-small")
         self.finish_current()
-        references = [{"path": str(EXAMPLES / "basic.wav")}]
+        references = [{"path": str(FIXTURES / "basic.wav")}]
         both = self.post(
             "/v1/generation",
             {"text": "a", "settings": {**settings, "references": references}},
@@ -733,7 +733,7 @@ class GenerationTests(ServerCase):
         self.assertEqual(
             [item["problem"] is None for item in parsed["items"]], [True, False, False]
         )
-        from_file = self.post("/v1/batch/parse", {"path": str(EXAMPLES / "batch.csv")}).json()
+        from_file = self.post("/v1/batch/parse", {"path": str(FIXTURES / "batch.csv")}).json()
         self.assertTrue(from_file["valid"], from_file)
         settings = self.get("/v1/generation/parameters").json()
         answer = self.post(
@@ -747,7 +747,7 @@ class GenerationTests(ServerCase):
 
     def test_reference_audio_is_served_by_file_name_from_the_references_folder(self):
         reference = self.post(
-            "/v1/generation/references", {"path": str(EXAMPLES / "basic.wav")}
+            "/v1/generation/references", {"path": str(FIXTURES / "basic.wav")}
         ).json()
         name = Path(reference["path"]).name
         whole = self.get(f"/v1/generation/references/{name}/audio")
@@ -758,8 +758,8 @@ class GenerationTests(ServerCase):
         )
         self.assertEqual(part.status_code, 206)
         self.assertEqual(part.content, b"RIFF")
-        shutil.copyfile(EXAMPLES / "basic.wav", self.root / "outside.wav")
-        shutil.copyfile(EXAMPLES / "basic.wav", self.root / "references" / "notes.txt")
+        shutil.copyfile(FIXTURES / "basic.wav", self.root / "outside.wav")
+        shutil.copyfile(FIXTURES / "basic.wav", self.root / "references" / "notes.txt")
         for unknown in ("missing.wav", "notes.txt", "..%2Foutside.wav", "..%5Coutside.wav"):
             with self.subTest(unknown):
                 answer = self.get(f"/v1/generation/references/{unknown}/audio")
@@ -768,8 +768,8 @@ class GenerationTests(ServerCase):
     def test_history_audio_supports_ranges_and_deleting(self):
         folder = self.root / "generations/rec-1"
         folder.mkdir(parents=True)
-        shutil.copyfile(EXAMPLES / "basic.wav", folder / "audio.wav")
-        shutil.copyfile(EXAMPLES / "basic.wav", folder / "candidate-1.wav")
+        shutil.copyfile(FIXTURES / "basic.wav", folder / "audio.wav")
+        shutil.copyfile(FIXTURES / "basic.wav", folder / "candidate-1.wav")
         write_json(
             folder / "generation.json",
             {

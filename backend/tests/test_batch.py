@@ -87,7 +87,7 @@ class ReadingTests(unittest.TestCase):
             batch_input.read_batch_file(Path("texts.xlsx"))
 
     def test_the_example_file_reads(self):
-        items = batch_input.read_batch_file(Path("examples/desktop/batch.csv"))
+        items = batch_input.read_batch_file(Path(__file__).resolve().parent / "fixtures/batch.csv")
         self.assertEqual(len(items), 3)
         self.assertTrue(all(item["file_name"] for item in items))
         self.assertIsNotNone(items[1]["style_caption"])

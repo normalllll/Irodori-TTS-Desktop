@@ -56,7 +56,6 @@
   "import_audio_and_csv": "Import audio and CSV",
   "import_audio_and_transcribe": "Import audio (transcribe automatically)",
   "import_audio_and_txt": "Import audio and TXT",
-  "import_local_example": "Import sample data",
   "import_recordings": "Import recordings",
   "import_recordings_to_begin": "No recordings imported",
   "import_summary": "Imported {imported}, excluded {excluded}",

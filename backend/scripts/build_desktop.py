@@ -14,7 +14,7 @@ reads the same names):
     python/       CPython 3.12 with the runtime packages of backend/.venv except PyTorch;
                   Lib/site-packages/irodori-backend.pth puts backend/ on its path and
                   pytorch-layer.pth resources/pytorch/
-    backend/      irodori_tts, irodori_cli.py, examples, third_party/Irodori-TTS (the pinned
+    backend/      irodori_tts, irodori_cli.py, third_party/Irodori-TTS (the pinned
                   fork), pytorch-manifest.json (the PyTorch wheels this release needs)
     runtime/      ffmpeg/, 7zip/
     resources/    addons/ (shipped); pytorch/, huggingface/ and torch/ (downloads, written at
@@ -262,8 +262,7 @@ def stage_backend(stage: Path, provenance: dict):
     working tree of the submodule)."""
     target = stage / BACKEND
     target.mkdir(parents=True)
-    for name in ("irodori_tts", "examples"):
-        copy_tree(REPO / name, target / name)
+    copy_tree(REPO / "irodori_tts", target / "irodori_tts")
     shutil.copy2(REPO / "irodori_cli.py", target / "irodori_cli.py")
     upstream = target / "third_party/Irodori-TTS"
     upstream.mkdir(parents=True)

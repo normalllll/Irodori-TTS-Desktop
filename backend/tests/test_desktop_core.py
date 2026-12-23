@@ -198,7 +198,7 @@ class ProjectTests(unittest.TestCase):
         self.source = self.root / "source"
         self.source.mkdir()
         # Existing valid audio; no synthetic fixture is counted as GPU acceptance.
-        existing = Path(__file__).resolve().parents[1] / "examples/desktop/voice_design.wav"
+        existing = Path(__file__).resolve().parent / "fixtures/voice_design.wav"
         import shutil
 
         shutil.copyfile(existing, self.source / "example.wav")
@@ -321,7 +321,7 @@ class ProjectTests(unittest.TestCase):
             os.rmdir(junction)
 
     def test_managed_import_from_other_drive(self):
-        fixture = Path(__file__).resolve().parents[1] / "examples/desktop"
+        fixture = Path(__file__).resolve().parent / "fixtures"
         imported = import_materials(self.project, fixture, fixture / "transcripts.csv")
         self.assertEqual(len(imported), 2)
         self.assertTrue(all((self.project / item["path"]).is_file() for item in imported))
@@ -1492,7 +1492,7 @@ class StoreReviewTests(unittest.TestCase):
 
     def test_unchanged_recordings_are_not_hashed_again(self):
         project = create_project(self.root / "projects", "hash")
-        fixture = Path(__file__).resolve().parents[1] / "examples/desktop"
+        fixture = Path(__file__).resolve().parent / "fixtures"
         import_materials(project, fixture, fixture / "transcripts.csv")
         self.assertFalse(reconcile_sources(project, load_project(project)))
         with patch("irodori_tts.desktop.storage.digest", side_effect=AssertionError("hashed")):
