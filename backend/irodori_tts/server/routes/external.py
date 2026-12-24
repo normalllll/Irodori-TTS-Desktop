@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr
 
-from irodori_tts.api_changes import API_VERSION, RENAMED_PATHS, renamed
+from irodori_tts.api_changes import API_VERSION, RENAMED_PARAMETERS, RENAMED_PATHS, renamed
 from irodori_tts.desktop import APP_VERSION, MAX_CLIP_SECONDS, batch_input, model_files
 from irodori_tts.desktop.generation_request import (
     NUMBER_DEFAULTS,
@@ -219,6 +219,21 @@ def base_models(state: State):
             {"id": base.id, "name": base.name, "selected": base.id == selected} for base in bases
         ]
     }
+
+
+def known_parameters(request: Request) -> None:
+    """Refuse a query parameter the route does not have, before anything runs: like a misspelled
+    field of the body it would silently change nothing. The paths that moved answer for
+    themselves."""
+    route = request.scope["route"]
+    if not route.include_in_schema:
+        return
+    known = {field.alias for field in route.dependant.query_params}
+    for name in request.query_params:
+        if name in RENAMED_PARAMETERS:
+            raise ApiError(400, renamed("parameter", name, RENAMED_PARAMETERS[name]))
+        if name not in known:
+            raise ApiError(400, t("api.unknown_parameter", name=name))
 
 
 METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]

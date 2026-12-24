@@ -351,6 +351,25 @@ class HandlerTests(ExternalCase):
                 self.assertIn(list(item)[1], body["error"])
         self.assertEqual(self.started(), [])
 
+    def test_old_and_unknown_query_parameters_are_refused_not_ignored(self):
+        calls = (
+            ("POST", "/v1/generate", {"text": "はい"}),
+            ("POST", "/v1/batch", {"items": ["はい"]}),
+            ("GET", "/v1/status", None),
+            ("GET", "/v1/lora-models", None),
+        )
+        for method, path, content in calls:
+            with self.subTest(path=path):
+                status, body = self.call(method, f"{path}?voice_id=lora-1", content)
+                self.assertEqual(status, 400)
+                self.assertIn("voice_id is now lora_model_id", body["error"])
+                # Of the body, not of the address.
+                status, body = self.call(method, f"{path}?lora_model_id=lora-1", content)
+                self.assertEqual(status, 400)
+                self.assertIn("lora_model_id", body["error"])
+        self.assertEqual(self.started(), [])
+        self.assertEqual(self.call("GET", "/v1/voices?voice_id=x")[0], 410)
+
     def test_unknown_paths_and_methods(self):
         self.assertEqual(self.call("GET", "/nope")[0], 404)
         self.assertEqual(self.call("POST", "/v1/status")[0], 405)
