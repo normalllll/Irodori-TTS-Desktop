@@ -396,8 +396,7 @@ function emit(event: TaskEvent): void {
     task.progress = task.total ? Math.min(task.step / task.total, 1) : 0
     task.log.push(`[${new Date().toLocaleTimeString()}] ${event.event} ${JSON.stringify(event)}`)
   }
-  // In a browser the page receives the event as from `/events`; tests have no store to feed.
-  if (typeof window === 'undefined') return
+  // The page receives the event as from `/events`.
   useTaskStore.getState().apply(event)
   emitTaskEvent(event)
 }
@@ -525,13 +524,13 @@ function trainingTask(run: MockRun, project: MockProject, resume = false) {
   return task
 }
 
-function startSeededTraining() {
+/** The training the mock app starts with. It reports to the page's task store from then on, so
+ * importing the handlers alone, as tests do, does not start it. */
+export function startSeededTraining(): void {
   const run = runs.find((item) => item.training)
   const project = projects.find((item) => item.id === run?.project_id)
   if (run && project) trainingTask(run, project, true)
 }
-
-startSeededTraining()
 
 // Preprocessing.
 

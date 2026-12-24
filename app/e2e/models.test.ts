@@ -102,7 +102,11 @@ describe('flows', () => {
   it('draws recordings from their outlines and lists new ones while they are transcribed', async () => {
     const { page, errors } = await open('?model=project:p-mio&step=recordings')
     const requests: string[] = []
-    page.on('request', (request) => requests.push(new URL(request.url()).pathname))
+    page.on('request', (request) => {
+      // The page before the reload can still be asking for its data.
+      if (request.isNavigationRequest()) requests.length = 0
+      requests.push(new URL(request.url()).pathname)
+    })
     await page.reload()
     const list = page.getByRole('list', { name: '录音' })
     const rows = list.getByRole('listitem')
@@ -431,18 +435,20 @@ describe('what a small window keeps', () => {
       const samples = page.getByRole('region', {
         name: language === 'en' ? 'Compare samples' : '试听对比',
       })
-      const rows = samples.getByRole('button', {
-        name: language === 'en' ? 'Save as LoRA model' : '另存为 LoRA 模型',
-      })
-      await rows.nth(2).waitFor({ state: 'attached' })
+      const save = language === 'en' ? 'Save as LoRA model' : '另存为 LoRA 模型'
+      await samples.getByRole('button', { name: save }).nth(2).waitFor({ state: 'attached' })
       await page.waitForTimeout(400)
-      const whole = await rows.evaluateAll(
-        (buttons) =>
-          buttons.filter((button) => {
+      // The training saves checkpoints meanwhile, which replace the rows. So they are found and
+      // measured in one step: evaluateAll measures what it found a moment before.
+      const whole = await samples.evaluate(
+        (section, save) =>
+          [...section.querySelectorAll('button')].filter((button) => {
+            if (button.textContent !== save) return false
             const row = button.parentElement!
             const list = row.parentElement!.getBoundingClientRect()
             return row.getBoundingClientRect().bottom <= list.bottom + 0.5
           }).length,
+        save,
       )
       expect(whole).toBeGreaterThanOrEqual(2)
       expect(errors).toEqual([])

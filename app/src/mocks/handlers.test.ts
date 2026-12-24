@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { getResponse } from 'msw'
 import { httpHandlers, MOCK_ENDPOINT } from './handlers'
+import { useTaskStore } from '@/stores/tasks'
 import { resetStartMock } from './start'
 
 const request = (path: string, token = MOCK_ENDPOINT.token, method = 'GET') =>
@@ -13,6 +14,14 @@ const request = (path: string, token = MOCK_ENDPOINT.token, method = 'GET') =>
   )
 
 describe('mock HTTP routes', () => {
+  it('report no task of their own to the page before the mock app starts', async () => {
+    const before = useTaskStore.getState().tasks
+    // The simulated training reports every 700 ms.
+    await Bun.sleep(1000)
+    expect(useTaskStore.getState().tasks).toEqual(before)
+    expect(Object.values(before).filter((task) => task.kind === 'train')).toEqual([])
+  })
+
   it('answers with the token and refuses other callers', async () => {
     const response = await request('/v1/status')
     expect(await response?.json()).toMatchObject({ ready: true })

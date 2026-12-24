@@ -1685,6 +1685,8 @@ class EventStreamTests(ServerCase):
         result = ["result", {"result": {"status": "completed"}}]
         with patch("irodori_tts.server.tasks.require_ready"):
             download = self.state.start({"kind": "models", "fake": {"wait_stop": True}})
+            # Each task has a process of its own, and either may be the first to start.
+            self.wait_for(lambda: download["status"] == TaskState.RUNNING)
             compute = self.state.start({"kind": "initialize", "fake": {"events": [result]}})
             self.wait_for(lambda: compute["status"] == TaskState.COMPLETED)
             self.assertEqual(download["status"], TaskState.RUNNING)

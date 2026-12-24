@@ -31,7 +31,8 @@ export async function openApp(
     JSON.stringify({ state: { language, theme, reduceMotion: true }, version: 0 }),
   )
   await page.goto(url.href)
-  await page.getByRole('navigation').waitFor()
+  // The models page has another one for its steps.
+  await page.getByRole('navigation').first().waitFor()
   return { page, errors }
 }
 

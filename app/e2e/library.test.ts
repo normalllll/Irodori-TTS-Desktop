@@ -258,8 +258,9 @@ describe('model files', () => {
     await page.getByRole('combobox', { name: 'Model variant' }).click()
     await page.getByRole('option', { name: 'INT8 quantized' }).click()
     await page.waitForTimeout(200)
-    expect(sent('/v1/settings').map(({ body }) => body)).toEqual([
-      { language: 'en' },
+    // The page also reports its language as it opens, before or after requests are recorded.
+    const changes = sent('/v1/settings').map(({ body }) => body)
+    expect(changes.filter((body) => !('language' in body))).toEqual([
       { unload_after_minutes: 15 },
       { generation_model: 'low_vram' },
     ])
