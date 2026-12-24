@@ -4,7 +4,7 @@ const KIND_KEYS: Record<string, string> = {
   recommend: 'tasks.training_recommendation',
   generate: 'tasks.generation',
   batch: 'tasks.batch_generation',
-  preview: 'tasks.voice_preview',
+  preview: 'tasks.sample_generation',
   resources: 'tasks.model_download',
   transcribe: 'tasks.transcription',
   addon: 'tasks.addon_install',

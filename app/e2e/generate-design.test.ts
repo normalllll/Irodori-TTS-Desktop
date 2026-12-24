@@ -41,7 +41,7 @@ async function generatePage(colorScheme: 'light' | 'dark', name: string): Promis
   const page = await browser.newPage({ viewport: SIZE, locale: 'zh-CN', colorScheme })
   const errors: Error[] = []
   page.on('pageerror', (error) => errors.push(error))
-  await page.goto(new URL('/generate?voice=r-sora-1', server.url).href)
+  await page.goto(new URL('/generate?loraModel=r-sora-1', server.url).href)
   await page.getByText('yui_calm_01.wav').waitFor()
   await page.getByRole('button', { name: '填入示例' }).click()
   await page.locator('.cm-content').click()

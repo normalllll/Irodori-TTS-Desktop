@@ -7,7 +7,7 @@
   "item_problem": "Item {index}: {problem}",
   "method_not_allowed": "This endpoint does not accept that method.",
   "no_projects_found": "No project folders were found there.",
-  "not_an_imported_voice": "Only an imported LoRA model supports this; a trained one belongs to its training run.",
+  "not_an_imported_lora_model": "Only an imported LoRA model supports this; a trained one belongs to its training run.",
   "not_found": "No such endpoint.",
   "not_running": "That task is not running.",
   "nothing_to_download": "Choose something to download.",
@@ -21,6 +21,7 @@
   "unknown_project": "No such project.",
   "unknown_run": "No such training run.",
   "unknown_task": "No such task.",
-  "unknown_voice": "No such voice: {voice}",
-  "unknown_group": "This category no longer exists."
+  "unknown_lora_model": "No such LoRA model: {id}",
+  "unknown_group": "This category no longer exists.",
+  "unknown_parameter": "Unknown parameter: {name}. Nothing was generated."
 }

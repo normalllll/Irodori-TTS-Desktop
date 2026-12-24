@@ -213,7 +213,7 @@ def persist(value):
                 # Names and model inputs become user data at their creation boundary.
                 if key not in {
                     "name",
-                    "voice",
+                    "lora_model",
                     "text",
                     "voice_caption",
                     "style_caption",

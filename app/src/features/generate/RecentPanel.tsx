@@ -1,17 +1,17 @@
 import { ArrowUndo16Regular } from '@fluentui/react-icons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { historyAudioPath, type HistoryRecord, type Voice } from '@/api/generation'
+import { historyAudioPath, type HistoryRecord, type LoraModel } from '@/api/generation'
 import { apiErrorMessage } from '@/api/messages'
 import { cn } from '@/components/ui/cn'
 import { ModelAvatar } from '@/features/avatars/ModelAvatar'
-import { recordAvatar, recordMeta, recordSummary, recordVoiceName } from './format'
-import { HistoryDialog, recordsOfVoice } from './HistoryDialog'
+import { recordAvatar, recordMeta, recordSummary, recordModelName } from './format'
+import { HistoryDialog, recordsOfModel } from './HistoryDialog'
 import { Panel, PANEL_TITLE } from './Panel'
 import { PlayButton } from './PlayButton'
-import { useVoices } from './queries'
-import { ALL_VOICES, recordVoiceKey, recordVoices } from './recordVoices'
-import { VoiceFilter } from './VoiceFilter'
+import { useLoraModels } from './queries'
+import { ALL_MODELS, recordModelKey, recordModels } from './recordModels'
+import { ModelFilter } from './ModelFilter'
 import type { RecordActions } from './useRecordActions'
 
 /** How many generations the column lists; the dialog has all of them. */
@@ -21,16 +21,16 @@ function RecentRow({
   record,
   shown,
   actions,
-  voices,
+  loraModels,
 }: {
   record: HistoryRecord
   shown: boolean
   actions: RecordActions
-  voices: readonly Voice[]
+  loraModels: readonly LoraModel[]
 }) {
   const { t } = useTranslation()
   const summary = recordSummary(record)
-  const voice = recordVoiceName(t, record, voices)
+  const loraModel = recordModelName(t, record, loraModels)
   return (
     <li
       className={cn(
@@ -55,9 +55,13 @@ function RecentRow({
         </span>
         {/* A long name elides; the length and age stay. */}
         <span className="flex max-w-full items-center text-[11px] font-medium whitespace-pre text-muted">
-          <ModelAvatar source={recordAvatar(record, voices, voice)} size={14} className="mr-1" />
-          <span className="min-w-0 truncate" title={voice}>
-            {voice}
+          <ModelAvatar
+            source={recordAvatar(record, loraModels, loraModel)}
+            size={14}
+            className="mr-1"
+          />
+          <span className="min-w-0 truncate" title={loraModel}>
+            {loraModel}
           </span>
           <span className="shrink-0">{` · ${recordMeta(t, record)}`}</span>
         </span>
@@ -91,14 +95,14 @@ export function RecentPanel({
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const voices = useVoices().data ?? []
-  const [wanted, setWanted] = useState(ALL_VOICES)
+  const loraModels = useLoraModels().data ?? []
+  const [wanted, setWanted] = useState(ALL_MODELS)
   const all = records ?? []
-  // The last record of the chosen voice may be deleted: every voice is shown again.
-  const voice = all.some((record) => recordVoiceKey(t, record, voices) === wanted)
+  // The last record of the chosen LoRA model may be deleted: every LoRA model is shown again.
+  const loraModel = all.some((record) => recordModelKey(t, record, loraModels) === wanted)
     ? wanted
-    : ALL_VOICES
-  const several = recordVoices(t, all, voices).length > 1
+    : ALL_MODELS
+  const several = recordModels(t, all, loraModels).length > 1
 
   return (
     <Panel
@@ -111,10 +115,10 @@ export function RecentPanel({
           {t('page_generate.recent_title')}
         </h2>
         {several && (
-          <VoiceFilter
+          <ModelFilter
             records={all}
-            voices={voices}
-            value={voice}
+            loraModels={loraModels}
+            value={loraModel}
             onChange={setWanted}
             className="w-32 shrink [&>button]:h-7 [&>button]:bg-fill [&>button]:text-xs"
           />
@@ -137,7 +141,7 @@ export function RecentPanel({
         <p className="m-0 py-2 text-xs text-muted">{t('page_generate.history_empty')}</p>
       ) : (
         <ul className="m-0 min-h-0 flex-1 list-none overflow-x-hidden overflow-y-auto p-0">
-          {recordsOfVoice(t, all, voices, voice)
+          {recordsOfModel(t, all, loraModels, loraModel)
             .slice(0, RECENT)
             .map((record) => (
               <RecentRow
@@ -145,7 +149,7 @@ export function RecentPanel({
                 record={record}
                 shown={record.id === shownId}
                 actions={actions}
-                voices={voices}
+                loraModels={loraModels}
               />
             ))}
         </ul>
@@ -154,8 +158,8 @@ export function RecentPanel({
         open={open}
         onOpenChange={setOpen}
         records={all}
-        voice={voice}
-        onVoiceChange={setWanted}
+        loraModel={loraModel}
+        onLoraModelChange={setWanted}
         actions={actions}
         running={running}
       />

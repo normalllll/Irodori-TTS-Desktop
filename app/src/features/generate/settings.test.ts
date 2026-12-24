@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 import {
   batchBody,
-  DEFAULT_VOICE,
+  BASE_MODEL,
   generationBody,
   historyAudioPath,
   referenceAudioPath,
   type HistoryRecord,
-  type Voice,
+  type LoraModel,
 } from '@/api/generation'
 import {
   DEFAULT_SETTINGS,
@@ -14,7 +14,7 @@ import {
   effectiveSettings,
   recordMode,
   recordSettings,
-  recordVoice,
+  recordModel,
   restoreStash,
   speakerGuidance,
 } from './settings'
@@ -33,8 +33,8 @@ function record(patch: Partial<HistoryRecord> = {}): HistoryRecord {
   return {
     id: '20260101-1',
     created: '2026-01-01T00:00:00+00:00',
-    voice: 'sora',
-    voice_id: 'r-1',
+    lora_model: 'sora',
+    lora_model_id: 'r-1',
     audio: 'C:\\data\\generations\\20260101-1\\audio.wav',
     duration: 4,
     seed: 77,
@@ -43,7 +43,7 @@ function record(patch: Partial<HistoryRecord> = {}): HistoryRecord {
   }
 }
 
-const voice: Voice = {
+const loraModel: LoraModel = {
   id: 'r-1',
   source: 'trained',
   name: 'sora',
@@ -52,9 +52,9 @@ const voice: Voice = {
 }
 
 describe('request building', () => {
-  it('leaves the voice out for the base model', () => {
-    expect(generationBody('あ', DEFAULT_VOICE, DEFAULT_SETTINGS).voice_id).toBeNull()
-    expect(generationBody('あ', 'r-1', DEFAULT_SETTINGS).voice_id).toBe('r-1')
+  it('leaves the LoRA model out for the base model', () => {
+    expect(generationBody('あ', BASE_MODEL, DEFAULT_SETTINGS).lora_model_id).toBeNull()
+    expect(generationBody('あ', 'r-1', DEFAULT_SETTINGS).lora_model_id).toBe('r-1')
   })
 
   it('sends only the voice source in use', () => {
@@ -69,7 +69,7 @@ describe('request building', () => {
   })
 
   it('sends batch items without their line numbers and problems', () => {
-    const body = batchBody(DEFAULT_VOICE, DEFAULT_SETTINGS, [
+    const body = batchBody(BASE_MODEL, DEFAULT_SETTINGS, [
       { row: 3, text: 'あ', file_name: 'one', problem: null } as never,
     ])
     expect(body.items).toEqual([
@@ -150,7 +150,7 @@ describe('filling a record back', () => {
     expect(recordMode(full)).toBe('reference')
   })
 
-  it("keeps the voice's steps after a run of the fast model", () => {
+  it("keeps the model's steps after a run of the fast model", () => {
     const current = { ...DEFAULT_SETTINGS, steps: 32 }
     expect(recordSettings({ ...full, model: 'fast' }, current, []).steps).toBe(32)
   })
@@ -162,10 +162,10 @@ describe('filling a record back', () => {
   })
 
   it('finds the model the record used, or says it is gone', () => {
-    expect(recordVoice(record(), [voice])).toBe('r-1')
-    expect(recordVoice(record(), [])).toBeNull()
-    expect(recordVoice(record({ voice_id: null }), [])).toBe(DEFAULT_VOICE)
-    const adapter = record({ voice_id: null, request: { text: 'あ', lora_adapter: 'C:\\x' } })
-    expect(recordVoice(adapter, [voice])).toBeNull()
+    expect(recordModel(record(), [loraModel])).toBe('r-1')
+    expect(recordModel(record(), [])).toBeNull()
+    expect(recordModel(record({ lora_model_id: null }), [])).toBe(BASE_MODEL)
+    const adapter = record({ lora_model_id: null, request: { text: 'あ', lora_adapter: 'C:\\x' } })
+    expect(recordModel(adapter, [loraModel])).toBeNull()
   })
 })

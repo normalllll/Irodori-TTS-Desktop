@@ -1,10 +1,10 @@
 """The base speech models the application can generate with and train on.
 
 A base is identified by its architecture: the model shape its checkpoint's safetensors header
-records in config_json. The runtime builds the model from that metadata, and a LoRA voice loads
-onto any base whose shape is the one it was trained on, so voices are matched to bases by
+records in config_json. The runtime builds the model from that metadata, and a LoRA model loads
+onto any base whose shape is the one it was trained on, so LoRA models are matched to bases by
 architecture rather than by repository, revision or file hash. A newer commit of a catalog base
-keeps the shape and keeps every trained voice working.
+keeps the shape and keeps every trained LoRA model working.
 
 Installed bases are listed in the base registry, base-models.json in the resource folder. A
 catalog base follows the latest commit of its Hugging Face repository and is downloaded into
@@ -56,7 +56,7 @@ MAX_HEADER = 100 * 1024**2
 class Variant:
     """A generation-only alternative checkpoint of a catalog base, in a repository of its own
     with its own tokenizer folder. It installs with or without the standard checkpoint. A LoRA
-    voice never runs on a variant of another base."""
+    LoRA model never runs on a variant of another base."""
 
     key: str  # "low_vram" | "fast"
     repo: str
@@ -350,7 +350,7 @@ def bases_of(resources: dict) -> list[InstalledBase]:
 
 
 def base_record(base: InstalledBase) -> dict:
-    """What a run, a voice, an export or a generation keeps of the base it used."""
+    """What a run, a LoRA model, an export or a generation keeps of the base it used."""
     return {
         "id": base.id,
         "name": base.name,
@@ -404,7 +404,7 @@ def match_architecture(architecture: dict | None, bases: list[InstalledBase]) ->
 
 
 def match_record(record, bases: list[InstalledBase]) -> Match:
-    """The installed base a voice or run uses: the very base it was made with when it is
+    """The installed base a LoRA model or run uses: the very base it was made with when it is
     installed, else another base of the same architecture (catalog before imported)."""
     record = normalize_record(record)
     if record is None or not record.get("architecture"):
@@ -426,13 +426,13 @@ def match_record(record, bases: list[InstalledBase]) -> Match:
 
 
 def runs_on(record, base: InstalledBase) -> bool:
-    """Whether a voice made on the base of record has the shape of this one."""
+    """Whether a LoRA model made on the base of record has the shape of this one."""
     architecture = (normalize_record(record) or {}).get("architecture")
     return bool(architecture) and base.architecture == architecture
 
 
 def describe(record) -> str:
-    """A base record's name, or its shape when it has none (a voice trained elsewhere)."""
+    """A base record's name, or its shape when it has none (a LoRA model trained elsewhere)."""
     record = normalize_record(record) or {}
     architecture = record.get("architecture") or {}
     if record.get("name"):
@@ -443,7 +443,7 @@ def describe(record) -> str:
 
 
 def missing_message(match: Match, record=None):
-    """Why a voice or run cannot use any installed base, naming what to do."""
+    """Why a LoRA model or run cannot use any installed base, naming what to do."""
     if match.needs is not None:
         return t("base_models.needs_catalog_base", name=fmt(match.needs.name, "", -1))
     if match.status == "unknown":
@@ -451,9 +451,9 @@ def missing_message(match: Match, record=None):
     return t("base_models.needs_unknown_base", name=fmt(describe(record), "", -1))
 
 
-def voice_base(record, bases) -> dict:
-    """Which installed base a voice made on the base of record runs on: {"base_id",
-    "base_name", "base_status", "base_note" (a one-line remark for a voice made on another
+def lora_base(record, bases) -> dict:
+    """Which installed base a LoRA model made on the base of record runs on: {"base_id",
+    "base_name", "base_status", "base_note" (a one-line remark for a LoRA model made on another
     commit of its base), "base_problem" (why it cannot run)}."""
     match = match_record(record, bases)
     normalized = normalize_record(record) or {}

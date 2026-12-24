@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from irodori_tts.api_changes import RENAMED_PARAMETERS, renamed
 from irodori_tts.desktop import APP_VERSION
 from irodori_tts.desktop.messages import BusinessError, english, t
 
@@ -186,6 +187,11 @@ def create_external_app(state: ServerState, port: int = EXTERNAL_PORT) -> FastAP
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_request, exc: RequestValidationError):
         problems = exc.errors()
+        unknown = next((p["loc"][-1] for p in problems if p["type"] == "extra_forbidden"), None)
+        if unknown in RENAMED_PARAMETERS:
+            return failure(400, renamed("parameter", unknown, RENAMED_PARAMETERS[unknown]))
+        if unknown is not None:
+            return failure(400, t("api.unknown_parameter", name=str(unknown)))
         location = problems[0]["loc"] if problems else ()
         if problems and problems[0].get("type") == "json_invalid" or location[1:] == ():
             return failure(400, t("api.invalid_json"))

@@ -113,10 +113,10 @@ describe('status in the title bar', () => {
         task_id: 'c',
         kind: 'train',
         event: 'error',
-        message: { key: 'api.unknown_voice', params: { voice: 'yui' } },
+        message: { key: 'api.unknown_lora_model', params: { id: 'yui' } },
       })
     })
-    expect(await screen.findAllByText('No such voice: yui')).not.toHaveLength(0)
+    expect(await screen.findAllByText('No such LoRA model: yui')).not.toHaveLength(0)
   })
 })
 

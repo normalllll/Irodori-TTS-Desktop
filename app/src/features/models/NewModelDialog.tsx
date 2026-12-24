@@ -2,7 +2,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/api/messages'
-import { importCandidates, importVoice, voiceKeys, type ImportCandidate } from '@/api/voices'
+import {
+  importCandidates,
+  importLoraModel,
+  loraModelKeys,
+  type ImportCandidate,
+} from '@/api/loraModels'
 import { createProject, importProjectPackage, openProjectFolder, projectKeys } from '@/api/projects'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose } from '@/components/ui/dialog'
@@ -47,7 +52,7 @@ export function NewModelDialog({
       const key = await action()
       await Promise.all([
         client.invalidateQueries({ queryKey: projectKeys.all }),
-        client.invalidateQueries({ queryKey: voiceKeys.all }),
+        client.invalidateQueries({ queryKey: loraModelKeys.all }),
       ])
       if (key === undefined) return
       setName('')
@@ -85,7 +90,9 @@ export function NewModelDialog({
   const importModel = () =>
     run(async () => {
       const files = await pickFiles({
-        filters: [{ name: t('page_models.model_package'), extensions: ['irovoice', 'zip'] }],
+        filters: [
+          { name: t('page_models.model_package'), extensions: ['zip', '7z', 'rar', 'json'] },
+        ],
       })
       const source = files?.[0]
       if (!source) return null
@@ -93,7 +100,7 @@ export function NewModelDialog({
       if (!candidates.length) throw new Error(t('page_models.nothing_to_import'))
       const usable = candidates.filter((candidate) => !candidate.problem)
       if (candidates.length === 1 && usable[0]) {
-        return `voice:${(await importVoice(source, usable[0].folder)).id}` as const
+        return `lora:${(await importLoraModel(source, usable[0].folder)).id}` as const
       }
       setChoice({ source, candidates, chosen: usable.slice(0, 1).map((item) => item.folder) })
       return undefined
@@ -108,7 +115,7 @@ export function NewModelDialog({
       let last: ModelKey | undefined
       for (const folder of choice.chosen) {
         try {
-          last = `voice:${(await importVoice(choice.source, folder)).id}`
+          last = `lora:${(await importLoraModel(choice.source, folder)).id}`
         } catch (failure) {
           failed.set(folder, apiErrorMessage(t, failure))
         }

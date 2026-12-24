@@ -27,7 +27,7 @@
   "training_recommendation": "训练参数推荐",
   "transcription": "转写",
   "verify_resources": "校验基础模型",
-  "voice_preview": "生成试听",
+  "sample_generation": "生成试听",
   "waiting_for_a_safe_compute_boundary": "正在等待当前步骤完成",
   "waiting_for_the_compute_process_to_release": "正在等待计算进程释放资源",
   "compute_process_exited": "计算进程已退出（{p1}），请重新开始任务。"

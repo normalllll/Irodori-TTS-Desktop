@@ -10,14 +10,15 @@ import traceback
 from pathlib import Path
 
 from irodori_tts.desktop import base_models, messages, model_files, pytorch_layer
+from irodori_tts.desktop.data_upgrade import upgrade_data
 from irodori_tts.desktop.exports import device_report
+from irodori_tts.desktop.lora_models import lora_model_entries as list_lora_models
+from irodori_tts.desktop.lora_models import model_sample_finished, training_preview_payload
 from irodori_tts.desktop.messages import BusinessError, english, t
 from irodori_tts.desktop.paths import REPO
 from irodori_tts.desktop.recovery import recover_records
 from irodori_tts.desktop.storage import AppStore, project_lock, read_json
 from irodori_tts.desktop.training import create_run, delete_run
-from irodori_tts.desktop.voices import model_sample_finished, training_preview_payload
-from irodori_tts.desktop.voices import voice_entries as list_voices
 
 from .errors import ApiError, busy_key
 from .events import EventHub
@@ -36,7 +37,10 @@ PROJECT_LOCK_WAIT = 10.0
 
 class ServerState:
     def __init__(self, data_root: Path, *, repo: Path = REPO, worker_module: str = WORKER_MODULE):
+        # First: everything below reads the current names only.
+        failed = upgrade_data(Path(data_root))
         self.store = AppStore(Path(data_root))
+        self.data_notice = t("storage.data_upgrade_incomplete", count=failed) if failed else None
         if self.store.settings.get("language") in messages.LANGUAGES:
             messages.set_language(self.store.settings["language"])
         self.repo = repo
@@ -95,16 +99,16 @@ class ServerState:
         """The installed base models, catalog ones first."""
         return base_models.load_registry(self.resource_root)
 
-    def voice_entries(self) -> dict:
-        return list_voices(self.store, self.bases())
+    def lora_model_entries(self) -> dict:
+        return list_lora_models(self.store, self.bases())
 
-    def voice(self, voice_id: str | None) -> dict | None:
-        if voice_id is None:
+    def lora_model(self, lora_model_id: str | None) -> dict | None:
+        if lora_model_id is None:
             return None
-        voices = self.voice_entries()
-        if voice_id not in voices:
-            raise ApiError(404, t("api.unknown_voice", voice=str(voice_id)))
-        return voices[voice_id]
+        lora_models = self.lora_model_entries()
+        if lora_model_id not in lora_models:
+            raise ApiError(404, t("api.unknown_lora_model", id=str(lora_model_id)))
+        return lora_models[lora_model_id]
 
     def device_info(self, *, refresh=False) -> dict:
         """The GPU and system, looked at once (nvidia-smi takes a moment) and kept."""

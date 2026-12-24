@@ -537,7 +537,7 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, held: Speec
     base = (resources.get("bases") or {}).get(payload.get("base"))
     if base is None:
         raise BusinessError(t("base_models.generation_base_missing"))
-    # A variant of the chosen base when it is installed; a voice never runs on another base's.
+    # A variant of the chosen base when it is installed; a LoRA model never runs on another base's.
     model = base_models.generation_model(
         payload.get("model"), base["variants"], bool(base["checkpoint"])
     )
@@ -552,7 +552,7 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, held: Speec
     ):
         held.unload(channel)
     if held.runtime is None:
-        channel.emit("stage", message=t("worker.loading_voice_model"))
+        channel.emit("stage", message=t("worker.loading_model"))
         import torch
 
         precision = "bf16" if torch.cuda.is_bf16_supported() else "fp32"
@@ -639,8 +639,8 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, held: Speec
         "created": now(),
         "request": dict(payload["request"]),
         # Readers name the base model in their own language; only a model has a stored name.
-        "voice": payload.get("voice", "") if payload.get("voice_id") else "",
-        "voice_id": payload.get("voice_id"),
+        "lora_model": payload.get("lora_model", "") if payload.get("lora_model_id") else "",
+        "lora_model_id": payload.get("lora_model_id"),
         "audio": str(output_root / "audio.wav"),
         "sample_rate": result.sample_rate,
         "duration": result.audio.shape[-1] / result.sample_rate,

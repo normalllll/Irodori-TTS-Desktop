@@ -1,14 +1,19 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DEFAULT_VOICE, generationBody } from '@/api/generation'
+import { BASE_MODEL, generationBody } from '@/api/generation'
 import { apiErrorMessage } from '@/api/messages'
 import { Button } from '@/components/ui/button'
 import { BatchDialog } from '@/features/generate/BatchDialog'
 import { GenerateButton } from '@/features/generate/GenerateButton'
 import { GuidancePanel } from '@/features/generate/GuidancePanel'
 import { OutputPanel } from '@/features/generate/OutputPanel'
-import { flushSaves, useHistory, useVoices, useVoiceSettings } from '@/features/generate/queries'
+import {
+  flushSaves,
+  useHistory,
+  useLoraModels,
+  useModelSettings,
+} from '@/features/generate/queries'
 import { RecentPanel } from '@/features/generate/RecentPanel'
 import { effectiveSettings, missingReferences } from '@/features/generate/settings'
 import { SourcePanel } from '@/features/generate/SourcePanel'
@@ -17,7 +22,7 @@ import { useBatch } from '@/features/generate/useBatch'
 import { useGeneration } from '@/features/generate/useGeneration'
 import { useRecordActions } from '@/features/generate/useRecordActions'
 import { useShortWindow } from '@/features/generate/useShortWindow'
-import { VoicePicker } from '@/features/generate/VoicePicker'
+import { ModelPicker } from '@/features/generate/ModelPicker'
 import { EXAMPLE_TEXT } from '@/features/tag-editor/example'
 import { TagEditor } from '@/features/tag-editor/TagEditor'
 
@@ -49,48 +54,50 @@ export function GeneratePage() {
 
   const text = useGenerateStore((state) => state.text)
   const setText = useGenerateStore((state) => state.setText)
-  const stored = useGenerateStore((state) => state.voiceId)
-  const setVoice = useGenerateStore((state) => state.setVoice)
+  const stored = useGenerateStore((state) => state.loraModelId)
+  const setLoraModel = useGenerateStore((state) => state.setLoraModel)
   const outputId = useGenerateStore((state) => state.outputId)
   const [blocked, setBlocked] = useState(false)
   const [batchOpen, setBatchOpen] = useState(false)
 
-  const voices = useVoices()
+  const loraModels = useLoraModels()
   const history = useHistory()
   // A model that was deleted or renamed away falls back to the base model.
-  const voiceId =
-    voices.data && !voices.data.some((voice) => voice.id === stored) ? DEFAULT_VOICE : stored
-  const voice = useVoiceSettings(voiceId)
+  const loraModelId =
+    loraModels.data && !loraModels.data.some((loraModel) => loraModel.id === stored)
+      ? BASE_MODEL
+      : stored
+  const loraModel = useModelSettings(loraModelId)
   const generation = useGeneration()
   const records = history.data ?? []
   const batch = useBatch(records)
-  const actions = useRecordActions(voices.data ?? [], generation)
+  const actions = useRecordActions(loraModels.data ?? [], generation)
 
   // Another page navigated here to use a model.
   useEffect(() => {
-    if (!search.voice || !voices.data) return
-    if (voices.data.some((item) => item.id === search.voice)) setVoice(search.voice)
+    if (!search.loraModel || !loraModels.data) return
+    if (loraModels.data.some((item) => item.id === search.loraModel)) setLoraModel(search.loraModel)
     void navigate({ to: '/generate', search: {}, replace: true })
-  }, [search.voice, voices.data, setVoice, navigate])
+  }, [search.loraModel, loraModels.data, setLoraModel, navigate])
 
-  const selectVoice = (id: string) => {
+  const selectLoraModel = (id: string) => {
     flushSaves()
-    setVoice(id)
+    setLoraModel(id)
   }
 
-  const missing = missingReferences(voice.settings) && voice.mode === 'reference'
-  const disabled = blocked || !text.trim() || !voice.ready || missing
+  const missing = missingReferences(loraModel.settings) && loraModel.mode === 'reference'
+  const disabled = blocked || !text.trim() || !loraModel.ready || missing
 
   const generate = () => {
     if (disabled || generation.running) return
     void generation.start(
-      generationBody(text, voiceId, effectiveSettings(voice.settings, voice.mode)),
+      generationBody(text, loraModelId, effectiveSettings(loraModel.settings, loraModel.mode)),
     )
   }
   useSubmitKey(generate)
 
   const shown = records.find((record) => record.id === outputId) ?? records[0] ?? null
-  const failure = voice.error ?? voices.error
+  const failure = loraModel.error ?? loraModels.error
   const notice = failure
     ? apiErrorMessage(t, failure)
     : missing
@@ -104,7 +111,11 @@ export function GeneratePage() {
           <h1 className="m-0 shrink-0 text-[26px] leading-9 font-bold">
             {t('app_shell.nav_generate')}
           </h1>
-          <VoicePicker voices={voices.data ?? []} voiceId={voiceId} onSelect={selectVoice} />
+          <ModelPicker
+            loraModels={loraModels.data ?? []}
+            loraModelId={loraModelId}
+            onSelect={selectLoraModel}
+          />
           <span className="flex-1" />
           <span className="shrink-0 text-xs font-medium text-muted">
             {t('tag_editor.shortcut')}
@@ -166,8 +177,8 @@ export function GeneratePage() {
         aria-label={t('page_generate.parameters')}
         className="well scrollbar-clear-corner flex w-[324px] shrink-0 flex-col gap-1 overflow-x-hidden overflow-y-auto py-1.5 tight:gap-0 tight:py-1"
       >
-        <SourcePanel voice={voice} />
-        <GuidancePanel voice={voice} />
+        <SourcePanel loraModel={loraModel} />
+        <GuidancePanel loraModel={loraModel} />
         <RecentPanel
           records={history.data}
           error={history.error}
@@ -181,9 +192,13 @@ export function GeneratePage() {
         open={batchOpen}
         onOpenChange={setBatchOpen}
         batch={batch}
-        ready={voice.ready && !missing}
+        ready={loraModel.ready && !missing}
         onStart={(items) =>
-          void batch.start(voiceId, effectiveSettings(voice.settings, voice.mode), items)
+          void batch.start(
+            loraModelId,
+            effectiveSettings(loraModel.settings, loraModel.mode),
+            items,
+          )
         }
       />
     </div>

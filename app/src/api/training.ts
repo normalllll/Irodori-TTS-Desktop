@@ -109,7 +109,7 @@ export const registerCheckpoint = (
   checkpoint: string,
   name: string,
 ) =>
-  api.post<Schema<'RegisteredVoice'>>(`${run(projectId, runId)}/register`, {
+  api.post<Schema<'RegisteredLoraModel'>>(`${run(projectId, runId)}/register`, {
     checkpoint,
     name,
   } satisfies Schema<'RegisterRequest'>)

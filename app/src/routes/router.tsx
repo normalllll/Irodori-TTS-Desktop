@@ -15,14 +15,14 @@ import { StartPage } from './StartPage'
 const rootRoute = createRootRoute({ component: AppShell })
 
 export interface GenerateSearch {
-  /** The voice to select: a trained run's id or an imported model's folder name. */
-  voice?: string
+  /** The LoRA model to select: a trained run's id or an imported model's folder name. */
+  loraModel?: string
 }
 
 export type ModelStep = 'recordings' | 'preprocess' | 'training'
 
 export interface ModelsSearch {
-  /** `project:<id>` or `voice:<id>`. */
+  /** `project:<id>` or `lora:<id>`. */
   model?: string
   step?: ModelStep
   /** Opens the new-model flow. */
@@ -35,7 +35,7 @@ const optionalString = (value: unknown) =>
   typeof value === 'string' && value !== '' ? value : undefined
 
 function validateGenerateSearch(search: Record<string, unknown>): GenerateSearch {
-  return { voice: optionalString(search.voice) }
+  return { loraModel: optionalString(search.loraModel) }
 }
 
 function validateModelsSearch(search: Record<string, unknown>): ModelsSearch {

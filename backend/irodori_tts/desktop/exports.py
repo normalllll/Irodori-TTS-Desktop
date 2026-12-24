@@ -26,11 +26,11 @@ from .storage import (
     free_folder,
     identity,
     load_project,
+    lora_model_folder,
     now,
     project_lock,
     read_json,
     save_project,
-    voice_folder,
     within,
     write_json,
 )
@@ -48,12 +48,16 @@ def export_audio_file(source: Path, destination: Path):
 
 def record_path(record: dict, folder: Path, *, with_line: bool) -> Path:
     """Where a generation is exported to in folder: under the file name its batch gave it, else
-    its voice, the beginning of its line (with_line) and its time. Never a file that exists."""
+    its LoRA model, the beginning of its line (with_line) and its time. Never a file that exists."""
     given = (record.get("batch") or {}).get("file_name")
     if given:
         return named_path(folder, given, ".wav")
-    text = (record.get("request") or {}).get("text") if with_line else None
-    return speech_path(folder, str(record.get("voice") or ""), record.get("created"), text)
+    request = record.get("request") or {}
+    model = record.get("lora_model") or ""
+    if not model and not request.get("lora_adapter"):
+        model = t("page_generate.base_model")
+    text = request.get("text") if with_line else None
+    return speech_path(folder, str(model), record.get("created"), text)
 
 
 def export_records(records: list[dict], folder: Path, *, with_line: bool) -> list[Path]:
@@ -125,9 +129,18 @@ def export_project(root: Path, destination: Path):
 def import_project(archive_path: Path, parent: Path, *, taken_projects=(), taken_runs=()):
     """Unpack a project package into a new folder under parent. A package whose project or
     run IDs are already in use here (a backup imported next to its original) gets new IDs,
-    so the copy never replaces the original's registration or voices. The folder is named
+    so the copy never replaces the original's registration or LoRA models. The folder is named
     after the project."""
+    if not zipfile.is_zipfile(archive_path):
+        raise BusinessError(t("exports.not_a_project_package"))
     with zipfile.ZipFile(archive_path) as archive:
+        names = archive.namelist()
+        if "package.json" not in names or "project.json" not in names:
+            raise BusinessError(
+                t("exports.is_a_lora_package")
+                if _adapter_folders(names)
+                else t("exports.not_a_project_package")
+            )
         try:
             name = json.loads(archive.read("project.json")).get("name")
         except (KeyError, ValueError, AttributeError):
@@ -175,21 +188,21 @@ def renumber_run(root: Path, run_root: Path, run: dict) -> Path:
 
 
 def resolved_base(run: dict) -> dict:
-    """The run's base record with its architecture, which a voice needs to find its base."""
+    """The run's base record with its architecture, which a LoRA model needs to find its base."""
     base = normalize_record(run.get("base"))
     if base is None or not base.get("architecture"):
         raise BusinessError(t("exports.unable_to_resolve_the_base_model"))
     return base
 
 
-def export_voice(
+def export_lora_model(
     root: Path,
     run: dict,
     destination: Path,
     folder: Path | None = None,
     avatar: Path | None = None,
 ):
-    """Package a voice. folder is where the model keeps its inference settings; a training
+    """Package a LoRA model. folder is where the model keeps its inference settings; a training
     run keeps them in its run folder, two levels above the checkpoint. avatar is the folder
     holding the model's picture, if it has one."""
     with project_lock(root):
@@ -225,7 +238,7 @@ def export_voice(
                 if picture and picture.is_file():
                     archive.write(picture, AVATAR_FILE)
                 archive.writestr(
-                    "voice.json",
+                    "lora_model.json",
                     json.dumps(
                         {
                             "format_version": 1,
@@ -241,21 +254,21 @@ def export_voice(
             temporary.unlink(missing_ok=True)
 
 
-# ----- voice import -----
+# ----- LoRA model import -----
 #
-# A voice arrives as this application's package (a flat zip with voice.json) or as what the
+# A LoRA model arrives as this application's package (a flat zip with lora_model.json) or as what the
 # upstream trainer saves: a checkpoint folder (adapter_config.json, adapter weights, config.json,
 # trainer_state.pt), usually shared zipped, 7z'd or rar'd under a folder or two, beside READMEs
 # and other files. Every folder holding an adapter is a candidate; only the files inference
 # needs are taken, and anything else in the package is left behind.
 
 ADAPTER_WEIGHTS = ("adapter_model.safetensors", "adapter_model.bin")
-# What a voice keeps besides the adapter, when the package has it.
-VOICE_EXTRAS = ("config.json", "inference_settings.json")
+# What a LoRA model keeps besides the adapter, when the package has it.
+LORA_MODEL_EXTRAS = ("config.json", "inference_settings.json")
 
 
 class _Package:
-    """The files of a voice package, by their path inside it (posix): a folder, a zip, or
+    """The files of a LoRA model package, by their path inside it (posix): a folder, a zip, or
     anything 7-Zip opens (7z, rar)."""
 
     def __init__(self, source: Path, stage: Path | None = None):
@@ -326,7 +339,7 @@ def _seven_zip_run(source: Path, arguments: list[str], names: tuple[str, ...] = 
         ]
         raise BusinessError(
             t(
-                "exports.voice_package_unreadable",
+                "exports.package_unreadable",
                 name=fmt(source.name, "", -1),
                 reason=fmt(lines[-1] if lines else "", "", -1),
             )
@@ -344,7 +357,7 @@ def _seven_zip_listing(source: Path) -> list[tuple[str, int]]:
 
 
 def _seven_zip_extract(source: Path, names: list[str], destination: Path):
-    # -spd: the names are paths, not wildcards (a voice folder may be called "[v2]").
+    # -spd: the names are paths, not wildcards (a LoRA model folder may be called "[v2]").
     _seven_zip_run(source, ["x", "-y", "-bd", "-spd", f"-o{destination}"], tuple(names))
 
 
@@ -367,14 +380,18 @@ def _inside(folder: str, name: str) -> str:
 
 
 def _package_source(source: Path) -> Path:
-    # The import dialog also accepts an adapter_config.json: its folder is the voice.
-    return source.parent if source.name == "adapter_config.json" else source
+    # The import dialog also accepts an adapter_config.json: its folder is the LoRA model.
+    if source.name == "adapter_config.json":
+        return source.parent
+    if source.suffix.lower() == ".json":
+        raise BusinessError(t("exports.no_lora_adapter_in_package", name=fmt(source.name, "", -1)))
+    return source
 
 
-def voice_candidates(source: Path, parent: Path, bases=()) -> list[dict]:
-    """The adapters of a voice package: {"folder", "name", "problem"} for each folder holding
+def lora_model_candidates(source: Path, parent: Path, bases=()) -> list[dict]:
+    """The adapters of a LoRA model package: {"folder", "name", "problem"} for each folder holding
     one, problem being why it cannot be used here (None when it can). The user chooses between
-    the usable ones when there are several (several checkpoints, or several sizes of a voice);
+    the usable ones when there are several (several checkpoints, or several sizes of a LoRA model);
     the metadata of each is read, its weights are not."""
     source = _package_source(source)
     parent.mkdir(parents=True, exist_ok=True)
@@ -384,7 +401,7 @@ def voice_candidates(source: Path, parent: Path, bases=()) -> list[dict]:
         package = _Package(source, stage)
         folders = _package_folders(package, source)
         present = set(package.names)
-        metadata = ("voice.json", "config.json", "base_model.json")
+        metadata = ("lora_model.json", "config.json", "base_model.json")
         package.copy_tree(
             [_inside(f, n) for f in folders for n in metadata if _inside(f, n) in present],
             stage / "meta",
@@ -392,7 +409,7 @@ def voice_candidates(source: Path, parent: Path, bases=()) -> list[dict]:
         return [
             {
                 "folder": folder,
-                "name": _voice_name(source, folder, len(folders) > 1),
+                "name": _lora_model_name(source, folder, len(folders) > 1),
                 "problem": _incompatibility(
                     within(stage / "meta", folder or "."), bases, final=False
                 ),
@@ -404,19 +421,22 @@ def voice_candidates(source: Path, parent: Path, bases=()) -> list[dict]:
 
 
 def _package_folders(package: _Package, source: Path) -> list[str]:
+    # A project holds adapters too, among its runs.
+    if "project.json" in package.names:
+        raise BusinessError(t("exports.is_a_project_package"))
     folders = _adapter_folders(package.names)
     if not folders:
-        raise BusinessError(t("exports.no_voice_adapter_in_package", name=fmt(source.name, "", -1)))
+        raise BusinessError(t("exports.no_lora_adapter_in_package", name=fmt(source.name, "", -1)))
     return folders
 
 
 def _incompatibility(folder: Path, bases, *, final: bool):
-    """Why the adapter whose files are in folder cannot be imported, or None. A voice is kept
+    """Why the adapter whose files are in folder cannot be imported, or None. A LoRA model is kept
     when its architecture is known, even when no installed base has it yet: Generate then
     names the base to download or import. Without the weights at hand (final=False) an
     adapter nothing describes passes."""
-    if final and _voice_base(folder, bases) is None:
-        return t("exports.voice_base_model_unknown")
+    if final and _lora_base(folder, bases) is None:
+        return t("exports.lora_base_model_unknown")
     return None
 
 
@@ -424,7 +444,7 @@ def _meaningful(name: str) -> bool:
     return bool(name) and not re.match(r"checkpoint|final$|best", name, re.IGNORECASE)
 
 
-def _voice_name(source: Path, folder: str, several: bool) -> str:
+def _lora_model_name(source: Path, folder: str, several: bool) -> str:
     """A name for a package that carries none: the package's, or the folder above a generic
     "checkpoint_final"; with several adapters, the part of the path telling them apart."""
     name = source.stem if source.is_file() else source.name
@@ -439,20 +459,22 @@ def _voice_name(source: Path, folder: str, several: bool) -> str:
 
 def adapter_architecture(folder: Path, bases=()) -> dict | None:
     """The architecture of the base the adapter in folder was trained on, from its own files
-    (voice.json, the trainer's config.json, else its tensor shapes); None when they do not
+    (lora_model.json, the trainer's config.json, else its tensor shapes); None when they do not
     tell. Only metadata and the safetensors header are read."""
-    record = _voice_base(Path(folder), bases) if Path(folder).is_dir() else None
+    record = _lora_base(Path(folder), bases) if Path(folder).is_dir() else None
     return record["architecture"] if record else None
 
 
-def _voice_base(folder: Path, bases) -> dict | None:
+def _lora_base(folder: Path, bases) -> dict | None:
     """The base record of the adapter in folder, or None when nothing tells its architecture.
     This application's packages record their base; the trainer's config.json records the
     model; failing both, the adapter's tensor shapes identify a known base by width and depth.
     """
-    voice = read_json(folder / "voice.json") if (folder / "voice.json").is_file() else None
-    if isinstance(voice, dict):
-        record = normalize_record(voice.get("base"))
+    lora_model = (
+        read_json(folder / "lora_model.json") if (folder / "lora_model.json").is_file() else None
+    )
+    if isinstance(lora_model, dict):
+        record = normalize_record(lora_model.get("base"))
         if record is not None and architecture_of_config(record.get("architecture")):
             return record
     config = read_json(folder / "config.json") if (folder / "config.json").is_file() else None
@@ -510,8 +532,8 @@ def _safetensors_blocks(path: Path) -> dict | None:
     return {"model_dim": max(widths), "num_layers": max(layers) + 1}
 
 
-def import_voice(source: Path, parent: Path, folder: str | None = None, bases=()):
-    """Import a voice from a package; folder is the one of voice_candidates to take, needed
+def import_lora_model(source: Path, parent: Path, folder: str | None = None, bases=()):
+    """Import a LoRA model from a package; folder is the one of lora_model_candidates to take, needed
     when the package holds several adapters. bases are the installed bases, which also
     identify an adapter by its shape."""
     source = _package_source(source)
@@ -523,60 +545,64 @@ def import_voice(source: Path, parent: Path, folder: str | None = None, bases=()
         folders = _package_folders(package, source)
         if folder is None:
             if len(folders) > 1:
-                raise BusinessError(t("exports.choose_one_voice_in_package"))
+                raise BusinessError(t("exports.choose_one_lora_model_in_package"))
             folder = folders[0]
         if folder not in folders:
             raise BusinessError(
-                t("exports.no_voice_adapter_in_package", name=fmt(source.name, "", -1))
+                t("exports.no_lora_adapter_in_package", name=fmt(source.name, "", -1))
             )
         present = set(package.names)
         weights = next(w for w in ADAPTER_WEIGHTS if _inside(folder, w) in present)
         wanted = [
             "adapter_config.json",
             weights,
-            *VOICE_EXTRAS,
-            "voice.json",
+            *LORA_MODEL_EXTRAS,
+            "lora_model.json",
             "base_model.json",
             AVATAR_FILE,
         ]
-        voice_root = stage / "voice"
+        lora_model_root = stage / "lora_model"
         taken = [_inside(folder, name) for name in wanted if _inside(folder, name) in present]
-        package.copy(taken, voice_root)
+        package.copy(taken, lora_model_root)
 
-        base = _voice_base(voice_root, bases)
+        base = _lora_base(lora_model_root, bases)
         if base is None:
-            raise BusinessError(t("exports.voice_base_model_unknown"))
-        voice = (
-            read_json(voice_root / "voice.json") if (voice_root / "voice.json").is_file() else None
+            raise BusinessError(t("exports.lora_base_model_unknown"))
+        lora_model = (
+            read_json(lora_model_root / "lora_model.json")
+            if (lora_model_root / "lora_model.json").is_file()
+            else None
         )
-        if not isinstance(voice, dict):
-            voice = {
+        if not isinstance(lora_model, dict):
+            lora_model = {
                 "format_version": 1,
-                "name": _voice_name(source, folder, len(folders) > 1),
+                "name": _lora_model_name(source, folder, len(folders) > 1),
             }
             match = re.search(r"checkpoint_(?:best_val_loss_)?(\d+)", folder)
             if match:
-                voice["step"] = int(match[1])
-        voice["base"] = base
-        (voice_root / "base_model.json").unlink(missing_ok=True)
-        root = voice_folder(parent, voice.get("name") or source.stem)
-        # The voice list knows a voice by its folder, whatever ID it had where it came from.
-        voice["id"] = root.name
-        voice.setdefault("created", now())
-        voice["registered"] = True
-        write_json(voice_root / "voice.json", voice)
+                lora_model["step"] = int(match[1])
+        lora_model["base"] = base
+        (lora_model_root / "base_model.json").unlink(missing_ok=True)
+        root = lora_model_folder(parent, lora_model.get("name") or source.stem)
+        # It is known by its folder, whatever ID it had where it came from.
+        lora_model["id"] = root.name
+        lora_model.setdefault("created", now())
+        lora_model["registered"] = True
+        write_json(lora_model_root / "lora_model.json", lora_model)
         # The trainer's metadata names a base checkpoint by a path of its own computer.
         write_json(
-            voice_root / "irodori_lora_metadata.json",
+            lora_model_root / "irodori_lora_metadata.json",
             {"base_resource": base},
         )
-        voice_root.replace(root)
+        lora_model_root.replace(root)
         return root
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
 
-def register_checkpoint_voice(root: Path, run: dict, checkpoint: Path, parent: Path, name: str):
+def register_checkpoint_lora_model(
+    root: Path, run: dict, checkpoint: Path, parent: Path, name: str
+):
     """Keep an inference-only snapshot independently of trainer checkpoint retention."""
     with project_lock(root):
         from .training import complete_checkpoint
@@ -589,8 +615,8 @@ def register_checkpoint_voice(root: Path, run: dict, checkpoint: Path, parent: P
         if base is None or not base.get("architecture"):
             raise BusinessError(t("exports.unable_to_resolve_the_checkpoint_base_model"))
         parent.mkdir(parents=True, exist_ok=True)
-        voice_id = voice_folder(parent, name.strip()).name
-        stage = within(parent, f".{voice_id}.partial")
+        lora_model_id = lora_model_folder(parent, name.strip()).name
+        stage = within(parent, f".{lora_model_id}.partial")
         stage.mkdir()
         marker = read_json(checkpoint / "complete.json")
         step = marker.get("step")
@@ -612,10 +638,10 @@ def register_checkpoint_voice(root: Path, run: dict, checkpoint: Path, parent: P
                 shutil.copyfile(root / AVATAR_FILE, stage / AVATAR_FILE)
             write_json(stage / "irodori_lora_metadata.json", {"base_resource": base})
             write_json(
-                stage / "voice.json",
+                stage / "lora_model.json",
                 {
                     "format_version": 1,
-                    "id": voice_id,
+                    "id": lora_model_id,
                     "name": name.strip(),
                     "base": base,
                     "step": step,
@@ -626,7 +652,7 @@ def register_checkpoint_voice(root: Path, run: dict, checkpoint: Path, parent: P
                     "source_checkpoint": relative.as_posix(),
                 },
             )
-            destination = parent / voice_id
+            destination = parent / lora_model_id
             stage.replace(destination)
             return destination
         finally:

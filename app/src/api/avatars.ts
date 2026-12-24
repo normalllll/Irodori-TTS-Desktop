@@ -3,13 +3,13 @@ import type { Schema } from './types'
 
 /** Whose picture: a project (shown by every model trained in it) or a model. A trained
  * model's picture is its project's; only an imported model has one of its own to change. */
-export type AvatarOwner = { kind: 'project'; id: string } | { kind: 'voice'; id: string }
+export type AvatarOwner = { kind: 'project'; id: string } | { kind: 'lora_model'; id: string }
 
 export type AvatarCrop = Omit<Schema<'SetAvatar'>, 'path'>
 
 function ownerPath(owner: AvatarOwner): string {
   const id = encodeURIComponent(owner.id)
-  return owner.kind === 'project' ? `/v1/projects/${id}/avatar` : `/v1/voices/${id}/avatar`
+  return owner.kind === 'project' ? `/v1/projects/${id}/avatar` : `/v1/lora-models/${id}/avatar`
 }
 
 export const avatarPath = ownerPath

@@ -77,7 +77,7 @@ describe('task store', () => {
     apply('error', { message: 'boom' })
     expect(task()).toBeUndefined()
 
-    const message = { key: 'api.unknown_voice', params: { voice: 'yui' } }
+    const message = { key: 'api.unknown_lora_model', params: { loraModel: 'yui' } }
     useTaskStore.getState().apply({ task_id: 'b', kind: 'train', event: 'error', message })
     useTaskStore.getState().apply({ task_id: 'c', kind: 'train', event: 'error', message: 5 })
 

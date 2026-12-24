@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isMessage, showApiError, translateMessage } from '@/api/messages'
-import { voiceKeys } from '@/api/voices'
+import { loraModelKeys } from '@/api/loraModels'
 import {
   ignoreUnlisted,
   openProjectFolder,
@@ -32,7 +32,7 @@ function useListChange() {
     } finally {
       setWorking(false)
       void client.invalidateQueries({ queryKey: projectKeys.all })
-      void client.invalidateQueries({ queryKey: voiceKeys.all })
+      void client.invalidateQueries({ queryKey: loraModelKeys.all })
     }
   }
   return { working, run }

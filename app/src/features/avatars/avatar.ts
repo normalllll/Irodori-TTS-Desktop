@@ -1,7 +1,7 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import { api } from '@/api/client'
 import { avatarPath, type AvatarOwner } from '@/api/avatars'
-import type { Voice } from '@/api/voices'
+import type { LoraModel } from '@/api/loraModels'
 import type { ProjectSummary } from '@/api/projects'
 
 /** What an avatar shows: its owner's picture when it has one, else a letter on a colour picked
@@ -23,12 +23,14 @@ export function projectAvatar(project: Pick<ProjectSummary, 'id' | 'name' | 'ava
   } satisfies AvatarSource
 }
 
-export function voiceAvatar(voice: Pick<Voice, 'id' | 'name' | 'avatar' | 'project_id'>) {
+export function loraModelAvatar(
+  loraModel: Pick<LoraModel, 'id' | 'name' | 'avatar' | 'project_id'>,
+) {
   return {
-    colourKey: voice.project_id ?? voice.id,
-    name: voice.name,
-    owner: { kind: 'voice', id: voice.id },
-    version: voice.avatar ?? null,
+    colourKey: loraModel.project_id ?? loraModel.id,
+    name: loraModel.name,
+    owner: { kind: 'lora_model', id: loraModel.id },
+    version: loraModel.avatar ?? null,
   } satisfies AvatarSource
 }
 

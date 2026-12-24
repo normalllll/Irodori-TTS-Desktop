@@ -143,8 +143,8 @@ class BatchWorkerTests(unittest.TestCase):
                 "seed": 10,
                 **request,
             },
-            "voice": "voice",
-            "voice_id": None,
+            "lora_model": "lora_model",
+            "lora_model_id": None,
             "base": "v5-small",
             "output": str(self.root / "20260101-000000-abcd"),
         }
@@ -253,7 +253,7 @@ class ExportTests(unittest.TestCase):
         sf.write(str(audio), [0.0] * 100, 24000)
         return {
             "audio": str(audio),
-            "voice": "ひなた",
+            "lora_model": "ひなた",
             "created": datetime(2026, 1, 2, 3, 4, 5).astimezone().isoformat(),
             "request": {"text": "[breath]おはよう。今日もいい天気。"},
             "batch": {"id": "b", "index": index, "count": 3, "file_name": file_name},
@@ -265,7 +265,7 @@ class ExportTests(unittest.TestCase):
         self.assertTrue(all(path.is_file() for path in written))
         return [path.name for path in written]
 
-    def test_files_are_named_by_file_name_or_voice_and_time(self):
+    def test_files_are_named_by_file_name_or_lora_model_and_time(self):
         records = [self.record(2), self.record(1, "intro"), self.record(3)]
         self.assertEqual(
             self.names(records),

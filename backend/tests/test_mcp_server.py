@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from irodori_tts import mcp_server
+from irodori_tts.api_changes import API_VERSION
 from irodori_tts.mcp_server import HttpClient, McpServer, ToolError
 
 
@@ -20,13 +21,18 @@ class StubClient:
         self.tasks = list(tasks or [])
         self.audio = audio
         self.fail = None
+        self.status = {"api_version": API_VERSION}
 
     def json(self, method, path, body=None):
         self.calls.append((method, path, body))
         if self.fail:
             raise ToolError(self.fail)
-        if path == "/v1/voices":
-            return {"voices": [{"id": None, "name": "Default"}]}
+        if path == "/v1/lora-models":
+            return {"lora_models": [{"id": "r-1", "name": "Kaede"}]}
+        if path == "/v1/base-models":
+            return {"base_models": [{"id": "v5-small", "name": "v5 Small", "selected": True}]}
+        if path == "/v1/status":
+            return self.status
         if path in {"/v1/generate", "/v1/batch"}:
             return {"task_id": "t1"}
         if path.startswith("/v1/tasks/"):
@@ -82,7 +88,8 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(
             [tool["name"] for tool in tools],
             [
-                "list_voices",
+                "list_lora_models",
+                "list_base_models",
                 "synthesize",
                 "synthesize_batch",
                 "get_task",
@@ -116,24 +123,28 @@ class ServerTests(unittest.TestCase):
         reply = self.rpc(self.server(), "initialize", {"protocolVersion": "1999-01-01"})
         self.assertEqual(reply["result"]["protocolVersion"], mcp_server.PROTOCOL_VERSION)
 
-    def test_list_voices(self):
-        reply = self.call(self.server(), "list_voices")
+    def test_list_lora_models_and_base_models(self):
+        reply = self.call(self.server(), "list_lora_models")
         self.assertFalse(reply["result"]["isError"])
-        self.assertEqual(self.text(reply)["voices"][0]["name"], "Default")
+        self.assertEqual(self.text(reply)["lora_models"][0]["name"], "Kaede")
+        reply = self.call(self.server(), "list_base_models")
+        self.assertTrue(self.text(reply)["base_models"][0]["selected"])
 
     def test_synthesize_waits_saves_the_audio_and_reports_the_path(self):
         running = {"id": "t1", "status": "running", "message": "..."}
         client = StubClient([running, running, done()])
         reply = self.call(
-            self.server(client), "synthesize", {"text": "こんにちは", "voice_id": "v", "seed": 3}
+            self.server(client),
+            "synthesize",
+            {"text": "こんにちは", "lora_model_id": "v", "seed": 3},
         )
         result = self.text(reply)
         self.assertEqual(Path(result["audio_path"]), self.folder / "rec-1.wav")
         self.assertEqual((result["duration"], result["seed"]), (1.25, 4))
         self.assertEqual((self.folder / "rec-1.wav").read_bytes(), b"RIFFaudio")
         self.assertEqual(
-            client.calls[0],
-            ("POST", "/v1/generate", {"text": "こんにちは", "voice_id": "v", "seed": 3}),
+            client.calls[1],
+            ("POST", "/v1/generate", {"text": "こんにちは", "lora_model_id": "v", "seed": 3}),
         )
 
     def test_synthesize_saves_to_the_requested_path(self):
@@ -171,11 +182,11 @@ class ServerTests(unittest.TestCase):
         reply = self.call(
             self.server(client),
             "synthesize_batch",
-            {"items": ["一", {"text": "二", "file_name": "b"}], "style_caption": "c", "ignored": 1},
+            {"items": ["一", {"text": "二", "file_name": "b"}], "style_caption": "c"},
         )
         self.assertEqual(self.text(reply), {"task_id": "t1"})
         self.assertEqual(
-            client.calls[0],
+            client.calls[1],
             (
                 "POST",
                 "/v1/batch",
@@ -192,13 +203,13 @@ class ServerTests(unittest.TestCase):
     def test_api_errors_come_back_as_tool_errors(self):
         client = StubClient()
         client.fail = "Another task is running. (running task: t0)"
-        reply = self.call(self.server(client), "list_voices")
+        reply = self.call(self.server(client), "list_lora_models")
         self.assertTrue(reply["result"]["isError"])
         self.assertIn("running task", reply["result"]["content"][0]["text"])
 
     def test_the_api_not_running_is_explained(self):
         with patch("urllib.request.urlopen", side_effect=ConnectionRefusedError("refused")):
-            reply = self.call(McpServer(HttpClient(7863)), "list_voices")
+            reply = self.call(McpServer(HttpClient(7863)), "list_lora_models")
         self.assertTrue(reply["result"]["isError"])
         text = reply["result"]["content"][0]["text"]
         self.assertIn("not reachable on port 7863", text)
@@ -223,6 +234,63 @@ class ServerTests(unittest.TestCase):
         instructions = reply["result"]["instructions"]
         self.assertIn("vocabulary/gasp.md", instructions)
         self.assertFalse(instructions.startswith("---"))
+
+    def test_the_instructions_begin_with_what_changed(self):
+        text = self.rpc(self.server(), "initialize", {})["result"]["instructions"]
+        note = text[:1500]
+        self.assertTrue(note.startswith("BREAKING CHANGE"))
+        for expected in (
+            "list_voices -> list_lora_models",
+            "voice_id -> lora_model_id",
+            "/v1/voices -> /v1/lora-models",
+            "scripts, MCP configuration",
+            "only after the user agrees",
+        ):
+            self.assertIn(expected, note)
+
+    def refused(self, server, name, arguments):
+        result = self.call(server, name, arguments)["result"]
+        self.assertTrue(result["isError"])
+        return result["content"][0]["text"]
+
+    def test_old_names_are_refused_with_the_new_ones_and_nothing_runs(self):
+        client = StubClient()
+        server = self.server(client)
+        text = self.refused(server, "list_voices", {})
+        self.assertIn("list_voices is now list_lora_models", text)
+        self.assertIn("only after the user agrees", text)
+        for name, arguments in (
+            ("synthesize", {"text": "はい", "voice_id": "r-1"}),
+            ("synthesize_batch", {"items": ["はい"], "voice_id": None}),
+        ):
+            with self.subTest(name):
+                text = self.refused(server, name, arguments)
+                self.assertIn("voice_id is now lora_model_id", text)
+                self.assertIn("only after the user agrees", text)
+        self.assertEqual(client.calls, [])
+
+    def test_unknown_arguments_are_refused(self):
+        client = StubClient()
+        text = self.refused(self.server(client), "synthesize", {"text": "はい", "speed": 2})
+        self.assertIn("speed", text)
+        self.assertIn("lora_model_id", text)
+        self.assertEqual(client.calls, [])
+
+    def test_an_app_of_another_api_version_is_not_used(self):
+        for status in ({}, {"api_version": API_VERSION + 1}):
+            for name, arguments in (
+                ("list_lora_models", {}),
+                ("list_base_models", {}),
+                ("synthesize", {"text": "はい"}),
+                ("synthesize_batch", {"items": ["はい"]}),
+                ("get_task", {"task_id": "t1"}),
+            ):
+                with self.subTest(status=status, name=name):
+                    client = StubClient([done()])
+                    client.status = status
+                    text = self.refused(self.server(client), name, arguments)
+                    self.assertIn("update both", text)
+                    self.assertEqual([path for _, path, _ in client.calls], ["/v1/status"])
 
     def test_the_tag_tools_work_without_the_app(self):
         client = StubClient()

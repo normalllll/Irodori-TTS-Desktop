@@ -475,15 +475,15 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v1/voices': {
+  '/v1/lora-models': {
     parameters: {
       query?: never
       header?: never
       path?: never
       cookie?: never
     }
-    /** List Voices */
-    get: operations['list_voices_v1_voices_get']
+    /** List Lora Models */
+    get: operations['list_lora_models_v1_lora_models_get']
     put?: never
     post?: never
     delete?: never
@@ -492,32 +492,32 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v1/voices/{voice_id}': {
+  '/v1/lora-models/{lora_model_id}': {
     parameters: {
       query?: never
       header?: never
       path?: never
       cookie?: never
     }
-    /** Get Voice */
-    get: operations['get_voice_v1_voices__voice_id__get']
+    /** Get Lora Model */
+    get: operations['get_lora_model_v1_lora_models__lora_model_id__get']
     put?: never
     post?: never
     /**
      * Delete
-     * @description Delete an imported voice's files. A trained voice goes with its run.
+     * @description Delete an imported LoRA model's files. A trained LoRA model goes with its run.
      */
-    delete: operations['delete_v1_voices__voice_id__delete']
+    delete: operations['delete_v1_lora_models__lora_model_id__delete']
     options?: never
     head?: never
     /**
      * Rename
-     * @description Rename an imported voice (a trained one takes its run's name).
+     * @description Rename an imported LoRA model (a trained one takes its run's name).
      */
-    patch: operations['rename_v1_voices__voice_id__patch']
+    patch: operations['rename_v1_lora_models__lora_model_id__patch']
     trace?: never
   }
-  '/v1/voices/{voice_id}/export': {
+  '/v1/lora-models/{lora_model_id}/export': {
     parameters: {
       query?: never
       header?: never
@@ -528,16 +528,16 @@ export interface paths {
     put?: never
     /**
      * Export
-     * @description Package the voice's adapter and settings as a .irovoice file.
+     * @description Package the LoRA model's adapter and settings as a zip file.
      */
-    post: operations['export_v1_voices__voice_id__export_post']
+    post: operations['export_v1_lora_models__lora_model_id__export_post']
     delete?: never
     options?: never
     head?: never
     patch?: never
     trace?: never
   }
-  '/v1/voices/import/candidates': {
+  '/v1/lora-models/import/candidates': {
     parameters: {
       query?: never
       header?: never
@@ -548,16 +548,16 @@ export interface paths {
     put?: never
     /**
      * Candidates
-     * @description The voices a package or folder holds, and why any of them cannot be used here.
+     * @description The LoRA models a package or folder holds, and why any of them cannot be used here.
      */
-    post: operations['candidates_v1_voices_import_candidates_post']
+    post: operations['candidates_v1_lora_models_import_candidates_post']
     delete?: never
     options?: never
     head?: never
     patch?: never
     trace?: never
   }
-  '/v1/voices/import': {
+  '/v1/lora-models/import': {
     parameters: {
       query?: never
       header?: never
@@ -568,16 +568,16 @@ export interface paths {
     put?: never
     /**
      * Import One
-     * @description Import one voice of a package (`folder` names which, when it holds several).
+     * @description Import one LoRA model of a package (`folder` names which, when it holds several).
      */
-    post: operations['import_one_v1_voices_import_post']
+    post: operations['import_one_v1_lora_models_import_post']
     delete?: never
     options?: never
     head?: never
     patch?: never
     trace?: never
   }
-  '/v1/voices/{voice_id}/sample': {
+  '/v1/lora-models/{lora_model_id}/sample': {
     parameters: {
       query?: never
       header?: never
@@ -588,16 +588,16 @@ export interface paths {
     put?: never
     /**
      * Sample
-     * @description A new sample of an imported voice, kept in its folder.
+     * @description A new sample of an imported LoRA model, kept in its folder.
      */
-    post: operations['sample_v1_voices__voice_id__sample_post']
+    post: operations['sample_v1_lora_models__lora_model_id__sample_post']
     delete?: never
     options?: never
     head?: never
     patch?: never
     trace?: never
   }
-  '/v1/voices/{voice_id}/preview': {
+  '/v1/lora-models/{lora_model_id}/preview': {
     parameters: {
       query?: never
       header?: never
@@ -606,9 +606,9 @@ export interface paths {
     }
     /**
      * Preview
-     * @description The voice's sample audio.
+     * @description The LoRA model's sample audio.
      */
-    get: operations['preview_v1_voices__voice_id__preview_get']
+    get: operations['preview_v1_lora_models__lora_model_id__preview_get']
     put?: never
     post?: never
     delete?: never
@@ -617,7 +617,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v1/voices/{voice_id}/avatar': {
+  '/v1/lora-models/{lora_model_id}/avatar': {
     parameters: {
       query?: never
       header?: never
@@ -625,24 +625,24 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Voice Avatar
+     * Lora Model Avatar
      * @description The model's picture; a trained model's is its project's.
      */
-    get: operations['voice_avatar_v1_voices__voice_id__avatar_get']
+    get: operations['lora_model_avatar_v1_lora_models__lora_model_id__avatar_get']
     /**
-     * Set Voice Avatar
+     * Set Lora Model Avatar
      * @description An imported model's picture; a trained model takes its project's.
      */
-    put: operations['set_voice_avatar_v1_voices__voice_id__avatar_put']
+    put: operations['set_lora_model_avatar_v1_lora_models__lora_model_id__avatar_put']
     post?: never
-    /** Remove Voice Avatar */
-    delete: operations['remove_voice_avatar_v1_voices__voice_id__avatar_delete']
+    /** Remove Lora Model Avatar */
+    delete: operations['remove_lora_model_avatar_v1_lora_models__lora_model_id__avatar_delete']
     options?: never
     head?: never
     patch?: never
     trace?: never
   }
-  '/v1/voice-groups': {
+  '/v1/model-groups': {
     parameters: {
       query?: never
       header?: never
@@ -650,17 +650,17 @@ export interface paths {
       cookie?: never
     }
     /** List Groups */
-    get: operations['list_groups_v1_voice_groups_get']
+    get: operations['list_groups_v1_model_groups_get']
     put?: never
     /** Create Group */
-    post: operations['create_group_v1_voice_groups_post']
+    post: operations['create_group_v1_model_groups_post']
     delete?: never
     options?: never
     head?: never
     patch?: never
     trace?: never
   }
-  '/v1/voice-groups/{group_id}': {
+  '/v1/model-groups/{group_id}': {
     parameters: {
       query?: never
       header?: never
@@ -674,14 +674,14 @@ export interface paths {
      * Remove Group
      * @description Delete a category; the models in it stay, without one.
      */
-    delete: operations['remove_group_v1_voice_groups__group_id__delete']
+    delete: operations['remove_group_v1_model_groups__group_id__delete']
     options?: never
     head?: never
     /** Rename Group */
-    patch: operations['rename_group_v1_voice_groups__group_id__patch']
+    patch: operations['rename_group_v1_model_groups__group_id__patch']
     trace?: never
   }
-  '/v1/voice-groups/members': {
+  '/v1/model-groups/members': {
     parameters: {
       query?: never
       header?: never
@@ -690,7 +690,7 @@ export interface paths {
     }
     get?: never
     /** Move Members */
-    put: operations['move_members_v1_voice_groups_members_put']
+    put: operations['move_members_v1_model_groups_members_put']
     post?: never
     delete?: never
     options?: never
@@ -1362,7 +1362,7 @@ export interface paths {
     put?: never
     /**
      * Register
-     * @description Keep a checkpoint as a voice of its own, apart from the run's checkpoint retention.
+     * @description Keep a checkpoint as a LoRA model of its own, apart from the run's checkpoint retention.
      */
     post: operations['register_v1_projects__project_id__runs__run_id__register_post']
     delete?: never
@@ -1380,7 +1380,7 @@ export interface paths {
     }
     /**
      * Parameters
-     * @description The voice's saved settings (the default voice's without `voice_id`).
+     * @description The LoRA model's saved settings (the base model's without `lora_model_id`).
      */
     get: operations['parameters_v1_generation_parameters_get']
     /** Save Parameters */
@@ -1617,7 +1617,7 @@ export interface paths {
     /**
      * Export Several
      * @description Several generations into a folder, under the file names of their batch or named after
-     *     their voice, line and time.
+     *     their LoRA model, line and time.
      */
     post: operations['export_several_v1_history_export_post']
     delete?: never
@@ -1729,7 +1729,7 @@ export interface paths {
     put?: never
     /**
      * Generate
-     * @description Generate speech for one text with a voice's saved settings and these values over them.
+     * @description Generate speech for one text with a LoRA model's saved settings and these values over them.
      */
     post: operations['generate_v1_generate_post']
     delete?: never
@@ -1928,8 +1928,8 @@ export interface components {
     }
     /** BatchRequest */
     BatchRequest: {
-      /** Voice Id */
-      voice_id?: string | null
+      /** Lora Model Id */
+      lora_model_id?: string | null
       /** Voice Caption */
       voice_caption?: string | null
       /** Style Caption */
@@ -1965,8 +1965,8 @@ export interface components {
     }
     /** BatchStart */
     BatchStart: {
-      /** Voice Id */
-      voice_id?: string | null
+      /** Lora Model Id */
+      lora_model_id?: string | null
       settings: components['schemas']['GenerationSettings']
       /** Items */
       items: components['schemas']['BatchItem'][]
@@ -2203,6 +2203,13 @@ export interface components {
           }
         | string
         | null
+      /** Data Notice */
+      data_notice?:
+        | {
+            [key: string]: unknown
+          }
+        | string
+        | null
     }
     /** ExportAudio */
     ExportAudio: {
@@ -2218,6 +2225,11 @@ export interface components {
       /** Folder */
       folder: string
     }
+    /** ExportLoraModel */
+    ExportLoraModel: {
+      /** Destination */
+      destination: string
+    }
     /** ExportName */
     ExportName: {
       /** Name */
@@ -2227,11 +2239,6 @@ export interface components {
     ExportResponse: {
       /** Path */
       path: string
-    }
-    /** ExportVoice */
-    ExportVoice: {
-      /** Destination */
-      destination: string
     }
     /** ExportedFiles */
     ExportedFiles: {
@@ -2247,7 +2254,7 @@ export interface components {
     }
     /**
      * GenerationSettings
-     * @description A voice's generation settings, as saved and as a generation takes them.
+     * @description A LoRA model's generation settings, as saved and as a generation takes them.
      */
     GenerationSettings: {
       /**
@@ -2370,14 +2377,10 @@ export interface components {
       id: string
       /** Created */
       created: string
-      /** Voice */
-      voice:
-        | string
-        | {
-            [key: string]: unknown
-          }
-      /** Voice Id */
-      voice_id?: string | null
+      /** Lora Model */
+      lora_model: string
+      /** Lora Model Id */
+      lora_model_id?: string | null
       /** Audio */
       audio: string
       /** Duration */
@@ -2392,6 +2395,13 @@ export interface components {
       } | null
     } & {
       [key: string]: unknown
+    }
+    /** ImportLoraModel */
+    ImportLoraModel: {
+      /** Source */
+      source: string
+      /** Folder */
+      folder?: string | null
     }
     /** ImportProject */
     ImportProject: {
@@ -2457,13 +2467,6 @@ export interface components {
       /** Source */
       source: string
     }
-    /** ImportVoice */
-    ImportVoice: {
-      /** Source */
-      source: string
-      /** Folder */
-      folder?: string | null
-    }
     /** IncludeRecordings */
     IncludeRecordings: {
       /** Ids */
@@ -2511,6 +2514,58 @@ export interface components {
     IssueList: {
       /** Issues */
       issues: components['schemas']['Issue'][]
+    }
+    /** LoraModel */
+    LoraModel: {
+      /** Id */
+      id: string
+      /** Source */
+      source: string
+      /** Name */
+      name: string
+      /** Created */
+      created: string
+      /** Step */
+      step?: number | null
+      /** Project Id */
+      project_id?: string | null
+      /** Project Name */
+      project_name?: string | null
+      /** Run Root */
+      run_root?: string | null
+      /** Preview */
+      preview?: string | null
+      /** Preview Status */
+      preview_status?: string | null
+      /** State */
+      state: string
+      /** Base Id */
+      base_id?: string | null
+      /** Base Name */
+      base_name?: string | null
+      /** Base Problem */
+      base_problem?:
+        | string
+        | {
+            [key: string]: unknown
+          }
+        | null
+      /** Base Note */
+      base_note?:
+        | string
+        | {
+            [key: string]: unknown
+          }
+        | null
+      /** Avatar */
+      avatar?: string | null
+    } & {
+      [key: string]: unknown
+    }
+    /** LoraModelList */
+    LoraModelList: {
+      /** Lora Models */
+      lora_models: components['schemas']['LoraModel'][]
     }
     /** Material */
     Material: {
@@ -2563,6 +2618,22 @@ export interface components {
       transcribing: boolean
     } & {
       [key: string]: unknown
+    }
+    /** ModelGroup */
+    ModelGroup: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+    }
+    /** ModelGroups */
+    ModelGroups: {
+      /** Groups */
+      groups: components['schemas']['ModelGroup'][]
+      /** Members */
+      members: {
+        [key: string]: string
+      }
     }
     /** PackExportRequest */
     PackExportRequest: {
@@ -2792,10 +2863,10 @@ export interface components {
       /** Name */
       name: string
     }
-    /** RegisteredVoice */
-    RegisteredVoice: {
-      /** Voice Id */
-      voice_id: string
+    /** RegisteredLoraModel */
+    RegisteredLoraModel: {
+      /** Lora Model Id */
+      lora_model_id: string
     }
     /**
      * RelocateProject
@@ -2814,13 +2885,13 @@ export interface components {
       /** Failed */
       failed: string[]
     }
-    /** RenameProject */
-    RenameProject: {
+    /** RenameLoraModel */
+    RenameLoraModel: {
       /** Name */
       name: string
     }
-    /** RenameVoice */
-    RenameVoice: {
+    /** RenameProject */
+    RenameProject: {
       /** Name */
       name: string
     }
@@ -3031,6 +3102,8 @@ export interface components {
       app: string
       /** Version */
       version: string
+      /** Api Version */
+      api_version: number
       /** Ready */
       ready: boolean
       /** Busy */
@@ -3341,78 +3414,10 @@ export interface components {
       /** Context */
       ctx?: Record<string, never>
     }
-    /** Voice */
-    Voice: {
-      /** Id */
-      id: string
-      /** Source */
-      source: string
-      /** Name */
-      name: string
-      /** Created */
-      created: string
-      /** Step */
-      step?: number | null
-      /** Project Id */
-      project_id?: string | null
-      /** Project Name */
-      project_name?: string | null
-      /** Run Root */
-      run_root?: string | null
-      /** Preview */
-      preview?: string | null
-      /** Preview Status */
-      preview_status?: string | null
-      /** State */
-      state: string
-      /** Base Id */
-      base_id?: string | null
-      /** Base Name */
-      base_name?: string | null
-      /** Base Problem */
-      base_problem?:
-        | string
-        | {
-            [key: string]: unknown
-          }
-        | null
-      /** Base Note */
-      base_note?:
-        | string
-        | {
-            [key: string]: unknown
-          }
-        | null
-      /** Avatar */
-      avatar?: string | null
-    } & {
-      [key: string]: unknown
-    }
     /** VoiceCaptions */
     VoiceCaptions: {
       /** Captions */
       captions: string[]
-    }
-    /** VoiceGroup */
-    VoiceGroup: {
-      /** Id */
-      id: string
-      /** Name */
-      name: string
-    }
-    /** VoiceGroups */
-    VoiceGroups: {
-      /** Groups */
-      groups: components['schemas']['VoiceGroup'][]
-      /** Members */
-      members: {
-        [key: string]: string
-      }
-    }
-    /** VoiceList */
-    VoiceList: {
-      /** Voices */
-      voices: components['schemas']['Voice'][]
     }
     /** ExportRequest */
     irodori_tts__server__routes__diagnostics__ExportRequest: {
@@ -3426,8 +3431,8 @@ export interface components {
     }
     /** GenerateRequest */
     irodori_tts__server__routes__external__GenerateRequest: {
-      /** Voice Id */
-      voice_id?: string | null
+      /** Lora Model Id */
+      lora_model_id?: string | null
       /** Voice Caption */
       voice_caption?: string | null
       /** Style Caption */
@@ -3465,8 +3470,8 @@ export interface components {
     irodori_tts__server__routes__generation__GenerateRequest: {
       /** Text */
       text: string
-      /** Voice Id */
-      voice_id?: string | null
+      /** Lora Model Id */
+      lora_model_id?: string | null
       settings: components['schemas']['GenerationSettings']
     }
     /** ExportRequest */
@@ -4193,7 +4198,7 @@ export interface operations {
       }
     }
   }
-  list_voices_v1_voices_get: {
+  list_lora_models_v1_lora_models_get: {
     parameters: {
       query?: never
       header?: never
@@ -4208,17 +4213,17 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['VoiceList']
+          'application/json': components['schemas']['LoraModelList']
         }
       }
     }
   }
-  get_voice_v1_voices__voice_id__get: {
+  get_lora_model_v1_lora_models__lora_model_id__get: {
     parameters: {
       query?: never
       header?: never
       path: {
-        voice_id: string
+        lora_model_id: string
       }
       cookie?: never
     }
@@ -4230,7 +4235,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['Voice']
+          'application/json': components['schemas']['LoraModel']
         }
       }
       /** @description Validation Error */
@@ -4244,12 +4249,12 @@ export interface operations {
       }
     }
   }
-  delete_v1_voices__voice_id__delete: {
+  delete_v1_lora_models__lora_model_id__delete: {
     parameters: {
       query?: never
       header?: never
       path: {
-        voice_id: string
+        lora_model_id: string
       }
       cookie?: never
     }
@@ -4275,18 +4280,18 @@ export interface operations {
       }
     }
   }
-  rename_v1_voices__voice_id__patch: {
+  rename_v1_lora_models__lora_model_id__patch: {
     parameters: {
       query?: never
       header?: never
       path: {
-        voice_id: string
+        lora_model_id: string
       }
       cookie?: never
     }
     requestBody: {
       content: {
-        'application/json': components['schemas']['RenameVoice']
+        'application/json': components['schemas']['RenameLoraModel']
       }
     }
     responses: {
@@ -4296,7 +4301,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['Voice']
+          'application/json': components['schemas']['LoraModel']
         }
       }
       /** @description Validation Error */
@@ -4310,18 +4315,18 @@ export interface operations {
       }
     }
   }
-  export_v1_voices__voice_id__export_post: {
+  export_v1_lora_models__lora_model_id__export_post: {
     parameters: {
       query?: never
       header?: never
       path: {
-        voice_id: string
+        lora_model_id: string
       }
       cookie?: never
     }
     requestBody: {
       content: {
-        'application/json': components['schemas']['ExportVoice']
+        'application/json': components['schemas']['ExportLoraModel']
       }
     }
     responses: {
@@ -4345,7 +4350,7 @@ export interface operations {
       }
     }
   }
-  candidates_v1_voices_import_candidates_post: {
+  candidates_v1_lora_models_import_candidates_post: {
     parameters: {
       query?: never
       header?: never
@@ -4378,7 +4383,7 @@ export interface operations {
       }
     }
   }
-  import_one_v1_voices_import_post: {
+  import_one_v1_lora_models_import_post: {
     parameters: {
       query?: never
       header?: never
@@ -4387,7 +4392,7 @@ export interface operations {
     }
     requestBody: {
       content: {
-        'application/json': components['schemas']['ImportVoice']
+        'application/json': components['schemas']['ImportLoraModel']
       }
     }
     responses: {
@@ -4397,7 +4402,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['Voice']
+          'application/json': components['schemas']['LoraModel']
         }
       }
       /** @description Validation Error */
@@ -4411,12 +4416,12 @@ export interface operations {
       }
     }
   }
-  sample_v1_voices__voice_id__sample_post: {
+  sample_v1_lora_models__lora_model_id__sample_post: {
     parameters: {
       query?: never
       header?: never
       path: {
-        voice_id: string
+        lora_model_id: string
       }
       cookie?: never
     }
@@ -4442,12 +4447,12 @@ export interface operations {
       }
     }
   }
-  preview_v1_voices__voice_id__preview_get: {
+  preview_v1_lora_models__lora_model_id__preview_get: {
     parameters: {
       query?: never
       header?: never
       path: {
-        voice_id: string
+        lora_model_id: string
       }
       cookie?: never
     }
@@ -4473,12 +4478,12 @@ export interface operations {
       }
     }
   }
-  voice_avatar_v1_voices__voice_id__avatar_get: {
+  lora_model_avatar_v1_lora_models__lora_model_id__avatar_get: {
     parameters: {
       query?: never
       header?: never
       path: {
-        voice_id: string
+        lora_model_id: string
       }
       cookie?: never
     }
@@ -4504,12 +4509,12 @@ export interface operations {
       }
     }
   }
-  set_voice_avatar_v1_voices__voice_id__avatar_put: {
+  set_lora_model_avatar_v1_lora_models__lora_model_id__avatar_put: {
     parameters: {
       query?: never
       header?: never
       path: {
-        voice_id: string
+        lora_model_id: string
       }
       cookie?: never
     }
@@ -4539,12 +4544,12 @@ export interface operations {
       }
     }
   }
-  remove_voice_avatar_v1_voices__voice_id__avatar_delete: {
+  remove_lora_model_avatar_v1_lora_models__lora_model_id__avatar_delete: {
     parameters: {
       query?: never
       header?: never
       path: {
-        voice_id: string
+        lora_model_id: string
       }
       cookie?: never
     }
@@ -4570,7 +4575,7 @@ export interface operations {
       }
     }
   }
-  list_groups_v1_voice_groups_get: {
+  list_groups_v1_model_groups_get: {
     parameters: {
       query?: never
       header?: never
@@ -4585,12 +4590,12 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['VoiceGroups']
+          'application/json': components['schemas']['ModelGroups']
         }
       }
     }
   }
-  create_group_v1_voice_groups_post: {
+  create_group_v1_model_groups_post: {
     parameters: {
       query?: never
       header?: never
@@ -4609,7 +4614,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['VoiceGroup']
+          'application/json': components['schemas']['ModelGroup']
         }
       }
       /** @description Validation Error */
@@ -4623,7 +4628,7 @@ export interface operations {
       }
     }
   }
-  remove_group_v1_voice_groups__group_id__delete: {
+  remove_group_v1_model_groups__group_id__delete: {
     parameters: {
       query?: never
       header?: never
@@ -4640,7 +4645,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['VoiceGroups']
+          'application/json': components['schemas']['ModelGroups']
         }
       }
       /** @description Validation Error */
@@ -4654,7 +4659,7 @@ export interface operations {
       }
     }
   }
-  rename_group_v1_voice_groups__group_id__patch: {
+  rename_group_v1_model_groups__group_id__patch: {
     parameters: {
       query?: never
       header?: never
@@ -4675,7 +4680,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['VoiceGroup']
+          'application/json': components['schemas']['ModelGroup']
         }
       }
       /** @description Validation Error */
@@ -4689,7 +4694,7 @@ export interface operations {
       }
     }
   }
-  move_members_v1_voice_groups_members_put: {
+  move_members_v1_model_groups_members_put: {
     parameters: {
       query?: never
       header?: never
@@ -4708,7 +4713,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['VoiceGroups']
+          'application/json': components['schemas']['ModelGroups']
         }
       }
       /** @description Validation Error */
@@ -6054,7 +6059,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['RegisteredVoice']
+          'application/json': components['schemas']['RegisteredLoraModel']
         }
       }
       /** @description Validation Error */
@@ -6071,7 +6076,7 @@ export interface operations {
   parameters_v1_generation_parameters_get: {
     parameters: {
       query?: {
-        voice_id?: string | null
+        lora_model_id?: string | null
       }
       header?: never
       path?: never
@@ -6102,7 +6107,7 @@ export interface operations {
   save_parameters_v1_generation_parameters_put: {
     parameters: {
       query?: {
-        voice_id?: string | null
+        lora_model_id?: string | null
       }
       header?: never
       path?: never

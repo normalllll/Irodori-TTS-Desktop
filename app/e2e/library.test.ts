@@ -3,7 +3,7 @@ import { chromium, type Browser, type Page } from 'playwright-core'
 import { serveApp } from './harness'
 import { expectNothingCut, openApp, output, settle, SIZES, type Look } from './shellPage'
 
-/** What is done with many at a time: categories of models, records of one voice, recordings,
+/** What is done with many at a time: categories of models, records of one LoRA model, recordings,
  * the loaded model and the model files. */
 
 let server: ReturnType<typeof serveApp>
@@ -58,7 +58,7 @@ async function newCategory(page: Page, name: string) {
 
 describe('categories', () => {
   it('groups the models, in the picker as well, and keeps them when it is deleted', async () => {
-    const { page, errors } = await open('/models?model=voice:kaede-narration', {}, SIZES.design)
+    const { page, errors } = await open('/models?model=lora:kaede-narration', {}, SIZES.design)
     const list = page.getByRole('complementary', { name: 'Projects and LoRA models', exact: true })
     await newCategory(page, 'Work')
     await list.getByText('This category is empty').waitFor()
@@ -92,7 +92,7 @@ describe('categories', () => {
   }, 60_000)
 
   it('are managed from the menu that stands for the column in a small window', async () => {
-    const { page, errors } = await open('/models?model=voice:kaede-narration')
+    const { page, errors } = await open('/models?model=lora:kaede-narration')
     const menu = page.getByRole('button', { name: 'List' })
     await menu.click()
     await newCategory(page, 'Work')
@@ -111,7 +111,7 @@ describe('categories', () => {
   }, 60_000)
 
   it('renames an imported model', async () => {
-    const { page, errors } = await open('/models?model=voice:kaede-narration')
+    const { page, errors } = await open('/models?model=lora:kaede-narration')
     await page.getByRole('button', { name: 'LoRA model actions' }).first().click()
     await page.getByRole('menuitem', { name: 'Rename' }).click()
     const name = page.getByRole('dialog').getByRole('textbox')
@@ -124,7 +124,7 @@ describe('categories', () => {
   }, 60_000)
 })
 
-describe('the voice picker', () => {
+describe('the model picker', () => {
   it('finds a model by its project and says which project it is from', async () => {
     const { page, errors } = await open('/generate')
     await page.getByRole('button', { name: 'Choose a model' }).click()
@@ -142,7 +142,7 @@ describe('the voice picker', () => {
   }, 60_000)
 })
 
-describe('the history of one voice', () => {
+describe('the history of one LoRA model', () => {
   it('lists its latest records and acts on nothing that is hidden', async () => {
     const { page, errors, sent } = await open('/generate')
     const recent = page.getByRole('region', { name: 'Recent' })
@@ -181,7 +181,7 @@ describe('the history of one voice', () => {
       .click()
     await page.getByRole('alertdialog').waitFor({ state: 'detached' })
     expect(sent('/v1/history/remove')[0]!.body.record_ids).toHaveLength(3)
-    // That voice has no records left, so the others are shown.
+    // That LoRA model has no records left, so the others are shown.
     await listed.nth(20).waitFor()
     expect(await listed.count()).toBe(21)
     expect(errors).toEqual([])

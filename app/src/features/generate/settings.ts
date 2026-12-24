@@ -1,9 +1,9 @@
 import {
-  DEFAULT_VOICE,
+  BASE_MODEL,
   type GenerationSettings,
   type HistoryRecord,
   type RecordedRequest,
-  type Voice,
+  type LoraModel,
 } from '@/api/generation'
 
 /** Where the voice comes from; the model takes one of the two, never both. */
@@ -78,12 +78,15 @@ export function restoreStash(
     : { ...settings, references: stash.references }
 }
 
-/** The voice a record was made with; `null` when it is no longer there. */
-export function recordVoice(record: HistoryRecord, voices: readonly Voice[]): string | null {
-  const id = record.voice_id
-  if (id) return voices.some((voice) => voice.id === id) ? id : null
+/** The LoRA model a record was made with; `null` when it is no longer there. */
+export function recordModel(
+  record: HistoryRecord,
+  loraModels: readonly LoraModel[],
+): string | null {
+  const id = record.lora_model_id
+  if (id) return loraModels.some((loraModel) => loraModel.id === id) ? id : null
   // A record without an id but with an adapter used a model that cannot be told any more.
-  return record.request.lora_adapter ? null : DEFAULT_VOICE
+  return record.request.lora_adapter ? null : BASE_MODEL
 }
 
 /** The settings a record's request stands for; anything the request lacks keeps its value. */
@@ -101,7 +104,7 @@ export function recordSettings(
     style_caption: request.style_caption ?? '',
     references,
     trim_tail: request.trim_tail ?? current.trim_tail,
-    // The fast model's steps are its own, not a setting of the voice.
+    // The fast model's steps are its own, not a setting of the LoRA model.
     steps: record.model === 'fast' ? current.steps : (request.num_steps ?? current.steps),
     seed: seed ?? -1,
     num_candidates: request.num_candidates ?? current.num_candidates,

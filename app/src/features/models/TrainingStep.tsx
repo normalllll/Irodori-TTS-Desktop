@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { exportVoice, voiceKeys } from '@/api/voices'
+import { exportLoraModel, loraModelKeys } from '@/api/loraModels'
 import { isMessage, showApiError, translateMessage } from '@/api/messages'
 import { forceStopTask, type Project, type TaskView } from '@/api/projects'
 import { useTaskEvents } from '@/api/taskEvents'
@@ -37,8 +37,8 @@ import {
   mergeLoss,
   runPhase,
   runTone,
-  VOICE_PROBLEM_TEXT,
-  voiceProblem,
+  LORA_MODEL_PROBLEM_TEXT,
+  loraModelProblem,
 } from './state'
 import { PlayButton, SectionLabel, TONE_DOT, WELL } from './ui'
 import { usePlayer } from './usePlayer'
@@ -265,13 +265,13 @@ function RunDetail({
     run.resume_blocked && isMessage(run.resume_blocked)
       ? translateMessage(t, run.resume_blocked)
       : null
-  const problem = voiceProblem(run)
+  const problem = loraModelProblem(run)
   const problemReason =
     problem && isMessage(run.base_problem) ? translateMessage(t, run.base_problem) : null
 
   const refreshRuns = () => {
     void client.invalidateQueries({ queryKey: runKeys.all(project.id) })
-    void client.invalidateQueries({ queryKey: voiceKeys.all })
+    void client.invalidateQueries({ queryKey: loraModelKeys.all })
   }
 
   const stop = async () => {
@@ -293,7 +293,7 @@ function RunDetail({
     }
   }
 
-  const generate = () => void navigate({ to: '/generate', search: { voice: run.id } })
+  const generate = () => void navigate({ to: '/generate', search: { loraModel: run.id } })
 
   const remove = async () => {
     const ok = await confirm({
@@ -314,12 +314,12 @@ function RunDetail({
 
   const exportPack = async () => {
     const destination = await pickSaveFile({
-      defaultPath: `${run.name}.irovoice`,
-      filters: [{ name: 'Irodori', extensions: ['irovoice'] }],
+      defaultPath: `${run.name}-LoRA.zip`,
+      filters: [{ name: t('page_models.model_package'), extensions: ['zip'] }],
     })
     if (!destination) return
     try {
-      await exportVoice(run.id, destination)
+      await exportLoraModel(run.id, destination)
     } catch (error) {
       showApiError(t, t('page_models.export_failed'), error)
     }
@@ -351,7 +351,7 @@ function RunDetail({
               <span className="font-bold text-danger-text select-text">{failure}</span>
             ) : problem ? (
               <span className="select-text">
-                <b className="text-sound-raw">{t(VOICE_PROBLEM_TEXT[problem])}</b>
+                <b className="text-sound-raw">{t(LORA_MODEL_PROBLEM_TEXT[problem])}</b>
                 <span className="block text-[12.5px] text-fg-4">{problemReason}</span>
               </span>
             ) : first !== undefined && last !== undefined ? (
@@ -695,7 +695,7 @@ function SampleRow({
       await registerCheckpoint(project.id, run.id, checkpoint.path, name.trim())
       setRegister(false)
       setSaved(true)
-      void client.invalidateQueries({ queryKey: voiceKeys.all })
+      void client.invalidateQueries({ queryKey: loraModelKeys.all })
     } catch (error) {
       showApiError(t, t('page_models.register_failed'), error)
     }

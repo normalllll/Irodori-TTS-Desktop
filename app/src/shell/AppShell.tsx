@@ -6,6 +6,7 @@ import { ExitDialog } from './ExitDialog'
 import { NavRail } from './NavRail'
 import { TitleBar } from './TitleBar'
 import { useBackendLanguage } from './useBackendLanguage'
+import { useDataNotice } from './useDataNotice'
 import { useTaskFailureToasts } from './useTaskFailureToasts'
 import { useTaskSync } from './useTaskSync'
 
@@ -13,6 +14,7 @@ export function AppShell() {
   useTaskFailureToasts()
   useTaskSync()
   useBackendLanguage()
+  useDataNotice()
   return (
     // The title bar and the rail share one colour and frame the page: one sheet whose corner at
     // their meeting point is rounded.

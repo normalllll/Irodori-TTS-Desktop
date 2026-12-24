@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IMAGE_EXTENSIONS, removeAvatar, setAvatar, type AvatarOwner } from '@/api/avatars'
 import { showApiError } from '@/api/messages'
-import { voiceKeys } from '@/api/voices'
+import { loraModelKeys } from '@/api/loraModels'
 import { projectKeys } from '@/api/projects'
 import { pickFiles } from '@/platform/files'
 import { AvatarDialog } from './AvatarDialog'
@@ -21,7 +21,7 @@ export function useAvatarEditor(owner: AvatarOwner) {
   const refresh = () =>
     Promise.all([
       client.invalidateQueries({ queryKey: projectKeys.all }),
-      client.invalidateQueries({ queryKey: voiceKeys.all }),
+      client.invalidateQueries({ queryKey: loraModelKeys.all }),
     ])
 
   const change = async () => {

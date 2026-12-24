@@ -51,9 +51,9 @@ def folder_name(text: str, limit: int = 40) -> str:
     return name
 
 
-def voice_folder(parent: Path, name: str) -> Path:
-    """A folder for a voice kept apart, named after it and the time: its name is the voice's
-    ID, so a voice made later under the same name never takes an earlier one's place."""
+def lora_model_folder(parent: Path, name: str) -> Path:
+    """A folder for a LoRA model kept apart, named after it and the time: its name is the ID,
+    so one made later under the same name never takes an earlier one's place."""
     return free_folder(parent, f"{folder_name(name, 30)}-{datetime.now():%Y%m%d-%H%M%S}")
 
 
@@ -312,8 +312,8 @@ def default_settings() -> dict:
         # The folder last exported to or imported from, where the next file picker opens.
         "files_folder": "",
         "asr": {"main": ASR_DEFAULT_MAIN, "check": ASR_DEFAULT_CHECK},
-        # The user's categories of models (voice_groups).
-        "voice_groups": {"groups": [], "members": {}},
+        # The user's categories of models (model_groups).
+        "model_groups": {"groups": [], "members": {}},
         # Whether exported speech is named after the beginning of its line as well.
         "export_line_names": False,
         # The speech model is unloaded after this many idle minutes; 0 keeps it.
@@ -373,9 +373,9 @@ class AppStore:
             value for value in self.settings["projects"] if isinstance(value, str) and value
         ]
         # It builds on this module.
-        from .voice_groups import tidy
+        from .model_groups import tidy
 
-        self.settings["voice_groups"] = tidy(self.settings["voice_groups"])
+        self.settings["model_groups"] = tidy(self.settings["model_groups"])
         if self.settings["unload_after_minutes"] not in UNLOAD_MINUTES:
             self.settings["unload_after_minutes"] = 0
         self.settings["ignored_projects"] = [
@@ -684,7 +684,7 @@ class AppStore:
             request["ref_wavs"] = [
                 str(self.locate(item) or item) for item in request["ref_wavs"] if item
             ]
-        if not entry.get("voice_id") and not request.get("lora_adapter"):
-            entry["voice"] = t("page_generate.default_voice")
-        entry.setdefault("voice", "")
+        if not entry.get("lora_model_id") and not request.get("lora_adapter"):
+            entry["lora_model"] = ""
+        entry.setdefault("lora_model", "")
         return entry

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { DEFAULT_VOICE, type GenerationSettings, type ParsedItem } from '@/api/generation'
+import { BASE_MODEL, type GenerationSettings, type ParsedItem } from '@/api/generation'
+import { upgradeGenerateState } from '@/stores/upgrade'
 import type { SourceMode, Stash } from './settings'
 
 export interface BatchState {
@@ -15,12 +16,12 @@ export interface BatchState {
 }
 
 export interface GenerateState {
-  voiceId: string
+  loraModelId: string
   text: string
   modes: Record<string, SourceMode>
   stashes: Record<string, Stash>
   /**
-   * Each edited voice's settings. Fields are drawn from here: it changes within the keystroke,
+   * Each edited LoRA model's settings. Fields are drawn from here: it changes within the keystroke,
    * which the query cache does not, and a controlled field would lose its cursor.
    */
   drafts: Record<string, GenerationSettings>
@@ -31,9 +32,9 @@ export interface GenerateState {
   /** Why the last generation did not happen. */
   error: string | null
   batch: BatchState
-  setVoice: (voiceId: string) => void
+  setLoraModel: (loraModelId: string) => void
   setText: (text: string) => void
-  setMode: (voiceId: string, mode: SourceMode) => void
+  setMode: (loraModelId: string, mode: SourceMode) => void
   setBatch: (patch: Partial<BatchState>) => void
 }
 
@@ -51,7 +52,7 @@ export const EMPTY_BATCH: BatchState = {
 export const useGenerateStore = create<GenerateState>()(
   persist(
     (set) => ({
-      voiceId: DEFAULT_VOICE,
+      loraModelId: BASE_MODEL,
       text: '',
       modes: {},
       stashes: {},
@@ -60,15 +61,23 @@ export const useGenerateStore = create<GenerateState>()(
       outputId: null,
       error: null,
       batch: EMPTY_BATCH,
-      setVoice: (voiceId) => set({ voiceId, error: null }),
+      setLoraModel: (loraModelId) => set({ loraModelId, error: null }),
       setText: (text) => set({ text }),
-      setMode: (voiceId, mode) => set((state) => ({ modes: { ...state.modes, [voiceId]: mode } })),
+      setMode: (loraModelId, mode) =>
+        set((state) => ({ modes: { ...state.modes, [loraModelId]: mode } })),
       setBatch: (patch) => set((state) => ({ batch: { ...state.batch, ...patch } })),
     }),
     {
       name: GENERATE_KEY,
+      version: 1,
+      migrate: (state, version) => upgradeGenerateState(state, version) as GenerateState,
       // What is running or shown belongs to this session of the app.
-      partialize: ({ voiceId, text, modes, stashes }) => ({ voiceId, text, modes, stashes }),
+      partialize: ({ loraModelId, text, modes, stashes }) => ({
+        loraModelId,
+        text,
+        modes,
+        stashes,
+      }),
     },
   ),
 )

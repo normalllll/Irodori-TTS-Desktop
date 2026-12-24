@@ -1,4 +1,4 @@
-"""Generating speech from the Generate page, its history, each voice's saved settings and
+"""Generating speech from the Generate page, its history, each LoRA model's saved settings and
 reference recordings, and batch input."""
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ from irodori_tts.desktop.generation_request import (
     resolve_base,
     resolve_model,
     task_payload,
-    voice_label,
 )
 from irodori_tts.desktop.generation_settings import add_reference, load_parameters
 from irodori_tts.desktop.generation_settings import save_parameters as write_parameters
@@ -43,7 +42,7 @@ class Reference(BaseModel):
 
 
 class GenerationSettings(BaseModel):
-    """A voice's generation settings, as saved and as a generation takes them."""
+    """A LoRA model's generation settings, as saved and as a generation takes them."""
 
     voice_caption: str = ""
     style_caption: str = ""
@@ -62,20 +61,20 @@ class GenerationSettings(BaseModel):
     speaker_strength: float = Field(1.0, ge=1, le=1.5)
 
 
-def voice_or_default(state: ServerState, voice_id: str | None) -> dict | None:
-    return None if voice_id in (None, "", "default") else state.voice(voice_id)
+def lora_model_or_default(state: ServerState, lora_model_id: str | None) -> dict | None:
+    return None if lora_model_id in (None, "", "default") else state.lora_model(lora_model_id)
 
 
 @router.get("/v1/generation/parameters", response_model=GenerationSettings)
-def parameters(state: State, voice_id: str | None = None):
-    """The voice's saved settings (the default voice's without `voice_id`)."""
-    return load_parameters(state.store, voice_or_default(state, voice_id))
+def parameters(state: State, lora_model_id: str | None = None):
+    """The LoRA model's saved settings (the base model's without `lora_model_id`)."""
+    return load_parameters(state.store, lora_model_or_default(state, lora_model_id))
 
 
 @router.put("/v1/generation/parameters", response_model=GenerationSettings)
-def save_parameters(state: State, body: GenerationSettings, voice_id: str | None = None):
-    voice = voice_or_default(state, voice_id)
-    return write_parameters(state.store, voice, body.model_dump())
+def save_parameters(state: State, body: GenerationSettings, lora_model_id: str | None = None):
+    lora_model = lora_model_or_default(state, lora_model_id)
+    return write_parameters(state.store, lora_model, body.model_dump())
 
 
 class ReferenceRequest(BaseModel):
@@ -115,7 +114,7 @@ def reference_audio(state: State, name: str):
 
 class GenerateRequest(BaseModel):
     text: str
-    voice_id: str | None = None
+    lora_model_id: str | None = None
     settings: GenerationSettings
 
 
@@ -127,25 +126,27 @@ class BatchItem(BaseModel):
 
 
 class BatchStart(BaseModel):
-    voice_id: str | None = None
+    lora_model_id: str | None = None
     settings: GenerationSettings
     items: list[BatchItem] = Field(min_length=1)
 
 
-def start(state: ServerState, kind, voice_id, settings: GenerationSettings, *, text="", items=None):
+def start(
+    state: ServerState, kind, lora_model_id, settings: GenerationSettings, *, text="", items=None
+):
     with state.tasks.lock:
         state.require_idle()
-        voice = voice_or_default(state, voice_id)
-        check_ready(model_files.speech_ready(state.resource_root), voice)
+        lora_model = lora_model_or_default(state, lora_model_id)
+        check_ready(model_files.speech_ready(state.resource_root), lora_model)
         values = settings.model_dump()
         bases = state.bases()
-        base = resolve_base(voice, bases, state.store.settings.get("generation_base"))
+        base = resolve_base(lora_model, bases, state.store.settings.get("generation_base"))
         wanted = state.store.settings.get("generation_model")
         model = resolve_model(wanted, bases, base, state.card_memory())
         request = build_request(
             values,
             text=text,
-            voice=voice,
+            lora_model=lora_model,
             model=model,
             steps_when_fast=fast_steps(bases, base, values["steps"]),
         )
@@ -155,8 +156,7 @@ def start(state: ServerState, kind, voice_id, settings: GenerationSettings, *, t
         payload = task_payload(
             kind,
             request,
-            voice_id=voice["id"] if voice else None,
-            voice_name=voice_label(voice),
+            lora_model=lora_model,
             base=base,
             model=model,
             output=state.root / "generations" / (batch_id or stamp()),
@@ -170,7 +170,7 @@ def start(state: ServerState, kind, voice_id, settings: GenerationSettings, *, t
 def generate(state: State, body: GenerateRequest):
     """Generate with the settings given (the page sends what it shows)."""
     return started(
-        start(state, "generate", body.voice_id, body.settings, text=check_text(body.text))
+        start(state, "generate", body.lora_model_id, body.settings, text=check_text(body.text))
     )
 
 
@@ -223,14 +223,15 @@ def batch(state: State, body: BatchStart):
         if problem:
             raise BusinessError(t("api.item_problem", index=number, problem=problem))
     values = [{key: entry[key] for key in batch_input.COLUMNS} for entry in items]
-    return started(start(state, "batch", body.voice_id, body.settings, items=values))
+    return started(start(state, "batch", body.lora_model_id, body.settings, items=values))
 
 
 class HistoryRecord(Record):
     id: str
     created: str
-    voice: str | dict
-    voice_id: str | None = None
+    # Empty for the base model.
+    lora_model: str
+    lora_model_id: str | None = None
     audio: str
     duration: float
     seed: int | None = None
@@ -350,7 +351,7 @@ class ExportedFiles(BaseModel):
 @router.post("/v1/history/export", response_model=ExportedFiles)
 def export_several(state: State, body: ExportBatch):
     """Several generations into a folder, under the file names of their batch or named after
-    their voice, line and time."""
+    their LoRA model, line and time."""
     records = [record_of(state, record_id) for record_id in dict.fromkeys(body.record_ids)]
     with_line = state.store.settings["export_line_names"]
     files = export_records(records, Path(body.folder), with_line=with_line)

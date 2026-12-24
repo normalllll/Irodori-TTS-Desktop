@@ -81,7 +81,7 @@ class SpeechNameTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_the_name_is_the_voice_the_line_and_the_time(self):
+    def test_the_name_is_the_lora_model_the_line_and_the_time(self):
         self.assertEqual(speech_stem("千世", CREATED), f"千世_{TIME}")
         self.assertEqual(speech_stem("千世", CREATED, "おはよう。"), f"千世_おはよう。_{TIME}")
         self.assertEqual(speech_stem("あ" * 30, CREATED), f"{'あ' * 20}_{TIME}")

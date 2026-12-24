@@ -12,7 +12,8 @@ from pydantic import BaseModel, Field
 
 from irodori_tts.desktop import base_models
 from irodori_tts.desktop.checkpoints import run_checkpoints
-from irodori_tts.desktop.exports import register_checkpoint_voice
+from irodori_tts.desktop.exports import register_checkpoint_lora_model
+from irodori_tts.desktop.lora_models import training_preview_payload
 from irodori_tts.desktop.messages import BusinessError, t
 from irodori_tts.desktop.storage import load_project, project_lock, remove_tree, within
 from irodori_tts.desktop.training import (
@@ -22,7 +23,6 @@ from irodori_tts.desktop.training import (
     extend_run,
     resume_eligibility,
 )
-from irodori_tts.desktop.voices import training_preview_payload
 
 from ..common import (
     Accepted,
@@ -92,7 +92,7 @@ def run_view(state: ServerState, root: Path, project: dict, run_root: Path, run:
     train = (run.get("config") or {}).get("train") or {}
     current = state.tasks.current
     init = project.get("initialization")
-    base = base_models.voice_base(run.get("base"), state.bases())
+    base = base_models.lora_base(run.get("base"), state.bases())
     view.update(
         run_root=str(run_root),
         project_id=project["id"],
@@ -155,7 +155,7 @@ def create(state: State, project_id: str, body: CreateRun):
                 state.require_idle()
             except ApiError:
                 # A task started meanwhile: the run that was never trained goes, so it
-                # neither lingers as interrupted nor takes the voice name.
+                # neither lingers as interrupted nor takes the name.
                 with project_lock(root):
                     remove_tree(run_root.parent, run_root)
                 raise
@@ -307,17 +307,19 @@ class RegisterRequest(BaseModel):
     name: str = Field(min_length=1, max_length=200)
 
 
-class RegisteredVoice(BaseModel):
-    voice_id: str
+class RegisteredLoraModel(BaseModel):
+    lora_model_id: str
 
 
-@router.post("/v1/projects/{project_id}/runs/{run_id}/register", response_model=RegisteredVoice)
+@router.post("/v1/projects/{project_id}/runs/{run_id}/register", response_model=RegisteredLoraModel)
 def register(state: State, project_id: str, run_id: str, body: RegisterRequest):
-    """Keep a checkpoint as a voice of its own, apart from the run's checkpoint retention."""
+    """Keep a checkpoint as a LoRA model of its own, apart from the run's checkpoint retention."""
     root, run_root, run = run_entry(state, project_id, run_id)
     checkpoint = checkpoint_in_run(run_root, body.checkpoint)
-    folder = register_checkpoint_voice(root, run, checkpoint, state.root / "voices", body.name)
-    return {"voice_id": Path(folder).name}
+    folder = register_checkpoint_lora_model(
+        root, run, checkpoint, state.root / "lora_models", body.name
+    )
+    return {"lora_model_id": Path(folder).name}
 
 
 @router.delete("/v1/projects/{project_id}/runs/{run_id}", response_model=Accepted)

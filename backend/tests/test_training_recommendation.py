@@ -110,7 +110,7 @@ LARGE = {"model_dim": 2560, "num_layers": 24}
 
 class MeasuredLayoutTests(unittest.TestCase):
     def test_short_clips_on_a_card_shared_with_other_programs_train_in_batches_of_eight(self):
-        # 132 game voice lines up to 13 s on a 16 GB card with 6 GB taken by other programs.
+        # 132 game LoRA model lines up to 13 s on a 16 GB card with 6 GB taken by other programs.
         project = project_with_lengths([4] * 131 + [13.4])
         device = {**gpu(), "used_mib": 6 * 1024}
         values = plan_training(project, {}, device)["values"]
@@ -119,7 +119,7 @@ class MeasuredLayoutTests(unittest.TestCase):
         self.assertTrue(values["gradient_checkpointing"])
 
     def test_an_eight_gigabyte_card_trains_in_batches_of_four_when_the_desktop_leaves_room(self):
-        # Game voice lines on an 8 GB card with the desktop holding 0.8 GiB.
+        # Game LoRA model lines on an 8 GB card with the desktop holding 0.8 GiB.
         project = project_with_lengths([3] * 259 + [12])
         device = {**gpu(), "total_mib": 8151, "used_mib": 820, "compute_cap": 12.0}
         values = plan_training(project, {}, device)["values"]

@@ -343,25 +343,25 @@ class ComputeTests(ServerCase):
         self.until(lambda: download["status"] == TaskState.STOPPED)
 
 
-class VoiceGroupTests(ServerCase):
+class ModelGroupTests(ServerCase):
     """The user's categories of models."""
 
     def group(self, name):
-        return self.post("/v1/voice-groups", {"name": name})
+        return self.post("/v1/model-groups", {"name": name})
 
     def move(self, ids, group):
         return self.client.put(
-            "/v1/voice-groups/members", json={"ids": ids, "group": group}, headers=AUTH
+            "/v1/model-groups/members", json={"ids": ids, "group": group}, headers=AUTH
         )
 
     def test_categories_are_made_renamed_filled_and_deleted(self):
-        self.assertEqual(self.get("/v1/voice-groups").json(), {"groups": [], "members": {}})
+        self.assertEqual(self.get("/v1/model-groups").json(), {"groups": [], "members": {}})
         heroines = self.group("  ヒロイン ").json()
         self.assertEqual(heroines["name"], "ヒロイン")
         side = self.group("Side").json()
         for name in ("side", "  ", "x" * 41):
             self.assertEqual(self.group(name).status_code, 400)
-        path = f"/v1/voice-groups/{side['id']}"
+        path = f"/v1/model-groups/{side['id']}"
         self.assertEqual(
             self.client.patch(path, json={"name": "SIDE"}, headers=AUTH).json()["name"], "SIDE"
         )
@@ -372,12 +372,12 @@ class VoiceGroupTests(ServerCase):
         self.assertEqual(self.move(["p1"], "nope").status_code, 404)
         members = self.move(["v1"], side["id"]).json()["members"]
         self.assertEqual(members, {"p1": heroines["id"], "v1": side["id"]})
-        self.assertNotIn("voice_groups", self.get("/v1/settings").json()["settings"])
+        self.assertNotIn("model_groups", self.get("/v1/settings").json()["settings"])
 
         # They are there after a restart, and what was in a deleted one has none.
         again = AppStore(self.root)
-        self.assertEqual(again.settings["voice_groups"]["members"], members)
-        left = self.client.delete(f"/v1/voice-groups/{heroines['id']}", headers=AUTH).json()
+        self.assertEqual(again.settings["model_groups"]["members"], members)
+        left = self.client.delete(f"/v1/model-groups/{heroines['id']}", headers=AUTH).json()
         self.assertEqual(
             left, {"groups": [{**side, "name": "SIDE"}], "members": {"v1": side["id"]}}
         )
@@ -387,13 +387,13 @@ class VoiceGroupTests(ServerCase):
         path = self.root / "settings.json"
         self.state.store.save()
         settings = read_json(path)
-        settings["voice_groups"] = {
+        settings["model_groups"] = {
             "groups": [{"id": "a", "name": "A"}, {"id": "a", "name": "B"}, {"name": "C"}, 3],
             "members": {"p": "a", "q": "gone", "r": 5},
         }
         write_json(path, settings)
         self.assertEqual(
-            AppStore(self.root).settings["voice_groups"],
+            AppStore(self.root).settings["model_groups"],
             {"groups": [{"id": "a", "name": "A"}], "members": {"p": "a"}},
         )
 
@@ -408,7 +408,7 @@ class VoiceGroupTests(ServerCase):
             text = b"".join(archive.read(name) for name in archive.namelist())
         self.assertNotIn(group["id"].encode(), text)
         self.assertEqual(
-            self.get("/v1/voice-groups").json()["members"], {project["id"]: group["id"]}
+            self.get("/v1/model-groups").json()["members"], {project["id"]: group["id"]}
         )
 
 
@@ -513,7 +513,7 @@ class LaneTests(ServerCase):
 
 
 class ProjectTests(ServerCase):
-    def create(self, name="Voice"):
+    def create(self, name="LoraModel"):
         answer = self.post("/v1/projects", {"name": name})
         self.assertEqual(answer.status_code, 200)
         return answer.json()
@@ -685,9 +685,9 @@ class ProjectListTests(ServerCase):
         return self.get("/v1/projects").json()
 
     def test_a_project_whose_folder_moved_is_shown_and_can_be_found_again(self):
-        voice, other = self.create("Voice"), self.create("Other")
-        root = Path(voice["root"])
-        moved = root.parent / "elsewhere" / "Voice"
+        lora_model, other = self.create("LoraModel"), self.create("Other")
+        root = Path(lora_model["root"])
+        moved = root.parent / "elsewhere" / "LoraModel"
         moved.parent.mkdir()
         self.listing()
         root.rename(moved)
@@ -695,7 +695,8 @@ class ProjectListTests(ServerCase):
         self.assertEqual([item["id"] for item in listing["projects"]], [other["id"]])
         (missing,) = listing["unavailable"]
         self.assertEqual(
-            (missing["id"], missing["name"], missing["reason"]), (voice["id"], "Voice", "missing")
+            (missing["id"], missing["name"], missing["reason"]),
+            (lora_model["id"], "LoraModel", "missing"),
         )
         url = "/v1/projects/unavailable/relocate"
         wrong = self.post(url, {"location": missing["location"], "folder": other["root"]})
@@ -703,47 +704,47 @@ class ProjectListTests(ServerCase):
         empty = self.post(url, {"location": missing["location"], "folder": str(moved.parent)})
         self.assertEqual(empty.json()["error"]["key"], "api.no_projects_found")
         answer = self.post(url, {"location": missing["location"], "folder": str(moved)})
-        self.assertEqual(answer.json()["id"], voice["id"])
+        self.assertEqual(answer.json()["id"], lora_model["id"])
         listing = self.listing()
         self.assertEqual(listing["unavailable"], [])
-        self.assertEqual({p["id"] for p in listing["projects"]}, {voice["id"], other["id"]})
+        self.assertEqual({p["id"] for p in listing["projects"]}, {lora_model["id"], other["id"]})
 
     def test_a_missing_project_can_be_taken_off_the_list(self):
-        voice = self.create("Voice")
-        shutil.rmtree(voice["root"])
+        lora_model = self.create("LoraModel")
+        shutil.rmtree(lora_model["root"])
         (missing,) = self.listing()["unavailable"]
         self.post("/v1/projects/unavailable/remove", {"location": missing["location"]})
         self.assertEqual(self.listing(), {"projects": [], "unavailable": [], "unlisted": []})
 
     def test_an_unreadable_project_does_not_hide_the_others(self):
-        voice, other = self.create("Voice"), self.create("Other")
+        lora_model, other = self.create("LoraModel"), self.create("Other")
         self.listing()
-        (Path(voice["root"]) / "project.json").write_text("{", encoding="utf-8")
+        (Path(lora_model["root"]) / "project.json").write_text("{", encoding="utf-8")
         listing = self.listing()
         self.assertEqual([item["id"] for item in listing["projects"]], [other["id"]])
         (broken,) = listing["unavailable"]
-        self.assertEqual((broken["name"], broken["reason"]), ("Voice", "unreadable"))
+        self.assertEqual((broken["name"], broken["reason"]), ("LoraModel", "unreadable"))
         self.assertTrue(broken["error"])
 
     def test_an_unlisted_project_is_offered_until_the_user_declines(self):
-        voice, other = self.create("Voice"), self.create("Other")
+        lora_model, other = self.create("LoraModel"), self.create("Other")
         # A project folder that was put back, or listed by an earlier installation.
         self.state.store.settings["projects"] = []
         offered = self.listing()["unlisted"]
-        self.assertEqual({item["id"] for item in offered}, {voice["id"], other["id"]})
-        self.post("/v1/projects/open", {"folder": voice["root"]})
+        self.assertEqual({item["id"] for item in offered}, {lora_model["id"], other["id"]})
+        self.post("/v1/projects/open", {"folder": lora_model["root"]})
         self.post("/v1/projects/unlisted/ignore", {"ids": [other["id"]]})
         listing = self.listing()
-        self.assertEqual([item["id"] for item in listing["projects"]], [voice["id"]])
+        self.assertEqual([item["id"] for item in listing["projects"]], [lora_model["id"]])
         self.assertEqual(listing["unlisted"], [])
         # Taking a project off the list is a decision, not something to ask about again.
-        self.client.delete(f"/v1/projects/{voice['id']}", headers=AUTH)
+        self.client.delete(f"/v1/projects/{lora_model['id']}", headers=AUTH)
         self.assertEqual(self.listing()["unlisted"], [])
 
     def test_a_renamed_folder_replaces_the_missing_entry_when_added_back(self):
-        voice = self.create("Voice")
+        lora_model = self.create("LoraModel")
         self.listing()
-        root = Path(voice["root"])
+        root = Path(lora_model["root"])
         root.rename(root.with_name("Renamed"))
         listing = self.listing()
         self.assertEqual(len(listing["unavailable"]), 1)
@@ -900,7 +901,7 @@ def picture(path: Path, size=(40, 20), mode="RGB") -> Path:
 
 class AvatarTests(ServerCase):
     def test_a_project_picture_is_cropped_served_and_removed(self):
-        pid = self.post("/v1/projects", {"name": "Voice"}).json()["id"]
+        pid = self.post("/v1/projects", {"name": "LoraModel"}).json()["id"]
         source = picture(Path(self.temp.name) / "face.jpg")
         project = self.get("/v1/projects").json()["projects"][0]
         self.assertIsNone(project["avatar"])
@@ -927,7 +928,7 @@ class AvatarTests(ServerCase):
         self.assertEqual(self.get(f"/v1/projects/{pid}/avatar").status_code, 404)
 
     def test_a_file_that_is_not_a_picture_is_refused(self):
-        pid = self.post("/v1/projects", {"name": "Voice"}).json()["id"]
+        pid = self.post("/v1/projects", {"name": "LoraModel"}).json()["id"]
         text = Path(self.temp.name) / "notes.png"
         text.write_text("not a picture", encoding="utf-8")
         for path, box in (
@@ -949,7 +950,7 @@ class TrainingTests(ServerCase):
     def setUp(self):
         super().setUp()
         self.base = install_base(self.root / "resources", "v5-small")
-        pid = self.post("/v1/projects", {"name": "Voice"}).json()["id"]
+        pid = self.post("/v1/projects", {"name": "LoraModel"}).json()["id"]
         self.pid = pid
         self.project = Path(self.get(f"/v1/projects/{pid}").json()["root"])
         self.run_root = self.project / "runs/run"
@@ -971,17 +972,17 @@ class TrainingTests(ServerCase):
         }
         write_json(self.run_root / "run.json", self.run)
 
-    def test_runs_checkpoints_series_and_voices(self):
+    def test_runs_checkpoints_series_and_lora_models(self):
         runs = self.get(f"/v1/projects/{self.pid}/runs").json()["runs"]
         self.assertEqual([run["id"] for run in runs], ["run-1"])
         self.assertEqual(runs[0]["base_id"], "v5-small")
         listed = self.get(f"/v1/projects/{self.pid}/runs/run-1/checkpoints").json()["checkpoints"]
         self.assertEqual([entry["step"] for entry in listed], [4, 2])
-        voices = self.get("/v1/voices").json()["voices"]
+        lora_models = self.get("/v1/lora-models").json()["lora_models"]
         self.assertEqual(
-            [(v["id"], v["source"], v["step"]) for v in voices], [("run-1", "trained", 4)]
+            [(v["id"], v["source"], v["step"]) for v in lora_models], [("run-1", "trained", 4)]
         )
-        self.assertNotIn("adapter", voices[0])
+        self.assertNotIn("adapter", lora_models[0])
         series = self.get(f"/v1/projects/{self.pid}/runs/run-1/series").json()
         self.assertEqual(series["points"], [])
         self.assertEqual(self.get(f"/v1/projects/{self.pid}/runs/nope").status_code, 404)
@@ -1032,49 +1033,49 @@ class TrainingTests(ServerCase):
         self.client.put(
             f"/v1/projects/{self.pid}/avatar", json={"path": str(source), **box}, headers=AUTH
         )
-        voices = {v["id"]: v for v in self.get("/v1/voices").json()["voices"]}
-        self.assertTrue(voices["run-1"]["avatar"])
-        self.assertEqual(self.get("/v1/voices/run-1/avatar").status_code, 200)
+        lora_models = {v["id"]: v for v in self.get("/v1/lora-models").json()["lora_models"]}
+        self.assertTrue(lora_models["run-1"]["avatar"])
+        self.assertEqual(self.get("/v1/lora-models/run-1/avatar").status_code, 200)
         # Only an imported model has a picture of its own to change.
         refused = self.client.put(
-            "/v1/voices/run-1/avatar", json={"path": str(source), **box}, headers=AUTH
+            "/v1/lora-models/run-1/avatar", json={"path": str(source), **box}, headers=AUTH
         )
         self.assertEqual(refused.status_code, 409)
-        package = Path(self.temp.name) / "voice.irovoice"
-        self.post("/v1/voices/run-1/export", {"destination": str(package)})
+        package = Path(self.temp.name) / "kaede-LoRA.zip"
+        self.post("/v1/lora-models/run-1/export", {"destination": str(package)})
         with zipfile.ZipFile(package) as archive:
             self.assertIn("avatar.png", archive.namelist())
-        imported = self.post("/v1/voices/import", {"source": str(package)}).json()
+        imported = self.post("/v1/lora-models/import", {"source": str(package)}).json()
         self.assertTrue(imported["avatar"])
-        self.client.delete(f"/v1/voices/{imported['id']}/avatar", headers=AUTH)
-        self.assertIsNone(self.get(f"/v1/voices/{imported['id']}").json()["avatar"])
+        self.client.delete(f"/v1/lora-models/{imported['id']}/avatar", headers=AUTH)
+        self.assertIsNone(self.get(f"/v1/lora-models/{imported['id']}").json()["avatar"])
         kept = self.post(
             f"/v1/projects/{self.pid}/runs/run-1/register",
             {"checkpoint": str(self.older), "name": "Kept"},
-        ).json()["voice_id"]
-        self.assertTrue(self.get(f"/v1/voices/{kept}").json()["avatar"])
+        ).json()["lora_model_id"]
+        self.assertTrue(self.get(f"/v1/lora-models/{kept}").json()["avatar"])
 
-    def test_register_a_checkpoint_as_a_voice_and_delete_the_run(self):
+    def test_register_a_checkpoint_as_a_lora_model_and_delete_the_run(self):
         answer = self.post(
             f"/v1/projects/{self.pid}/runs/run-1/register",
             {"checkpoint": str(self.older), "name": "Kept"},
         )
         self.assertEqual(answer.status_code, 200, answer.json())
-        voice_id = answer.json()["voice_id"]
-        voices = {v["id"]: v for v in self.get("/v1/voices").json()["voices"]}
-        self.assertEqual(voices[voice_id]["source"], "imported")
-        self.assertIsNone(voices[voice_id]["avatar"])
+        lora_model_id = answer.json()["lora_model_id"]
+        lora_models = {v["id"]: v for v in self.get("/v1/lora-models").json()["lora_models"]}
+        self.assertEqual(lora_models[lora_model_id]["source"], "imported")
+        self.assertIsNone(lora_models[lora_model_id]["avatar"])
         renamed = self.client.patch(
-            f"/v1/voices/{voice_id}", json={"name": "Renamed"}, headers=AUTH
+            f"/v1/lora-models/{lora_model_id}", json={"name": "Renamed"}, headers=AUTH
         )
         self.assertEqual(renamed.json()["name"], "Renamed")
         deleted = self.client.delete(f"/v1/projects/{self.pid}/runs/run-1", headers=AUTH)
         self.assertEqual(deleted.status_code, 200)
         self.assertFalse(self.run_root.exists())
         self.assertEqual(
-            self.client.delete(f"/v1/voices/{voice_id}", headers=AUTH).status_code, 200
+            self.client.delete(f"/v1/lora-models/{lora_model_id}", headers=AUTH).status_code, 200
         )
-        self.assertEqual(self.get("/v1/voices").json()["voices"], [])
+        self.assertEqual(self.get("/v1/lora-models").json()["lora_models"], [])
 
 
 class GenerationTests(ServerCase):
@@ -1084,7 +1085,7 @@ class GenerationTests(ServerCase):
         ready = patch.object(model_files, "speech_ready", return_value=True)
         ready.start()
 
-    def test_parameters_are_saved_per_voice_and_references_are_copied(self):
+    def test_parameters_are_saved_per_lora_model_and_references_are_copied(self):
         reference = self.post("/v1/generation/references", {"path": str(FIXTURES / "basic.wav")})
         self.assertEqual(reference.status_code, 200)
         copy = Path(reference.json()["path"])
@@ -1096,7 +1097,7 @@ class GenerationTests(ServerCase):
         stored = read_json(self.root / "inference_settings.json")
         self.assertEqual(stored["references"][0]["path"], f"references/{copy.name}")
         self.assertEqual(self.get("/v1/generation/parameters").json()["style_caption"], "静かに")
-        self.assertEqual(self.get("/v1/generation/parameters?voice_id=nope").status_code, 404)
+        self.assertEqual(self.get("/v1/generation/parameters?lora_model_id=nope").status_code, 404)
 
     def test_generate_builds_the_request_from_the_page_settings(self):
         settings = self.get("/v1/generation/parameters").json()
@@ -1174,7 +1175,7 @@ class GenerationTests(ServerCase):
                 "audio": "audio.wav",
                 "candidates": ["audio.wav", "candidate-1.wav"],
                 "duration": 1.5,
-                "voice_id": None,
+                "lora_model_id": None,
             },
         )
         records = self.get("/v1/history").json()["records"]
@@ -1193,7 +1194,7 @@ class GenerationTests(ServerCase):
         self.assertEqual(self.client.delete("/v1/history/rec-1", headers=AUTH).status_code, 200)
         self.assertFalse(folder.exists())
 
-    def test_exported_speech_is_named_after_its_voice_line_and_time(self):
+    def test_exported_speech_is_named_after_its_lora_model_line_and_time(self):
         for record_id in ("one", "two"):
             folder = self.root / "generations" / record_id
             folder.mkdir(parents=True)
@@ -1203,8 +1204,8 @@ class GenerationTests(ServerCase):
                 {
                     "id": record_id,
                     "created": datetime(2026, 1, 2, 3, 4, 5).astimezone().isoformat(),
-                    "voice": "ひなた",
-                    "voice_id": "v1",
+                    "lora_model": "ひなた",
+                    "lora_model_id": "v1",
                     "request": {"text": "おはよう、みんな。"},
                     "audio": str(folder / "audio.wav"),
                 },
@@ -1248,7 +1249,7 @@ class FollowUpTests(ServerCase):
     def setUp(self):
         super().setUp()
         install_base(self.root / "resources", "v5-small")
-        pid = self.post("/v1/projects", {"name": "Voice"}).json()["id"]
+        pid = self.post("/v1/projects", {"name": "LoraModel"}).json()["id"]
         self.pid = pid
         self.project = Path(self.get(f"/v1/projects/{pid}").json()["root"])
         self.events = []
@@ -1265,18 +1266,18 @@ class FollowUpTests(ServerCase):
         return task
 
     def test_deleting_files_is_refused_while_a_task_runs(self):
-        voice = self.root / "voices/kept"
-        voice.mkdir(parents=True)
-        write_json(voice / "voice.json", {"name": "Kept"})
+        lora_model = self.root / "lora_models/kept"
+        lora_model.mkdir(parents=True)
+        write_json(lora_model / "lora_model.json", {"name": "Kept"})
         running = self.state.tasks.start({"kind": "generate"})
-        answer = self.client.delete("/v1/voices/kept", headers=AUTH)
+        answer = self.client.delete("/v1/lora-models/kept", headers=AUTH)
         self.assertEqual(answer.status_code, 409)
         self.assertEqual(answer.json()["error"]["key"], "api.busy")
         self.assertEqual(answer.json()["task_id"], running["id"])
-        self.assertTrue(voice.is_dir())
+        self.assertTrue(lora_model.is_dir())
         self.finish_current()
-        self.assertEqual(self.client.delete("/v1/voices/kept", headers=AUTH).status_code, 200)
-        self.assertFalse(voice.exists())
+        self.assertEqual(self.client.delete("/v1/lora-models/kept", headers=AUTH).status_code, 200)
+        self.assertFalse(lora_model.exists())
 
     def test_training_after_preprocessing_waits_for_a_held_project(self):
         import threading
@@ -1516,13 +1517,15 @@ class ExternalPortTests(ServerCase):
 
 
 class RouteTests(unittest.TestCase):
-    def test_the_two_apis_give_the_voices_each_in_its_own_shape(self):
+    def test_the_two_apis_give_the_lora_models_each_in_its_own_shape(self):
         from irodori_tts.server.app import create_external_app
 
         with tempfile.TemporaryDirectory() as folder:
             state = ServerState(Path(folder))
             schemas = {
-                name: app.openapi()["paths"]["/v1/voices"]["get"]["responses"]["200"]["content"]
+                name: app.openapi()["paths"]["/v1/lora-models"]["get"]["responses"]["200"][
+                    "content"
+                ]
                 for name, app in {
                     "own": create_app(state, TOKEN, poll=False),
                     "external": create_external_app(state),
@@ -1532,7 +1535,7 @@ class RouteTests(unittest.TestCase):
             name: content["application/json"]["schema"]["$ref"].rpartition("/")[2]
             for name, content in schemas.items()
         }
-        self.assertEqual(names, {"own": "VoiceList", "external": "VoicesResponse"})
+        self.assertEqual(names, {"own": "LoraModelList", "external": "LoraModelsResponse"})
 
     def test_no_path_is_answered_by_two_routes(self):
         from irodori_tts.server.app import create_external_app

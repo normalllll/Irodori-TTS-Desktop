@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { Voice } from '@/api/voices'
+import type { LoraModel } from '@/api/loraModels'
 import type { ProjectSummary, TaskView } from '@/api/projects'
-import { matchesSearch, sortProjects, sortVoices } from './listing'
+import { matchesSearch, sortProjects, sortLoraModels } from './listing'
 
 const project = (id: string, name: string, updated: string, count = 3): ProjectSummary => ({
   id,
@@ -53,11 +53,14 @@ describe('model order', () => {
   })
 
   test('imported models by recency, name or steps', () => {
-    const voice = (id: string, name: string, created: string, step: number | null) =>
-      ({ id, name, created, step, source: 'imported', state: 'available' }) as Voice
-    const voices = [voice('x', 'Zeta', '2026-01-02', null), voice('y', 'Alpha', '2026-01-01', 500)]
-    expect(ids(sortVoices(voices, 'recent'))).toEqual(['x', 'y'])
-    expect(ids(sortVoices(voices, 'name'))).toEqual(['y', 'x'])
-    expect(ids(sortVoices(voices, 'steps'))).toEqual(['y', 'x'])
+    const loraModel = (id: string, name: string, created: string, step: number | null) =>
+      ({ id, name, created, step, source: 'imported', state: 'available' }) as LoraModel
+    const loraModels = [
+      loraModel('x', 'Zeta', '2026-01-02', null),
+      loraModel('y', 'Alpha', '2026-01-01', 500),
+    ]
+    expect(ids(sortLoraModels(loraModels, 'recent'))).toEqual(['x', 'y'])
+    expect(ids(sortLoraModels(loraModels, 'name'))).toEqual(['y', 'x'])
+    expect(ids(sortLoraModels(loraModels, 'steps'))).toEqual(['y', 'x'])
   })
 })

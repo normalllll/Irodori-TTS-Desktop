@@ -938,7 +938,7 @@ function TextBadge({ className, children }: { className: string; children: strin
   )
 }
 
-/** The model's voice description, shared by every recording; saved when the field is left. */
+/** The project's voice caption, shared by every recording; saved when the field is left. */
 function VoiceCaption({ project, busy }: { project: Project; busy: boolean }) {
   const { t } = useTranslation()
   const client = useQueryClient()

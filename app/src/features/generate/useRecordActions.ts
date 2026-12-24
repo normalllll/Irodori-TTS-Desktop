@@ -6,31 +6,31 @@ import {
   generationBody,
   type HistoryRecord,
   type Reference,
-  type Voice,
+  type LoraModel,
 } from '@/api/generation'
 import { showApiError } from '@/api/messages'
 import { confirm } from '@/components/ui/confirm'
 import { showError, showNotice } from '@/components/ui/toasts'
 import { pickFolder } from '@/platform/files'
 import { currentSettings, KEYS, parametersQuery, writeSettings } from './queries'
-import { defaultMode, effectiveSettings, recordMode, recordSettings, recordVoice } from './settings'
+import { defaultMode, effectiveSettings, recordMode, recordSettings, recordModel } from './settings'
 import { useGenerateStore } from './store'
 import type { Generation } from './useGeneration'
 
 /** What can be done with a generation of the history. */
-export function useRecordActions(voices: readonly Voice[], generation: Generation) {
+export function useRecordActions(loraModels: readonly LoraModel[], generation: Generation) {
   const { t } = useTranslation()
   const client = useQueryClient()
 
   /** Writes a record's text, model and settings back into every input. */
   const fillBack = async (record: HistoryRecord) => {
     const store = useGenerateStore.getState()
-    const target = recordVoice(record, voices)
-    const voiceId = target ?? store.voiceId
+    const target = recordModel(record, loraModels)
+    const loraModelId = target ?? store.loraModelId
     let complete = target !== null
     try {
-      const loaded = await client.fetchQuery(parametersQuery(voiceId))
-      const current = currentSettings(client, voiceId) ?? loaded
+      const loaded = await client.fetchQuery(parametersQuery(loraModelId))
+      const current = currentSettings(client, loraModelId) ?? loaded
       const references: Reference[] = []
       for (const path of record.request.ref_wavs ?? []) {
         // A copy the model still lists keeps its name; any other is described again.
@@ -40,12 +40,16 @@ export function useRecordActions(voices: readonly Voice[], generation: Generatio
         else complete = false
       }
       const mode =
-        recordMode(record) ?? useGenerateStore.getState().modes[voiceId] ?? defaultMode(current)
-      store.setVoice(voiceId)
+        recordMode(record) ?? useGenerateStore.getState().modes[loraModelId] ?? defaultMode(current)
+      store.setLoraModel(loraModelId)
       store.setText(record.request.text)
-      store.setMode(voiceId, mode)
-      writeSettings(client, voiceId, recordSettings(record, current, references), mode, (error) =>
-        showApiError(t, t('page_generate.save_failed'), error),
+      store.setMode(loraModelId, mode)
+      writeSettings(
+        client,
+        loraModelId,
+        recordSettings(record, current, references),
+        mode,
+        (error) => showApiError(t, t('page_generate.save_failed'), error),
       )
       useGenerateStore.setState({
         outputId: record.id,
@@ -58,14 +62,14 @@ export function useRecordActions(voices: readonly Voice[], generation: Generatio
 
   /** Runs a record's request again, leaving the inputs as they are. */
   const regenerate = async (record: HistoryRecord) => {
-    const voiceId = recordVoice(record, voices)
-    if (voiceId === null) {
+    const loraModelId = recordModel(record, loraModels)
+    if (loraModelId === null) {
       showError(t('page_generate.regenerate_failed'), t('page_generate.model_gone'))
       return
     }
     try {
-      const loaded = await client.fetchQuery(parametersQuery(voiceId))
-      const saved = currentSettings(client, voiceId) ?? loaded
+      const loaded = await client.fetchQuery(parametersQuery(loraModelId))
+      const saved = currentSettings(client, loraModelId) ?? loaded
       const references = (record.request.ref_wavs ?? []).map((path) => ({
         path,
         name: fileName(path),
@@ -79,7 +83,7 @@ export function useRecordActions(voices: readonly Voice[], generation: Generatio
       }
       const mode = recordMode(record) ?? defaultMode(settings)
       await generation.start(
-        generationBody(record.request.text, voiceId, effectiveSettings(settings, mode)),
+        generationBody(record.request.text, loraModelId, effectiveSettings(settings, mode)),
       )
     } catch (error) {
       showApiError(t, t('page_generate.regenerate_failed'), error)

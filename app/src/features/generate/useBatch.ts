@@ -28,13 +28,13 @@ export function useBatch(history: readonly HistoryRecord[]) {
     if (final) void client.invalidateQueries({ queryKey: KEYS.history })
   }, [final, client])
 
-  const start = async (voiceId: string, settings: GenerationSettings, next: ParsedItem[]) => {
+  const start = async (loraModelId: string, settings: GenerationSettings, next: ParsedItem[]) => {
     setStartError(null)
     setStarting(true)
     try {
       flushSaves()
       const existing = await generationApi.history()
-      const { task_id } = await generationApi.startBatch(batchBody(voiceId, settings, next))
+      const { task_id } = await generationApi.startBatch(batchBody(loraModelId, settings, next))
       useGenerateStore.getState().setBatch({
         taskId: task_id,
         before: existing.map((record) => record.id),

@@ -8,8 +8,8 @@ import type {
   UnlistedProject,
 } from '@/api/projects'
 import type { Run, TrainValues } from '@/api/training'
-import type { VoiceGroups } from '@/api/voiceGroups'
-import type { Voice } from '@/api/voices'
+import type { ModelGroups } from '@/api/modelGroups'
+import type { LoraModel } from '@/api/loraModels'
 import { emitTaskEvent } from '@/api/taskEvents'
 import type { TaskEvent } from '@/api/types'
 import { useTaskStore } from '@/stores/tasks'
@@ -311,7 +311,7 @@ function seedRuns(): MockRun[] {
   ]
 }
 
-function seedVoices(): Voice[] {
+function seedLoraModels(): LoraModel[] {
   return [
     {
       id: 'kaede-narration',
@@ -323,7 +323,7 @@ function seedVoices(): Voice[] {
       state: 'available',
       base_id: 'v5-small',
       base_name: 'v5 Small',
-      preview: 'C:\\Irodori\\voices\\kaede-narration\\preview.wav',
+      preview: 'C:\\Irodori\\lora_models\\kaede-narration\\preview.wav',
       parameters: { lora_r: 16, learning_rate: 1e-4, batch_size: 2, precision: 'bf16' },
       preview_text: 'こんにちは。今日はとてもいい天気ですね。',
     },
@@ -349,8 +349,8 @@ let projects = seedProjects()
 let unavailable = seedUnavailable()
 let unlisted = seedUnlisted()
 let runs = seedRuns()
-let voices = seedVoices()
-let groups: VoiceGroups = { groups: [], members: {} }
+let loraModels = seedLoraModels()
+let groups: ModelGroups = { groups: [], members: {} }
 const tasks = new Map<string, MockTask>()
 let taskNumber = 0
 let groupNumber = 0
@@ -363,7 +363,7 @@ export function resetModelsMock(): void {
   unavailable = seedUnavailable()
   unlisted = seedUnlisted()
   runs = seedRuns()
-  voices = seedVoices()
+  loraModels = seedLoraModels()
   groups = { groups: [], members: {} }
   tasks.clear()
   taskNumber = 0
@@ -681,7 +681,7 @@ function runView(run: MockRun): Run {
   return view as Run
 }
 
-function trainedVoices(): Voice[] {
+function trainedLoraModels(): LoraModel[] {
   return runs
     .filter((run) => run.checkpoint)
     .map((run) => {
@@ -704,7 +704,7 @@ function trainedVoices(): Voice[] {
     })
 }
 
-/** The pictures set in this session, by owner (`project:<id>` or `voice:<id>`): the crop of
+/** The pictures set in this session, by owner (`project:<id>` or `lora:<id>`): the crop of
  * the mock picture each keeps. */
 const avatars = new Map<string, { left: number; top: number; width: number; height: number }>()
 
@@ -750,18 +750,20 @@ function avatarOwner(kind: string, id: unknown) {
       ? { key: `project:${project.id}`, set: (v: string | null) => (project.avatar = v) }
       : null
   }
-  const voice = voices.find((item) => item.id === id)
-  return voice ? { key: `voice:${voice.id}`, set: (v: string | null) => (voice.avatar = v) } : null
+  const loraModel = loraModels.find((item) => item.id === id)
+  return loraModel
+    ? { key: `lora:${loraModel.id}`, set: (v: string | null) => (loraModel.avatar = v) }
+    : null
 }
 
 /** The picture of a trained model is its project's. */
 function avatarKey(kind: string, id: unknown): string | null {
   if (kind === 'project') return `project:${String(id)}`
-  const run = trainedVoices().find((item) => item.id === id)
-  return run ? `project:${run.project_id}` : `voice:${String(id)}`
+  const run = trainedLoraModels().find((item) => item.id === id)
+  return run ? `project:${run.project_id}` : `lora:${String(id)}`
 }
 
-const avatarHandlers = (kind: 'project' | 'voice', base: string): HttpHandler[] => [
+const avatarHandlers = (kind: 'project' | 'lora_model', base: string): HttpHandler[] => [
   http.get(
     mockUrl(`${base}/:id/avatar`),
     guarded(async ({ params }) => {
@@ -773,7 +775,7 @@ const avatarHandlers = (kind: 'project' | 'voice', base: string): HttpHandler[] 
     mockUrl(`${base}/:id/avatar`),
     guarded(async ({ params, request }) => {
       const owner = avatarOwner(kind, params.id)
-      if (!owner) return error(kind === 'project' ? 404 : 409, 'api.not_an_imported_voice')
+      if (!owner) return error(kind === 'project' ? 404 : 409, 'api.not_an_imported_lora_model')
       const body = (await request.json()) as {
         left: number
         top: number
@@ -790,7 +792,7 @@ const avatarHandlers = (kind: 'project' | 'voice', base: string): HttpHandler[] 
     mockUrl(`${base}/:id/avatar`),
     guarded(({ params }) => {
       const owner = avatarOwner(kind, params.id)
-      if (!owner) return error(409, 'api.not_an_imported_voice')
+      if (!owner) return error(409, 'api.not_an_imported_lora_model')
       avatars.delete(owner.key)
       owner.set(null)
       return json({ avatar: null })
@@ -829,7 +831,7 @@ export const modelsHandlers: HttpHandler[] = [
     guarded(() => mockPicture()),
   ),
   ...avatarHandlers('project', '/v1/projects'),
-  ...avatarHandlers('voice', '/v1/voices'),
+  ...avatarHandlers('lora_model', '/v1/lora-models'),
 
   http.get(
     mockUrl('/v1/projects'),
@@ -1409,7 +1411,7 @@ export const modelsHandlers: HttpHandler[] = [
       const { checkpoint, name } = (await request.json()) as { checkpoint: string; name: string }
       const step = Number(/step-(\d+)/.exec(checkpoint)?.[1] ?? run.step)
       const id = `${name.replace(/\s+/g, '-')}-${Date.now().toString(36)}`
-      voices.push({
+      loraModels.push({
         id,
         source: 'imported',
         name,
@@ -1421,17 +1423,17 @@ export const modelsHandlers: HttpHandler[] = [
         base_name: 'v5 Small',
         preview: `${run.run_root}\\samples\\step-${step}\\sample.wav`,
       })
-      return json({ voice_id: id })
+      return json({ lora_model_id: id })
     }),
   ),
 
   http.get(
-    mockUrl('/v1/voice-groups'),
+    mockUrl('/v1/model-groups'),
     guarded(() => json(groups)),
   ),
 
   http.put(
-    mockUrl('/v1/voice-groups/members'),
+    mockUrl('/v1/model-groups/members'),
     guarded(async ({ request }) => {
       const { ids, group } = (await request.json()) as { ids: string[]; group: string | null }
       const members = { ...groups.members }
@@ -1445,7 +1447,7 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.post(
-    mockUrl('/v1/voice-groups'),
+    mockUrl('/v1/model-groups'),
     guarded(async ({ request }) => {
       const name = ((await request.json()) as { name: string }).name.trim()
       if (groups.groups.some((item) => item.name.toLowerCase() === name.toLowerCase()))
@@ -1458,7 +1460,7 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.patch(
-    mockUrl('/v1/voice-groups/:id'),
+    mockUrl('/v1/model-groups/:id'),
     guarded(async ({ params, request }) => {
       const { name } = (await request.json()) as { name: string }
       const group = { id: String(params.id), name: name.trim() }
@@ -1471,7 +1473,7 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.delete(
-    mockUrl('/v1/voice-groups/:id'),
+    mockUrl('/v1/model-groups/:id'),
     guarded(({ params }) => {
       groups = {
         groups: groups.groups.filter((item) => item.id !== params.id),
@@ -1484,49 +1486,55 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.get(
-    mockUrl('/v1/voices'),
-    guarded(() => json({ voices: [...trainedVoices(), ...voices] })),
+    mockUrl('/v1/lora-models'),
+    guarded(() => json({ lora_models: [...trainedLoraModels(), ...loraModels] })),
   ),
 
   http.get(
-    mockUrl('/v1/voices/:id'),
+    mockUrl('/v1/lora-models/:id'),
     guarded(({ params }) => {
-      const voice = [...trainedVoices(), ...voices].find((item) => item.id === params.id)
-      return voice ? json(voice) : error(404, 'api.unknown_voice')
+      const loraModel = [...trainedLoraModels(), ...loraModels].find(
+        (item) => item.id === params.id,
+      )
+      return loraModel ? json(loraModel) : error(404, 'api.unknown_lora_model')
     }),
   ),
 
   http.patch(
-    mockUrl('/v1/voices/:id'),
+    mockUrl('/v1/lora-models/:id'),
     guarded(async ({ params, request }) => {
-      const voice = voices.find((item) => item.id === params.id)
-      if (!voice) return error(404, 'api.unknown_voice')
-      voice.name = ((await request.json()) as { name: string }).name.trim()
-      return json(voice)
+      const loraModel = loraModels.find((item) => item.id === params.id)
+      if (!loraModel) return error(404, 'api.unknown_lora_model')
+      loraModel.name = ((await request.json()) as { name: string }).name.trim()
+      return json(loraModel)
     }),
   ),
 
   http.delete(
-    mockUrl('/v1/voices/:id'),
+    mockUrl('/v1/lora-models/:id'),
     guarded(({ params }) => {
-      const before = voices.length
-      voices = voices.filter((item) => item.id !== params.id)
-      return before === voices.length ? error(404, 'api.unknown_voice') : json({ ok: true })
+      const before = loraModels.length
+      loraModels = loraModels.filter((item) => item.id !== params.id)
+      return before === loraModels.length
+        ? error(404, 'api.unknown_lora_model')
+        : json({ ok: true })
     }),
   ),
 
   http.post(
-    mockUrl('/v1/voices/:id/export'),
+    mockUrl('/v1/lora-models/:id/export'),
     guarded(() => json({ ok: true })),
   ),
 
   http.post(
-    mockUrl('/v1/voices/:id/sample'),
+    mockUrl('/v1/lora-models/:id/sample'),
     guarded(({ params }) => {
       if (!mockComputeReady()) return error(400, 'pytorch.needed')
-      const voice = voices.find((item) => item.id === params.id)
-      if (!voice) return error(404, 'api.unknown_voice')
-      const task = newTask('model_sample', undefined, { voice_id: voice.id } as Partial<TaskView>)
+      const loraModel = loraModels.find((item) => item.id === params.id)
+      if (!loraModel) return error(404, 'api.unknown_lora_model')
+      const task = newTask('model_sample', undefined, {
+        lora_model_id: loraModel.id,
+      } as Partial<TaskView>)
       schedule(
         [
           () => {
@@ -1550,16 +1558,16 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.get(
-    mockUrl('/v1/voices/:id/preview'),
+    mockUrl('/v1/lora-models/:id/preview'),
     guarded(({ params }) =>
-      [...trainedVoices(), ...voices].some((item) => item.id === params.id)
+      [...trainedLoraModels(), ...loraModels].some((item) => item.id === params.id)
         ? wav(3, 330)
         : error(404, 'api.unknown_audio'),
     ),
   ),
 
   http.post(
-    mockUrl('/v1/voices/import/candidates'),
+    mockUrl('/v1/lora-models/import/candidates'),
     guarded(() =>
       json({
         candidates: [
@@ -1568,7 +1576,7 @@ export const modelsHandlers: HttpHandler[] = [
           {
             folder: 'other-voice',
             name: 'other-voice',
-            problem: { key: 'exports.voice_base_model_unknown' },
+            problem: { key: 'exports.lora_base_model_unknown' },
           },
         ],
       }),
@@ -1576,11 +1584,11 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.post(
-    mockUrl('/v1/voices/import'),
+    mockUrl('/v1/lora-models/import'),
     guarded(async ({ request }) => {
       const { folder } = (await request.json()) as { folder?: string | null }
-      const voice: Voice = {
-        id: `akane-story-${Date.now().toString(36)}-${voices.length}`,
+      const loraModel: LoraModel = {
+        id: `akane-story-${Date.now().toString(36)}-${loraModels.length}`,
         source: 'imported',
         name: folder?.endsWith('1000') ? 'akane-story 1000' : 'akane-story',
         created: now(),
@@ -1588,10 +1596,10 @@ export const modelsHandlers: HttpHandler[] = [
         state: 'available',
         base_id: 'v5-small',
         base_name: 'v5 Small',
-        preview: 'C:\\Irodori\\voices\\akane-story\\preview.wav',
+        preview: 'C:\\Irodori\\lora_models\\akane-story\\preview.wav',
       }
-      voices.push(voice)
-      return json(voice)
+      loraModels.push(loraModel)
+      return json(loraModel)
     }),
   ),
 

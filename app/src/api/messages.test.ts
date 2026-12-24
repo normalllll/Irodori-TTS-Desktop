@@ -24,9 +24,12 @@ describe('translateMessage', () => {
   it('translates a value that is itself a message first', () => {
     const message = {
       key: 'api.item_problem',
-      params: { index: 2, problem: { key: 'api.unknown_voice', params: { voice: 'yui' } } },
+      params: {
+        index: 2,
+        problem: { key: 'api.unknown_lora_model', params: { id: 'yui' } },
+      },
     }
-    expect(translateMessage(i18n.t, message)).toBe('Item 2: No such voice: yui')
+    expect(translateMessage(i18n.t, message)).toBe('Item 2: No such LoRA model: yui')
   })
 
   it('picks the plural form from the number the backend calls n', () => {

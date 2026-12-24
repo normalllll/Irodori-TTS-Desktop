@@ -50,6 +50,8 @@ class EnvironmentResponse(BaseModel):
     long_paths: bool
     paths_too_long: list[str]
     settings_notice: dict | str | None = None
+    # What could not be converted from an earlier version's data folder at this start.
+    data_notice: dict | str | None = None
 
 
 @router.get("/v1/environment", response_model=EnvironmentResponse)
@@ -67,6 +69,7 @@ def environment(state: State, refresh: bool = False):
         "long_paths": long_paths_enabled(),
         "paths_too_long": [str(path) for path in paths_too_long(state.root, cache_root(REPO))],
         "settings_notice": json_value(state.store.notice),
+        "data_notice": json_value(state.data_notice),
     }
 
 
@@ -167,7 +170,7 @@ class SettingsPatch(BaseModel):
     api_enabled: StrictBool | None = None
     api_port: StrictInt | None = Field(None, ge=1024, le=65535)
     project_root: StrictStr | None = None
-    # The base speech is generated on where a voice can run on it, and its variant; null lets
+    # The base speech is generated on where a LoRA model can run on it, and its variant; null lets
     # the app choose.
     generation_base: StrictStr | None = None
     generation_model: Literal["standard", "low_vram", "fast"] | None = None
@@ -182,7 +185,7 @@ def settings_view(state) -> dict:
     settings = {
         key: value
         for key, value in json_value(state.store.settings).items()
-        if key not in {"projects", "presets", "project_records", "ignored_projects", "voice_groups"}
+        if key not in {"projects", "presets", "project_records", "ignored_projects", "model_groups"}
     }
     settings["pytorch_source"] = pytorch_layer.chosen_source(state.store.settings)
     return {

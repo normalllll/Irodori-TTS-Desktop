@@ -245,7 +245,7 @@ class TaskManager:
         self.change_listeners: list[TaskListener] = []
         self.finish_listeners: list[TaskListener] = []
         self._runner: asyncio.Task | None = None
-        # Held for file work that needs the compute process gone (deleting a voice); closing
+        # Held for file work that needs the compute process gone (deleting a LoRA model); closing
         # once the backend shuts down. Neither lets a task start.
         self.held = False
         self.closing = False
@@ -450,8 +450,8 @@ class TaskManager:
             task["batch"] = payload.get("batch")
         if payload["kind"] == "resources":
             task["action"] = resource_action(payload)
-        if payload.get("voice_id"):
-            task["voice_id"] = payload["voice_id"]
+        if payload.get("lora_model_id"):
+            task["lora_model_id"] = payload["lora_model_id"]
         directory = self.task_dir(task)
         directory.mkdir(parents=True)
         payload = {**payload, "resource_root": str(self.store.root / "resources")}

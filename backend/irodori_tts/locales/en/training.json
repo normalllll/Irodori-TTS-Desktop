@@ -3,7 +3,7 @@
   "base_needs_standard": "Training needs the standard model of {name}. Download it in Getting started.",
   "base_not_installed": "This run trains on {name}, which is not installed. {hint}",
   "batch_exceeds_the_number_of_available_training": "Batch size exceeds the number of training recordings. Reduce it or generate recommended parameters again.",
-  "enter_a_voice_name": "Enter a name",
+  "enter_a_name": "Enter a name",
   "entry_count_mismatch": "Entry count mismatch",
   "entry_is_incomplete": "Entry is incomplete",
   "generate_recommended_settings_first": "Generate the recommended parameters first, or fill in training steps, batch size, gradient accumulation and gradient checkpointing.",

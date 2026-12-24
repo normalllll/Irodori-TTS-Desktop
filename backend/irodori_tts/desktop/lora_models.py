@@ -1,4 +1,4 @@
-"""The voices Generate can speak with, and the samples that let a user hear them."""
+"""The LoRA models Generate can speak with, and the samples that let a user hear them."""
 
 from __future__ import annotations
 
@@ -51,40 +51,40 @@ def run_models(store: AppStore) -> dict:
 
 
 def imported_models(store: AppStore) -> dict:
-    """Models in the data folder's voices: imported packages and checkpoints saved apart."""
+    """The LoRA models with a folder of their own: imported packages and checkpoints saved apart."""
     result = {}
-    for path in sorted((store.root / "voices").glob("*/voice.json")):
+    for path in sorted((store.root / "lora_models").glob("*/lora_model.json")):
         try:
-            voice = read_json(path)
+            lora_model = read_json(path)
         except (OSError, ValueError):
             continue
-        if isinstance(voice, dict) and voice.get("registered", True):
-            sample = path.parent / voice["preview"] if voice.get("preview") else None
+        if isinstance(lora_model, dict) and lora_model.get("registered", True):
+            sample = path.parent / lora_model["preview"] if lora_model.get("preview") else None
             result[path.parent.name] = {
-                **voice,
+                **lora_model,
                 "id": path.parent.name,
                 "source": "imported",
-                "name": voice.get("name") or path.parent.name,
-                "step": voice.get("step"),
+                "name": lora_model.get("name") or path.parent.name,
+                "step": lora_model.get("step"),
                 "adapter": str(path.parent),
                 "folder": str(path.parent),
                 "avatar_folder": str(path.parent),
-                "project_name": voice.get("project_name"),
+                "project_name": lora_model.get("project_name"),
                 "metadata": str(path),
-                "created": voice.get("created", ""),
+                "created": lora_model.get("created", ""),
                 "preview": str(sample) if sample else None,
                 "state": "available",
             }
     return result
 
 
-def voice_entries(store: AppStore, bases: list) -> dict:
+def lora_model_entries(store: AppStore, bases: list) -> dict:
     """Every model Generate can speak with: each training run with a complete checkpoint,
     then the imported models. Each names the installed base it runs on ("base_id", None when
     none has its architecture) and why not ("base_problem")."""
     entries = {**run_models(store), **imported_models(store)}
     for entry in entries.values():
-        entry.update(base_models.voice_base(entry.get("base"), bases))
+        entry.update(base_models.lora_base(entry.get("base"), bases))
     return entries
 
 
@@ -118,7 +118,7 @@ def training_preview_payload(root: Path, run_root: Path, bases: list, checkpoint
     """The `preview` payload of a sample of a training run, from `checkpoint` (its latest
     saved one when None)."""
     run = read_json(run_root / "run.json")
-    base = base_models.voice_base(run.get("base"), bases)
+    base = base_models.lora_base(run.get("base"), bases)
     if base["base_id"] is None:
         raise BusinessError(base["base_problem"])
     if checkpoint is None:
@@ -135,45 +135,45 @@ def training_preview_payload(root: Path, run_root: Path, bases: list, checkpoint
         "kind": "preview",
         "project": str(root),
         "run": str(run_root),
-        "voice": run["name"],
-        "voice_id": run["id"],
+        "lora_model": run["name"],
+        "lora_model_id": run["id"],
         "base": base["base_id"],
         "output": str(run_root / "samples" / stamp()),
         "request": request,
     }
 
 
-def model_sample_payload(voice: dict, bases: list) -> dict:
+def model_sample_payload(lora_model: dict, bases: list) -> dict:
     """A new sample for a model without a training run, kept in the model's own folder."""
-    base = base_models.voice_base(voice.get("base"), bases)
+    base = base_models.lora_base(lora_model.get("base"), bases)
     if base["base_id"] is None:
         raise BusinessError(base["base_problem"])
     caption = next(
-        (value for value in voice.get("voice_captions") or [] if isinstance(value, str)), None
+        (value for value in lora_model.get("voice_captions") or [] if isinstance(value, str)), None
     )
     return {
         "kind": "generate",
-        "voice": voice["name"],
-        "voice_id": voice["id"],
+        "lora_model": lora_model["name"],
+        "lora_model_id": lora_model["id"],
         "base": base["base_id"],
-        "output": str(Path(voice["adapter"]) / "samples" / stamp()),
-        "request": preview_request(voice["adapter"], MODEL_SAMPLE_TEXT, voice_caption=caption),
+        "output": str(Path(lora_model["adapter"]) / "samples" / stamp()),
+        "request": preview_request(lora_model["adapter"], MODEL_SAMPLE_TEXT, voice_caption=caption),
     }
 
 
 def model_sample_finished(store: AppStore, task: dict) -> bool:
-    """Record a finished sample of a model in its voice.json; True if it was one."""
+    """Record a finished sample of a model in its lora_model.json; True if it was one."""
     audio = Path((task.get("result") or {}).get("audio") or "")
-    voices = (store.root / "voices").resolve()
+    lora_models = (store.root / "lora_models").resolve()
     try:
-        relative = audio.resolve().relative_to(voices)
+        relative = audio.resolve().relative_to(lora_models)
     except (ValueError, OSError):
         return False
     if not relative.parts:
         return False
-    folder = voices / relative.parts[0]
-    record = read_json(folder / "voice.json")
+    folder = lora_models / relative.parts[0]
+    record = read_json(folder / "lora_model.json")
     if isinstance(record, dict):
         record["preview"] = audio.resolve().relative_to(folder).as_posix()
-        write_json(folder / "voice.json", record)
+        write_json(folder / "lora_model.json", record)
     return True

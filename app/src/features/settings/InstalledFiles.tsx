@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { showApiError } from '@/api/messages'
 import { resourceKeys } from '@/api/resources'
 import { settingsKeys } from '@/api/settings'
-import { voiceKeys } from '@/api/voices'
+import { loraModelKeys } from '@/api/loraModels'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm'
 import { showNotice } from '@/components/ui/toasts'
@@ -27,7 +27,7 @@ const CHANGED: QueryKey[] = [
   resourceKeys.resources,
   resourceKeys.asr,
   settingsKeys.storage,
-  voiceKeys.all,
+  loraModelKeys.all,
 ]
 
 /** The model files on this computer, each with its size and a button that deletes it. */

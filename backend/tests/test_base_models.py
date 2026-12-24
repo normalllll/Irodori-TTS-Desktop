@@ -25,13 +25,13 @@ from irodori_tts.desktop.base_models import (
     import_base,
     installed_base,
     load_registry,
+    lora_base,
     match_architecture,
     match_record,
     normalize_record,
     read_architecture,
     remove_base,
     save_base,
-    voice_base,
 )
 from irodori_tts.desktop.messages import BusinessError
 
@@ -371,10 +371,10 @@ class VariantOnlyTests(TempRootCase):
         self.assertEqual(base.revision, "c1")
         self.assertEqual(base.variants, {"low_vram": path})
 
-    def test_a_voice_on_a_variant_only_base_has_no_version_note(self):
+    def test_a_lora_model_on_a_variant_only_base_has_no_version_note(self):
         add_variant(self.root, catalog_base("v5-small"), "low_vram", self.quantized())
         record = {"id": "v5-small", "revision": "c1", "architecture": dict(SMALL)}
-        found = voice_base(record, load_registry(self.root))
+        found = lora_base(record, load_registry(self.root))
         self.assertEqual(found["base_id"], "v5-small")
         self.assertIsNone(found["base_note"])
         self.assertIsNone(found["base_problem"])

@@ -10,7 +10,7 @@ from irodori_tts.desktop.messages import BusinessError, t
 from . import MAX_CLIP_SECONDS, base_models, model_files
 from .batch_input import TEXT_LIMIT
 
-# A voice's generation settings, as the Generate page saves them, and what an unset one is.
+# A LoRA model's generation settings, as the Generate page saves them, and what an unset one is.
 NUMBER_DEFAULTS = {
     "steps": 40,
     "seed": -1,
@@ -71,14 +71,14 @@ def check_text(text: str) -> str:
     return text
 
 
-def resolve_base(voice: dict | None, bases: list, chosen: str | None) -> str | None:
-    """The id of the base a voice speaks with, None when it is not installed: the chosen base
-    where the voice can run on it, else the one it was made on (the default voice: the first)."""
+def resolve_base(lora_model: dict | None, bases: list, chosen: str | None) -> str | None:
+    """The id of the base a LoRA model speaks with, None when it is not installed: the chosen base
+    where the LoRA model can run on it, else the one it was made on (without one: the first)."""
     installed = next((base for base in bases if base.id == chosen), None)
-    if voice:
-        if installed and base_models.runs_on(voice.get("base"), installed):
+    if lora_model:
+        if installed and base_models.runs_on(lora_model.get("base"), installed):
             return installed.id
-        return voice.get("base_id")
+        return lora_model.get("base_id")
     installed = installed or (bases[0] if bases else None)
     return installed.id if installed else None
 
@@ -86,7 +86,7 @@ def resolve_base(voice: dict | None, bases: list, chosen: str | None) -> str | N
 def resolve_model(
     wanted: str | None, bases: list, base_id: str | None, memory_gb: int | None = None
 ) -> str | None:
-    """The variant the settings choose, when the voice's base has it installed; None is the
+    """The variant the settings choose, when the LoRA model's base has it installed; None is the
     base's standard checkpoint. A base installed with variants only uses one of them. Unless
     the standard checkpoint was asked for by name, the installed low video memory variant takes
     the place of a checkpoint that does not fit on a card of memory_gb, when that one fits."""
@@ -113,12 +113,12 @@ def fast_steps(bases: list, base_id: str | None, default: int) -> int:
     return variant.steps if variant and variant.steps else default
 
 
-def check_ready(speech_ready: bool, voice: dict | None) -> None:
+def check_ready(speech_ready: bool, lora_model: dict | None) -> None:
     """Refuse a generation the installed models cannot make."""
     if not speech_ready:
         raise BusinessError(t("models.speech_needed"))
-    if voice and voice.get("base_id") is None:
-        raise BusinessError(voice["base_problem"])
+    if lora_model and lora_model.get("base_id") is None:
+        raise BusinessError(lora_model["base_problem"])
 
 
 def number(value, default):
@@ -131,7 +131,7 @@ def build_request(
     settings: dict,
     *,
     text: str,
-    voice: dict | None,
+    lora_model: dict | None,
     model: str | None,
     steps_when_fast: int,
 ) -> dict:
@@ -168,7 +168,7 @@ def build_request(
         "cfg_scale_speaker": values["cfg_speaker"],
         "speaker_kv_scale": strength if strength > 1 and not fast else None,
         "trim_tail": settings.get("trim_tail", True) is not False,
-        "lora_adapter": voice["adapter"] if voice else None,
+        "lora_adapter": lora_model["adapter"] if lora_model else None,
     }
 
 
@@ -176,8 +176,7 @@ def task_payload(
     kind: str,
     request: dict,
     *,
-    voice_id: str | None,
-    voice_name: str,
+    lora_model: dict | None,
     base: str | None,
     model: str | None,
     output: Path,
@@ -188,8 +187,8 @@ def task_payload(
     payload = {
         "kind": kind,
         "request": request,
-        "voice": voice_name,
-        "voice_id": voice_id,
+        "lora_model": lora_model["name"] if lora_model else "",
+        "lora_model_id": lora_model["id"] if lora_model else None,
         "base": base,
         "model": model,
         "output": str(output),
@@ -199,7 +198,3 @@ def task_payload(
             check_voice_source(request.get("ref_wavs"), item.get("voice_caption"))
         payload.update(batch=batch, items=items)
     return payload
-
-
-def voice_label(voice: dict | None) -> str:
-    return voice["name"] if voice else str(t("page_generate.default_voice"))

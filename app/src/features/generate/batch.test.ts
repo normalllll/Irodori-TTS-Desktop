@@ -2,7 +2,7 @@ import i18n from 'i18next'
 import { beforeAll, describe, expect, it } from 'bun:test'
 import { startI18n } from '@/i18n'
 import { batchSummary, itemProblem, parseRequest, usedColumns } from './batch'
-import { recordMeta, recordSummary, recordVoiceName, timeAgo } from './format'
+import { recordMeta, recordSummary, recordModelName, timeAgo } from './format'
 
 describe('batch input', () => {
   beforeAll(async () => {
@@ -47,14 +47,14 @@ describe('batch input', () => {
     expect(usedColumns(items.slice(0, 1))).toEqual([])
   })
 
-  it('summarises a record by its voice, length and age', () => {
+  it('summarises a record by its model, length and age', () => {
     const text = '[gentle, reassuring]大丈夫だよ。<slow>ね</slow>[pause]'
     const now = Date.parse('2026-01-01T01:00:00Z')
     const record = {
       id: 'x',
       created: '2026-01-01T00:57:00Z',
-      voice: 'sora',
-      voice_id: 'r-1',
+      lora_model: 'sora',
+      lora_model_id: 'r-1',
       audio: '',
       duration: 11.42,
       request: { text },
@@ -64,15 +64,22 @@ describe('batch input', () => {
     expect(recordMeta(i18n.t, record)).toStartWith('11.4 秒 · ')
   })
 
-  it('names the voice of a record in the interface language', () => {
-    const base = { id: 'x', created: '', voice: '', audio: '', duration: 1, request: { text: '' } }
-    const name = (fields: object, voices: Parameters<typeof recordVoiceName>[2] = []) =>
-      recordVoiceName(i18n.t, { ...base, ...fields }, voices)
-    expect(name({ voice: '基础模型' })).toBe(i18n.t('page_generate.default_voice'))
+  it('names the model of a record in the interface language', () => {
+    const base = {
+      id: 'x',
+      created: '',
+      lora_model: '',
+      audio: '',
+      duration: 1,
+      request: { text: '' },
+    }
+    const name = (fields: object, loraModels: Parameters<typeof recordModelName>[2] = []) =>
+      recordModelName(i18n.t, { ...base, ...fields }, loraModels)
+    expect(name({ lora_model: '' })).toBe(i18n.t('page_generate.base_model'))
     expect(name({ request: { text: '', ref_wavs: ['a.wav'] } })).toBe('参考音频')
     expect(name({ request: { text: '', voice_caption: '低い声' } })).toBe('声音描述')
     const renamed = { id: 'r-1', name: 'yui', source: 'trained', created: '', state: 'completed' }
-    expect(name({ voice: 'old name', voice_id: 'r-1' }, [renamed])).toBe('yui')
-    expect(name({ voice: 'gone', voice_id: 'r-2' }, [renamed])).toBe('gone')
+    expect(name({ lora_model: 'old name', lora_model_id: 'r-1' }, [renamed])).toBe('yui')
+    expect(name({ lora_model: 'gone', lora_model_id: 'r-2' }, [renamed])).toBe('gone')
   })
 })

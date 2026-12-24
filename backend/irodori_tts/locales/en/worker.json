@@ -6,7 +6,7 @@
   "encoding_failed": "Encoding {file} failed: {reason}",
   "initialization_data_already_exists_confirm_reinitialization": "Preprocessed data already exists. Confirm to run again.",
   "insufficient_space_keep_at_least_mb_free": "Insufficient disk space. Keep at least {p1} MB free.",
-  "loading_voice_model": "Loading the model. This takes a few seconds.",
+  "loading_model": "Loading the model. This takes a few seconds.",
   "no_nvidia_cuda_device_detected_check_the": "No NVIDIA CUDA device detected. Check the GPU driver and the runtime info in Settings.",
   "preparing_training_data": "Preparing training data",
   "task_stopped_at_a_safe_boundary": "Task saved and stopped",

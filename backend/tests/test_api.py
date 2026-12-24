@@ -16,6 +16,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from irodori_tts.api_changes import API_VERSION
 from irodori_tts.desktop import generation_request, model_files
 from irodori_tts.desktop.messages import BusinessError, english, t
 from irodori_tts.desktop.storage import read_json, write_json
@@ -39,7 +40,7 @@ def settings(**values):
 
 class RequestBuildingTests(unittest.TestCase):
     def build(self, **values):
-        defaults = {"text": "こんにちは", "voice": None, "model": None, "steps_when_fast": 8}
+        defaults = {"text": "こんにちは", "lora_model": None, "model": None, "steps_when_fast": 8}
         return generation_request.build_request(
             settings(**values.pop("settings", {})), **{**defaults, **values}
         )
@@ -75,19 +76,20 @@ class RequestBuildingTests(unittest.TestCase):
                 "cfg_text": 2.0,
                 "trim_tail": False,
             },
-            voice={"adapter": "voice-folder"},
+            lora_model={"adapter": "lora-folder"},
         )
         self.assertEqual(request["voice_caption"], "若い女性の声")
         self.assertEqual(request["style_caption"], "明るく")
         self.assertEqual(
-            [request[f"cfg_scale_{name}"] for name in ("voice", "style", "tag")], [2.5, 4.0, 1.0]
+            [request[f"cfg_scale_{name}"] for name in ("voice", "style", "tag")],
+            [2.5, 4.0, 1.0],
         )
         self.assertEqual(request["seed"], 7)
         self.assertEqual(request["num_steps"], 12)
         self.assertEqual(request["speaker_kv_scale"], 1.5)
         self.assertEqual(request["cfg_scale_text"], 2.0)
         self.assertFalse(request["trim_tail"])
-        self.assertEqual(request["lora_adapter"], "voice-folder")
+        self.assertEqual(request["lora_adapter"], "lora-folder")
 
     def test_the_fast_model_takes_its_own_steps_and_skips_speaker_scaling(self):
         request = self.build(model=model_files.FAST, settings={"steps": 40, "speaker_strength": 2})
@@ -123,8 +125,7 @@ class RequestBuildingTests(unittest.TestCase):
             )
             self.assertEqual(request["style_caption"], "ゆっくり")
             payload = {
-                "voice_id": None,
-                "voice_name": "V",
+                "lora_model": None,
                 "base": "a",
                 "model": None,
                 "output": Path("out"),
@@ -194,10 +195,10 @@ class RequestBuildingTests(unittest.TestCase):
         # Neither fits: the chosen one stays.
         self.assertIsNone(resolve(None, [small], "v5-small", 4))
 
-    def test_a_voice_without_a_base_is_not_ready(self):
-        voice = {"base_id": None, "base_problem": "no base"}
+    def test_a_lora_model_without_a_base_is_not_ready(self):
+        lora_model = {"base_id": None, "base_problem": "no base"}
         with self.assertRaises(BusinessError):
-            generation_request.check_ready(True, voice)
+            generation_request.check_ready(True, lora_model)
         with self.assertRaises(BusinessError):
             generation_request.check_ready(False, None)
         generation_request.check_ready(True, {"base_id": "a"})
@@ -206,8 +207,7 @@ class RequestBuildingTests(unittest.TestCase):
         generate = generation_request.task_payload(
             "generate",
             {"text": "a"},
-            voice_id=None,
-            voice_name="Default",
+            lora_model=None,
             base="a",
             model=None,
             output=Path("out"),
@@ -217,8 +217,7 @@ class RequestBuildingTests(unittest.TestCase):
         batch = generation_request.task_payload(
             "batch",
             {"text": ""},
-            voice_id="v",
-            voice_name="V",
+            lora_model={"id": "v", "name": "V"},
             base="a",
             model=None,
             output=Path("out"),
@@ -228,14 +227,20 @@ class RequestBuildingTests(unittest.TestCase):
         self.assertEqual((batch["batch"], batch["items"]), ("b1", [{"text": "a"}]))
 
 
-VOICES = {
-    "voice-1": {"id": "voice-1", "name": "Voice One", "adapter": "adapter-1", "base_id": "base"},
-    "voice-2": {
-        "id": "voice-2",
+LORA_MODELS = {
+    "lora-1": {
+        "id": "lora-1",
+        "name": "Kaede",
+        "adapter": "adapter-1",
+        "base_id": "base",
+        "base_name": "Base",
+    },
+    "lora-2": {
+        "id": "lora-2",
         "name": "No base",
         "adapter": "adapter-2",
         "base_id": None,
-        "base_problem": t("api.unknown_voice", voice="no base"),
+        "base_problem": t("api.unknown_lora_model", id="no base"),
     },
 }
 
@@ -255,14 +260,16 @@ class ExternalCase(unittest.TestCase):
             self.addCleanup(patcher.stop)
         self.state = ServerState(self.folder)
         self.state.store.settings["generation_base"] = "base"
-        self.voices = {
-            key: {**value, "folder": str(self.folder / key)} for key, value in VOICES.items()
+        self.lora_models = {
+            key: {**value, "folder": str(self.folder / key)} for key, value in LORA_MODELS.items()
         }
-        for key in self.voices:
+        for key in self.lora_models:
             (self.folder / key).mkdir()
-        voices = patch.object(self.state, "voice_entries", side_effect=lambda: self.voices)
-        voices.start()
-        self.addCleanup(voices.stop)
+        lora_models = patch.object(
+            self.state, "lora_model_entries", side_effect=lambda: self.lora_models
+        )
+        lora_models.start()
+        self.addCleanup(lora_models.stop)
         self.launch = patch.object(self.state.tasks, "_launch").start()
         self.addCleanup(patch.stopall)
         self.client = TestClient(
@@ -284,20 +291,65 @@ class ExternalCase(unittest.TestCase):
             for task in reversed(self.state.tasks.tasks)
         ]
 
-    def save(self, voice_id, values):
-        write_json(self.folder / voice_id / "inference_settings.json", values)
+    def save(self, lora_model_id, values):
+        write_json(self.folder / lora_model_id / "inference_settings.json", values)
 
 
 class HandlerTests(ExternalCase):
-    def test_status_and_voices(self):
+    def test_status_and_lora_models(self):
         status, body = self.call("GET", "/v1/status")
         self.assertEqual(status, 200)
         self.assertEqual((body["busy"], body["task"], body["speech_ready"]), (False, None, True))
-        status, body = self.call("GET", "/v1/voices")
-        self.assertEqual([voice["id"] for voice in body["voices"]], [None, "voice-1", "voice-2"])
-        self.assertEqual(body["voices"][0]["name"], "Base model")
-        self.assertEqual(body["voices"][1]["base"], "Base")
-        self.assertFalse(body["voices"][2]["ready"])
+        status, body = self.call("GET", "/v1/lora-models")
+        self.assertEqual(
+            [lora_model["id"] for lora_model in body["lora_models"]], ["lora-1", "lora-2"]
+        )
+        first, second = body["lora_models"]
+        self.assertEqual((first["base_id"], first["base_name"]), ("base", "Base"))
+        self.assertTrue(first["ready"])
+        self.assertFalse(second["ready"])
+
+    def test_base_models_are_listed_apart_with_the_selected_one(self):
+        status, body = self.call("GET", "/v1/base-models")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            [(base["id"], base["selected"]) for base in body["base_models"]], [("base", True)]
+        )
+
+    def test_the_status_names_the_version_of_the_api(self):
+        self.assertEqual(self.call("GET", "/v1/status")[1]["api_version"], API_VERSION)
+
+    def test_old_paths_are_gone_and_name_the_new_one(self):
+        for method, path in (
+            ("GET", "/v1/voices"),
+            ("GET", "/v1/voices/run-1/preview"),
+            ("POST", "/v1/voices"),
+            ("DELETE", "/v1/voices/run-1"),
+        ):
+            with self.subTest(method=method, path=path):
+                status, body = self.call(method, path, {} if method == "POST" else None)
+                self.assertEqual(status, 410)
+                self.assertIn("/v1/lora-models", body["error"])
+                self.assertIn("only after the user agrees", body["error"])
+
+    def test_old_and_unknown_parameters_are_refused_not_ignored(self):
+        for path, content in (
+            ("/v1/generate", {"text": "はい"}),
+            ("/v1/batch", {"items": ["はい"]}),
+        ):
+            with self.subTest(path=path):
+                status, body = self.call("POST", path, {**content, "voice_id": "lora-1"})
+                self.assertEqual(status, 400)
+                self.assertIn("voice_id is now lora_model_id", body["error"])
+                status, body = self.call("POST", path, {**content, "voise_caption": "声"})
+                self.assertEqual(status, 400)
+                self.assertIn("voise_caption", body["error"])
+        for item in ({"text": "はい", "voice_id": "lora-1"}, {"text": "はい", "speed": 2}):
+            with self.subTest(item=item):
+                status, body = self.call("POST", "/v1/batch", {"items": [item]})
+                self.assertEqual(status, 400)
+                self.assertIn(list(item)[1], body["error"])
+        self.assertEqual(self.started(), [])
 
     def test_unknown_paths_and_methods(self):
         self.assertEqual(self.call("GET", "/nope")[0], 404)
@@ -305,19 +357,19 @@ class HandlerTests(ExternalCase):
         self.assertEqual(self.call("GET", "/v1/generate")[0], 405)
         self.assertIsInstance(self.call("GET", "/nope")[1]["error"], str)
 
-    def test_generate_starts_a_task_with_the_voices_saved_settings(self):
-        self.save("voice-1", {"steps": 20, "style_caption": "saved", "cfg_text": 2.5})
+    def test_generate_starts_a_task_with_the_lora_models_saved_settings(self):
+        self.save("lora-1", {"steps": 20, "style_caption": "saved", "cfg_text": 2.5})
         status, body = self.call(
             "POST",
             "/v1/generate",
-            {"text": " こんにちは ", "voice_id": "voice-1", "seed": 3, "num_steps": 10},
+            {"text": " こんにちは ", "lora_model_id": "lora-1", "seed": 3, "num_steps": 10},
         )
         self.assertEqual(status, 200)
         self.assertEqual(body, {"task_id": self.state.tasks.current["id"]})
         payload = self.started()[0]
         request = payload["request"]
         self.assertEqual(payload["kind"], "generate")
-        self.assertEqual(payload["voice_id"], "voice-1")
+        self.assertEqual(payload["lora_model_id"], "lora-1")
         self.assertEqual(payload["base"], "base")
         self.assertEqual(request["text"], "こんにちは")
         self.assertEqual(request["style_caption"], "saved")
@@ -327,11 +379,11 @@ class HandlerTests(ExternalCase):
         self.assertEqual(request["lora_adapter"], "adapter-1")
         self.assertEqual(Path(payload["output"]).parent, self.state.root / "generations")
 
-    def test_generate_uses_the_default_voice_without_a_voice_id(self):
+    def test_generate_uses_the_base_model_without_a_lora_model_id(self):
         status, _ = self.call("POST", "/v1/generate", {"text": "はい"})
         self.assertEqual(status, 200)
         payload = self.started()[0]
-        self.assertIsNone(payload["voice_id"])
+        self.assertIsNone(payload["lora_model_id"])
         self.assertIsNone(payload["request"]["lora_adapter"])
 
     def test_generate_validation(self):
@@ -340,8 +392,8 @@ class HandlerTests(ExternalCase):
             {"text": 5},
             {"text": "  "},
             {"text": "あ" * 5001},
-            {"text": "a", "voice_id": "missing"},
-            {"text": "a", "voice_id": "voice-2"},
+            {"text": "a", "lora_model_id": "missing"},
+            {"text": "a", "lora_model_id": "lora-2"},
             {"text": "a", "seed": "x"},
             {"text": "a", "seed": True},
             {"text": "a", "voice_caption": 3},
@@ -579,13 +631,13 @@ class SocketTests(unittest.TestCase):
         except urllib.error.HTTPError as exc:
             return exc.code, exc.headers, exc.read()
 
-    def test_status_and_voices_over_a_socket(self):
+    def test_status_and_lora_models_over_a_socket(self):
         status, headers, raw = self.request("GET", "/v1/status")
         self.assertEqual(status, 200)
         self.assertTrue(headers["Content-Type"].startswith("application/json"))
         self.assertEqual(json.loads(raw)["speech_ready"], True)
-        status, _, raw = self.request("GET", "/v1/voices")
-        self.assertEqual([voice["id"] for voice in json.loads(raw)["voices"]], [None])
+        status, _, raw = self.request("GET", "/v1/lora-models")
+        self.assertEqual(json.loads(raw), {"lora_models": []})
 
     def test_post_needs_json_and_a_loopback_host(self):
         status, _, _ = self.request(

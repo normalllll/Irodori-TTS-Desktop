@@ -28,7 +28,9 @@ UPSTREAM_DEFAULTS = {field.name: field.default for field in dataclasses.fields(S
 
 
 def build(**settings):
-    return build_request(settings, text="こんにちは。", voice=None, model=None, steps_when_fast=0)
+    return build_request(
+        settings, text="こんにちは。", lora_model=None, model=None, steps_when_fast=0
+    )
 
 
 def installed(base_id, *, source="imported", dim=1024, standard=True, variants=()):
@@ -47,13 +49,13 @@ def installed(base_id, *, source="imported", dim=1024, standard=True, variants=(
 class ChosenBaseTests(unittest.TestCase):
     """The base and checkpoint a generation uses, from what the settings choose."""
 
-    def test_a_trained_voice_takes_the_chosen_base_only_where_it_fits(self):
+    def test_a_trained_lora_model_takes_the_chosen_base_only_where_it_fits(self):
         bases = [installed("made-on"), installed("same-shape"), installed("other", dim=2048)]
-        voice = {"base_id": "made-on", "base": base_record(bases[0])}
-        self.assertEqual(resolve_base(voice, bases, None), "made-on")
-        self.assertEqual(resolve_base(voice, bases, "same-shape"), "same-shape")
-        self.assertEqual(resolve_base(voice, bases, "other"), "made-on")
-        self.assertEqual(resolve_base(voice, bases, "deleted"), "made-on")
+        lora_model = {"base_id": "made-on", "base": base_record(bases[0])}
+        self.assertEqual(resolve_base(lora_model, bases, None), "made-on")
+        self.assertEqual(resolve_base(lora_model, bases, "same-shape"), "same-shape")
+        self.assertEqual(resolve_base(lora_model, bases, "other"), "made-on")
+        self.assertEqual(resolve_base(lora_model, bases, "deleted"), "made-on")
         self.assertEqual(resolve_base({"base_id": "made-on"}, bases, "same-shape"), "made-on")
         self.assertEqual(resolve_base(None, bases, "other"), "other")
         self.assertEqual(resolve_base(None, bases, "deleted"), "made-on")
@@ -120,8 +122,7 @@ class GenerationRequestTests(unittest.TestCase):
             lambda: task_payload(
                 "batch",
                 build(references=[str(self.reference)]),
-                voice_id=None,
-                voice_name="voice",
+                lora_model=None,
                 base=None,
                 model=None,
                 output=Path(self.temp.name),

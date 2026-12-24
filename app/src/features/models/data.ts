@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { showApiError } from '@/api/messages'
-import { voiceKeys, voiceListQuery } from '@/api/voices'
+import { loraModelKeys, loraModelListQuery } from '@/api/loraModels'
 import {
   initializeProject,
   projectKeys,
@@ -61,7 +61,7 @@ export function useModelsRefresh(): void {
       if (event.event === 'queued') return
       void client.invalidateQueries({ queryKey: projectKeys.all })
       void client.invalidateQueries({ queryKey: ['runs'] })
-      void client.invalidateQueries({ queryKey: voiceKeys.all })
+      void client.invalidateQueries({ queryKey: loraModelKeys.all })
     },
     [client],
   )
@@ -110,8 +110,8 @@ export function useProjects() {
   return useQuery(projectListQuery())
 }
 
-export function useVoices() {
-  return useQuery(voiceListQuery())
+export function useLoraModels() {
+  return useQuery(loraModelListQuery())
 }
 
 export function useProjectState(

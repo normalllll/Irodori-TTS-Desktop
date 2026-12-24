@@ -27,7 +27,7 @@
   "training_recommendation": "Training recommendation",
   "transcription": "Transcription",
   "verify_resources": "Verify the base model",
-  "voice_preview": "Sample generation",
+  "sample_generation": "Sample generation",
   "waiting_for_a_safe_compute_boundary": "Waiting for the current step to finish",
   "waiting_for_the_compute_process_to_release": "Waiting for the compute process to release resources",
   "compute_process_exited": "Compute process exited ({p1}). Start the task again."

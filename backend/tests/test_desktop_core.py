@@ -522,10 +522,10 @@ class StoreReviewTests(unittest.TestCase):
         with patch.object(resources, "long_paths_enabled", return_value=True):
             self.assertEqual(resources.paths_too_long(deep, cache), [])
 
-    def test_voice_packages_carry_inference_settings_but_not_local_references(self):
+    def test_lora_packages_carry_inference_settings_but_not_local_references(self):
         import zipfile
 
-        from irodori_tts.desktop.exports import export_voice, import_voice
+        from irodori_tts.desktop.exports import export_lora_model, import_lora_model
 
         root = self.root / "project"
         checkpoint = root / "runs/r1/checkpoints/checkpoint_0000010"
@@ -545,29 +545,79 @@ class StoreReviewTests(unittest.TestCase):
             "checkpoint": "runs/r1/checkpoints/checkpoint_0000010",
         }
         package = self.root / "hana.zip"
-        export_voice(root, run, package)
+        export_lora_model(root, run, package)
         with zipfile.ZipFile(package) as archive:
             settings = json.loads(archive.read("inference_settings.json"))
         self.assertEqual(settings, {"duration_scale": 0.85})
-        imported = import_voice(package, self.root / "voices")
+        imported = import_lora_model(package, self.root / "lora_models")
         self.assertEqual(read_json(imported / "inference_settings.json"), {"duration_scale": 0.85})
         # The package records the base with its architecture, so it finds its base anywhere.
-        base = read_json(imported / "voice.json")["base"]
+        base = read_json(imported / "lora_model.json")["base"]
         self.assertEqual((base["id"], base["revision"]), ("v5-small", "rev1"))
         self.assertEqual(base["architecture"]["model_dim"], 1280)
-        # The voice list knows an imported voice by its folder.
-        self.assertEqual(read_json(imported / "voice.json")["id"], imported.name)
-        # An imported voice keeps its settings in its own folder and has no training step.
+        # The LoRA model list knows an imported LoRA model by its folder.
+        self.assertEqual(read_json(imported / "lora_model.json")["id"], imported.name)
+        # An imported LoRA model keeps its settings in its own folder and has no training step.
         write_json(imported / "inference_settings.json", {"duration_scale": 1.2})
-        record = read_json(imported / "voice.json")
+        record = read_json(imported / "lora_model.json")
         record.pop("step", None)
         again = self.root / "again.zip"
-        export_voice(imported.parent, {**record, "checkpoint": imported.name}, again, imported)
+        export_lora_model(imported.parent, {**record, "checkpoint": imported.name}, again, imported)
         with zipfile.ZipFile(again) as archive:
             self.assertEqual(
                 json.loads(archive.read("inference_settings.json")), {"duration_scale": 1.2}
             )
-            self.assertNotIn("step", json.loads(archive.read("voice.json")))
+            self.assertNotIn("step", json.loads(archive.read("lora_model.json")))
+
+    def test_a_package_of_the_wrong_kind_is_named(self):
+        import zipfile
+
+        from irodori_tts.desktop.exports import import_lora_model, import_project
+
+        files = {"project.json": b"{}", "package.json": b'{"kind": "project"}'}
+        self.trainer_checkpoint(files, "runs/r1/checkpoints/checkpoint_0000010", model=None)
+        project, adapter = self.root / "project.zip", self.root / "adapter.zip"
+        other, text = self.root / "other.zip", self.root / "notes.zip"
+        lora = {name.rpartition("/")[2]: data for name, data in files.items() if "/" in name}
+        for path, content in ((project, files), (adapter, lora), (other, {"a.txt": b"a"})):
+            with zipfile.ZipFile(path, "w") as archive:
+                for name, data in content.items():
+                    archive.writestr(name, data)
+        text.write_text("no archive", encoding="utf-8")
+        settings = self.root / "settings.json"
+        settings.write_text("{}", encoding="utf-8")
+        for action, path, key in (
+            (import_lora_model, project, "exports.is_a_project_package"),
+            (import_lora_model, settings, "exports.no_lora_adapter_in_package"),
+            (import_project, adapter, "exports.is_a_lora_package"),
+            (import_project, other, "exports.not_a_project_package"),
+            (import_project, text, "exports.not_a_project_package"),
+        ):
+            with self.subTest(path.name), self.assertRaises(BusinessError) as caught:
+                action(path, self.root / "imported")
+            self.assertEqual(caught.exception.message.key, key)
+
+    def test_a_package_of_an_earlier_version_imports_without_its_name_and_step(self):
+        import zipfile
+
+        from irodori_tts.desktop.exports import import_lora_model
+
+        files = {}
+        self.trainer_checkpoint(files, "x", model=None)
+        files = {name.rpartition("/")[2]: data for name, data in files.items()}
+        files["voice.json"] = b'{"format_version": 1, "name": "Hana", "step": 10}'
+        files["inference_settings.json"] = b'{"duration_scale": 0.85}'
+        files["avatar.png"] = b"picture"
+        package = self.root / "old.zip"
+        with zipfile.ZipFile(package, "w") as archive:
+            for name, data in files.items():
+                archive.writestr(name, data)
+        imported = import_lora_model(package, self.root / "lora_models")
+        record = read_json(imported / "lora_model.json")
+        self.assertEqual((record["name"], record.get("step")), ("old", None))
+        self.assertEqual(read_json(imported / "inference_settings.json"), {"duration_scale": 0.85})
+        self.assertEqual((imported / "avatar.png").read_bytes(), b"picture")
+        self.assertFalse((imported / "voice.json").exists())
 
     @staticmethod
     def trainer_checkpoint(files: dict, folder: str, *, model: dict | None, weights=b"weights"):
@@ -586,7 +636,7 @@ class StoreReviewTests(unittest.TestCase):
     ):
         import zipfile
 
-        from irodori_tts.desktop.exports import import_voice, voice_candidates
+        from irodori_tts.desktop.exports import import_lora_model, lora_model_candidates
 
         files = {"misuzu/README.txt": b"hello", "misuzu/samples/a.wav": b"RIFF"}
         self.trainer_checkpoint(files, "misuzu/runs/checkpoint_0001100", model=None)
@@ -595,12 +645,12 @@ class StoreReviewTests(unittest.TestCase):
             for name, data in files.items():
                 archive.writestr(name, data)
 
-        found = voice_candidates(package, self.root / "voices")
+        found = lora_model_candidates(package, self.root / "lora_models")
         self.assertEqual(
             found,
             [{"folder": "misuzu/runs/checkpoint_0001100", "name": "misuzu", "problem": None}],
         )
-        imported = import_voice(package, self.root / "voices")
+        imported = import_lora_model(package, self.root / "lora_models")
         self.assertEqual(
             sorted(path.name for path in imported.iterdir()),
             [
@@ -608,12 +658,12 @@ class StoreReviewTests(unittest.TestCase):
                 "adapter_model.safetensors",
                 "config.json",
                 "irodori_lora_metadata.json",
-                "voice.json",
+                "lora_model.json",
             ],
         )
-        voice = read_json(imported / "voice.json")
-        self.assertEqual(voice["name"], "misuzu")
-        self.assertEqual(voice["step"], 1100)
+        lora_model = read_json(imported / "lora_model.json")
+        self.assertEqual(lora_model["name"], "misuzu")
+        self.assertEqual(lora_model["step"], 1100)
         # Its config.json tells the shape; the commit it was trained on is not known.
         expected = {
             "id": "v5-small",
@@ -622,17 +672,17 @@ class StoreReviewTests(unittest.TestCase):
             "revision": None,
             "architecture": SMALL_ARCHITECTURE,
         }
-        self.assertEqual(voice["base"], expected)
+        self.assertEqual(lora_model["base"], expected)
         self.assertEqual(
             read_json(imported / "irodori_lora_metadata.json"), {"base_resource": expected}
         )
-        self.assertEqual([p.name for p in (self.root / "voices").iterdir()], [imported.name])
+        self.assertEqual([p.name for p in (self.root / "lora_models").iterdir()], [imported.name])
 
     def test_a_package_with_several_sizes_offers_each_with_its_base(self):
         import zipfile
 
         from irodori_tts.desktop.base_models import match_record
-        from irodori_tts.desktop.exports import import_voice, voice_candidates
+        from irodori_tts.desktop.exports import import_lora_model, lora_model_candidates
         from irodori_tts.desktop.messages import BusinessError
 
         files = {}
@@ -643,24 +693,24 @@ class StoreReviewTests(unittest.TestCase):
             for name, data in files.items():
                 archive.writestr(name, data)
 
-        found = {item["folder"]: item for item in voice_candidates(package, self.root / "v")}
+        found = {item["folder"]: item for item in lora_model_candidates(package, self.root / "v")}
         self.assertEqual(found["hana/small"]["name"], "hana small")
-        # A voice for a base not installed here is still kept: it names the base it needs.
+        # A LoRA model for a base not installed here is still kept: it names the base it needs.
         self.assertIsNone(found["hana/small"]["problem"])
         self.assertIsNone(found["hana/large"]["problem"])
         with self.assertRaises(BusinessError) as raised:
-            import_voice(package, self.root / "v")
-        self.assertEqual(raised.exception.message.key, "exports.choose_one_voice_in_package")
-        large = import_voice(package, self.root / "v", "hana/large")
-        base = read_json(large / "voice.json")["base"]
+            import_lora_model(package, self.root / "v")
+        self.assertEqual(raised.exception.message.key, "exports.choose_one_lora_model_in_package")
+        large = import_lora_model(package, self.root / "v", "hana/large")
+        base = read_json(large / "lora_model.json")["base"]
         self.assertEqual((base["id"], base["architecture"]), (None, LARGE_ARCHITECTURE))
         match = match_record(base, [])
         self.assertEqual((match.status, match.needs), ("missing", None))
-        small = import_voice(package, self.root / "v", "hana/small")
-        self.assertEqual(read_json(small / "voice.json")["name"], "hana small")
+        small = import_lora_model(package, self.root / "v", "hana/small")
+        self.assertEqual(read_json(small / "lora_model.json")["name"], "hana small")
 
     def test_an_adapter_without_config_is_judged_by_its_tensor_shapes(self):
-        from irodori_tts.desktop.exports import import_voice
+        from irodori_tts.desktop.exports import import_lora_model
         from irodori_tts.desktop.messages import BusinessError
 
         def safetensors(width, layers, projections=("wq", "wk_voice")):
@@ -692,19 +742,21 @@ class StoreReviewTests(unittest.TestCase):
             with self.subTest(width=width, layers=layers):
                 if base:
                     # Choosing the adapter_config.json in the dialog takes its folder.
-                    imported = import_voice(folder / "adapter_config.json", self.root / "voices")
+                    imported = import_lora_model(
+                        folder / "adapter_config.json", self.root / "lora_models"
+                    )
                     self.assertTrue((imported / "adapter_model.safetensors").is_file())
-                    self.assertEqual(read_json(imported / "voice.json")["base"]["id"], base)
+                    self.assertEqual(read_json(imported / "lora_model.json")["base"]["id"], base)
                 else:
                     with self.assertRaises(BusinessError) as raised:
-                        import_voice(folder, self.root / "voices")
+                        import_lora_model(folder, self.root / "lora_models")
                     self.assertEqual(
-                        raised.exception.message.key, "exports.voice_base_model_unknown"
+                        raised.exception.message.key, "exports.lora_base_model_unknown"
                     )
 
     def test_an_imported_base_identifies_an_adapter_of_its_own_shape(self):
         from irodori_tts.desktop.base_models import InstalledBase
-        from irodori_tts.desktop.exports import import_voice
+        from irodori_tts.desktop.exports import import_lora_model
 
         def safetensors(width, layers):
             header = {
@@ -729,15 +781,15 @@ class StoreReviewTests(unittest.TestCase):
         for name, data in files.items():
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
             (folder / name).write_bytes(data)
-        imported = import_voice(folder, self.root / "voices", bases=[mine])
-        base = read_json(imported / "voice.json")["base"]
+        imported = import_lora_model(folder, self.root / "lora_models", bases=[mine])
+        base = read_json(imported / "lora_model.json")["base"]
         self.assertEqual(base["architecture"], shape)
         self.assertIsNone(base["id"])
 
-    def test_voice_packages_in_7z_and_rar_form_are_read_through_7zip(self):
+    def test_lora_packages_in_7z_and_rar_form_are_read_through_7zip(self):
         import subprocess
 
-        from irodori_tts.desktop.exports import import_voice, voice_candidates
+        from irodori_tts.desktop.exports import import_lora_model, lora_model_candidates
         from irodori_tts.desktop.model_files import seven_zip
 
         program = seven_zip()
@@ -755,10 +807,10 @@ class StoreReviewTests(unittest.TestCase):
             [program, "a", "-t7z", str(package), "."], cwd=source, check=True, capture_output=True
         )
         self.assertEqual(
-            voice_candidates(package, self.root / "voices"),
+            lora_model_candidates(package, self.root / "lora_models"),
             [{"folder": "hana [v2]/checkpoint_final", "name": "hana", "problem": None}],
         )
-        imported = import_voice(package, self.root / "voices")
+        imported = import_lora_model(package, self.root / "lora_models")
         self.assertEqual((imported / "adapter_model.safetensors").read_bytes(), b"weights")
         self.assertFalse((imported / "trainer_state.pt").exists())
 
@@ -772,7 +824,7 @@ class StoreReviewTests(unittest.TestCase):
 
         weights, config = b"w" * 5000, b'{"a": 1}'
         pins = {
-            "org/voice": {
+            "org/model": {
                 "revision": "rev1",
                 "files": {
                     name: {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
@@ -785,8 +837,8 @@ class StoreReviewTests(unittest.TestCase):
         (source / "deep/model.safetensors").write_bytes(weights)
         (source / "config.json").write_bytes(config)
         (source / "unrelated.txt").write_text("hello", encoding="utf-8")
-        spec = ModelSpec("org/voice", "rev1", ("model.safetensors", "sub/config.json"), 5008)
-        item = model_files.Download("voice", "Voice", "required", "", (spec,))
+        spec = ModelSpec("org/model", "rev1", ("model.safetensors", "sub/config.json"), 5008)
+        item = model_files.Download("codec", "Codec", "required", "", (spec,))
         with (
             patch.object(model_files, "load_pins", return_value=pins),
             patch.object(model_files, "downloads", return_value=[item]),
@@ -796,23 +848,23 @@ class StoreReviewTests(unittest.TestCase):
             result = model_files.import_model_files(source, resources)
             self.assertEqual(
                 sorted(result["imported"]),
-                ["org/voice/model.safetensors", "org/voice/sub/config.json"],
+                ["org/model/model.safetensors", "org/model/sub/config.json"],
             )
-            self.assertEqual(result["complete"], ["voice"])
-            placed = model_files.snapshot_path("org/voice", "rev1", "sub/config.json")
+            self.assertEqual(result["complete"], ["codec"])
+            placed = model_files.snapshot_path("org/model", "rev1", "sub/config.json")
             self.assertEqual(placed.read_bytes(), config)
             # Importing again finds everything in place.
             again = model_files.import_model_files(source, resources)
             self.assertEqual((again["imported"], len(again["present"])), ([], 2))
             # An export imports into another computer's empty cache.
             package = self.root / "models.zip"
-            model_files.export_model_files(["voice"], package, resources)
+            model_files.export_model_files(["codec"], package, resources)
             with zipfile.ZipFile(package) as archive:
                 self.assertIn(model_files.MANIFEST, archive.namelist())
             os.environ["HF_HOME"] = str(self.root / "other")
             moved = model_files.import_model_files(package, resources)
             self.assertEqual(len(moved["imported"]), 2)
-            self.assertEqual(moved["complete"], ["voice"])
+            self.assertEqual(moved["complete"], ["codec"])
             # The same name and size with other content is refused, and leaves nothing behind.
             os.environ["HF_HOME"] = str(self.root / "third")
             (source / "deep/model.safetensors").write_bytes(b"x" * 5000)
@@ -821,7 +873,7 @@ class StoreReviewTests(unittest.TestCase):
                 [name for name, _ in refused["rejected"]], [str(Path("deep/model.safetensors"))]
             )
             self.assertFalse(
-                model_files.snapshot_path("org/voice", "rev1", "model.safetensors").exists()
+                model_files.snapshot_path("org/model", "rev1", "model.safetensors").exists()
             )
             self.assertEqual(list((self.root / "third/hub").glob(".import-*")), [])
             # One file picked on its own is read as it is; a file of no model brings nothing.
@@ -830,7 +882,7 @@ class StoreReviewTests(unittest.TestCase):
             single.parent.mkdir()
             single.write_bytes(weights)
             alone = model_files.import_model_files(single, resources)
-            self.assertEqual(alone["imported"], ["org/voice/model.safetensors"])
+            self.assertEqual(alone["imported"], ["org/model/model.safetensors"])
             stray = self.root / "notes.txt"
             stray.write_text("not models", encoding="utf-8")
             nothing = model_files.import_model_files(stray, resources)
@@ -883,7 +935,7 @@ class StoreReviewTests(unittest.TestCase):
             self.skipTest("7-Zip is not installed")
         weights, config, extra = b"w" * 300_000, b'{"a": 1}', b"not a model file"
         pins = {
-            "org/voice": {
+            "org/model": {
                 "revision": "rev1",
                 "files": {
                     name: {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
@@ -903,22 +955,22 @@ class StoreReviewTests(unittest.TestCase):
             cwd=source,
             check=True,
         )
-        spec = ModelSpec("org/voice", "rev1", ("model.safetensors", "sub/config.json"), 300_008)
-        item = model_files.Download("voice", "Voice", "required", "", (spec,))
+        spec = ModelSpec("org/model", "rev1", ("model.safetensors", "sub/config.json"), 300_008)
+        item = model_files.Download("codec", "Codec", "required", "", (spec,))
         with (
             patch.object(model_files, "load_pins", return_value=pins),
             patch.object(model_files, "downloads", return_value=[item]),
             patch.dict(os.environ, {"HF_HOME": str(self.root / "hf")}),
         ):
             # The config is already in place; its bytes are skipped, the weights still land.
-            present = model_files.snapshot_path("org/voice", "rev1", "sub/config.json")
+            present = model_files.snapshot_path("org/model", "rev1", "sub/config.json")
             present.parent.mkdir(parents=True)
             present.write_bytes(config)
             result = model_files.import_model_files(archive, self.root / "resources")
-            self.assertEqual(result["imported"], ["org/voice/model.safetensors"])
+            self.assertEqual(result["imported"], ["org/model/model.safetensors"])
             self.assertEqual(len(result["present"]), 1)
-            self.assertEqual(result["complete"], ["voice"])
-            placed = model_files.snapshot_path("org/voice", "rev1", "model.safetensors")
+            self.assertEqual(result["complete"], ["codec"])
+            placed = model_files.snapshot_path("org/model", "rev1", "model.safetensors")
             self.assertEqual(placed.read_bytes(), weights)
             self.assertEqual(list((self.root / "hf/hub").glob(".import-*")), [])
 
@@ -933,7 +985,7 @@ class StoreReviewTests(unittest.TestCase):
             self.skipTest("7-Zip is not installed")
         weights = bytes(range(256)) * 1200
         pins = {
-            "org/voice": {
+            "org/model": {
                 "revision": "rev1",
                 "files": {
                     "model.safetensors": {
@@ -955,8 +1007,8 @@ class StoreReviewTests(unittest.TestCase):
         )
         volumes = sorted(path.name for path in parts.iterdir())
         self.assertEqual(volumes[:3], ["m.7z.001", "m.7z.002", "m.7z.003"])
-        spec = ModelSpec("org/voice", "rev1", ("model.safetensors",), len(weights))
-        item = model_files.Download("voice", "Voice", "required", "", (spec,))
+        spec = ModelSpec("org/model", "rev1", ("model.safetensors",), len(weights))
+        item = model_files.Download("codec", "Codec", "required", "", (spec,))
         with (
             patch.object(model_files, "load_pins", return_value=pins),
             patch.object(model_files, "downloads", return_value=[item]),
@@ -964,8 +1016,8 @@ class StoreReviewTests(unittest.TestCase):
         ):
             # A later part stands for the whole archive, read from its first part.
             result = model_files.import_model_files(parts / "m.7z.002", self.root / "resources")
-            self.assertEqual(result["imported"], ["org/voice/model.safetensors"])
-            placed = model_files.snapshot_path("org/voice", "rev1", "model.safetensors")
+            self.assertEqual(result["imported"], ["org/model/model.safetensors"])
+            placed = model_files.snapshot_path("org/model", "rev1", "model.safetensors")
             self.assertEqual(placed.read_bytes(), weights)
         (parts / "m.7z.001").unlink()
         with self.assertRaises(BusinessError):
@@ -1555,7 +1607,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.base = Path(self.temp.name)
-        self.folder = self.base / "voices"
+        self.folder = self.base / "lora_models"
         (self.folder / "sub").mkdir(parents=True)
         # 25 s with pauses of 0.3 / 0.4 / 0.8 s, a 3 s clip, and one in a subfolder.
         self.long = np.concatenate(
@@ -2586,11 +2638,11 @@ class GenerationWorkerTests(unittest.TestCase):
         self.assertEqual(list(output.glob("*.partial.wav")), [])
 
     def test_a_record_keeps_a_models_name_and_none_for_the_base_model(self):
-        output, record, _, _ = self.run_task(voice="Base model", voice_id=None)
-        self.assertEqual((record["voice"], record["voice_id"]), ("", None))
-        self.assertEqual(read_json(output / "generation.json")["voice"], "")
-        _, record, _, _ = self.run_task(voice="yui", voice_id="r-1")
-        self.assertEqual((record["voice"], record["voice_id"]), ("yui", "r-1"))
+        output, record, _, _ = self.run_task(lora_model="Base model", lora_model_id=None)
+        self.assertEqual((record["lora_model"], record["lora_model_id"]), ("", None))
+        self.assertEqual(read_json(output / "generation.json")["lora_model"], "")
+        _, record, _, _ = self.run_task(lora_model="yui", lora_model_id="r-1")
+        self.assertEqual((record["lora_model"], record["lora_model_id"]), ("yui", "r-1"))
 
     def test_a_preview_stays_a_single_clip_without_candidates(self):
         from irodori_tts.desktop import worker
@@ -2696,7 +2748,7 @@ class GenerationWorkerTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, root, True)
         checkpoint = write_checkpoint(root / "small.safetensors", SMALL_ARCHITECTURE)
         quantized = write_checkpoint(root / "small-int8.safetensors", SMALL_ARCHITECTURE)
-        adapter = root / "voice"
+        adapter = root / "lora_model"
         adapter.mkdir()
         write_json(adapter / "config.json", {"model": LARGE_ARCHITECTURE, "train": {}})
         resources = base_resources(low_vram=str(quantized))

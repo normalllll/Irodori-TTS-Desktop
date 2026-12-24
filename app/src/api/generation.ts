@@ -3,7 +3,7 @@ import type { Schema } from './types'
 
 export type GenerationSettings = Schema<'GenerationSettings'>
 export type Reference = Schema<'Reference'>
-export type Voice = Schema<'Voice'>
+export type LoraModel = Schema<'LoraModel'>
 export type BatchItem = Schema<'BatchItem'>
 export type ParsedItem = Schema<'ParsedItem'>
 export type ParseRequest = Schema<'ParseRequest'>
@@ -41,13 +41,14 @@ export type HistoryRecord = Schema<'HistoryRecord'> & {
 }
 
 /** The id the routes take for generating without a trained or imported model. */
-export const DEFAULT_VOICE = 'default'
+export const BASE_MODEL = 'default'
 
-const voiceParameter = (voiceId: string) => (voiceId === DEFAULT_VOICE ? null : voiceId)
+const loraModelParameter = (loraModelId: string) =>
+  loraModelId === BASE_MODEL ? null : loraModelId
 
-function parametersPath(voiceId: string): string {
-  const id = voiceParameter(voiceId)
-  const query = id === null ? '' : `?voice_id=${encodeURIComponent(id)}`
+function parametersPath(loraModelId: string): string {
+  const id = loraModelParameter(loraModelId)
+  const query = id === null ? '' : `?lora_model_id=${encodeURIComponent(id)}`
   return `/v1/generation/parameters${query}`
 }
 
@@ -68,13 +69,13 @@ export function referenceAudioPath(reference: Pick<Reference, 'path'>): string {
   return `/v1/generation/references/${encodeURIComponent(fileName(reference.path))}/audio`
 }
 
-export function generationBody(text: string, voiceId: string, settings: GenerationSettings) {
-  return { text, voice_id: voiceParameter(voiceId), settings }
+export function generationBody(text: string, loraModelId: string, settings: GenerationSettings) {
+  return { text, lora_model_id: loraModelParameter(loraModelId), settings }
 }
 
-export function batchBody(voiceId: string, settings: GenerationSettings, items: BatchItem[]) {
+export function batchBody(loraModelId: string, settings: GenerationSettings, items: BatchItem[]) {
   return {
-    voice_id: voiceParameter(voiceId),
+    lora_model_id: loraModelParameter(loraModelId),
     settings,
     items: items.map(({ text, voice_caption, style_caption, file_name }) => ({
       text,
@@ -86,12 +87,12 @@ export function batchBody(voiceId: string, settings: GenerationSettings, items: 
 }
 
 export const generationApi = {
-  voices: async (signal?: AbortSignal) =>
-    (await api.get<Schema<'VoiceList'>>('/v1/voices', signal)).voices,
-  parameters: (voiceId: string, signal?: AbortSignal) =>
-    api.get<GenerationSettings>(parametersPath(voiceId), signal),
-  saveParameters: (voiceId: string, settings: GenerationSettings) =>
-    api.put<GenerationSettings>(parametersPath(voiceId), settings),
+  loraModels: async (signal?: AbortSignal) =>
+    (await api.get<Schema<'LoraModelList'>>('/v1/lora-models', signal)).lora_models,
+  parameters: (loraModelId: string, signal?: AbortSignal) =>
+    api.get<GenerationSettings>(parametersPath(loraModelId), signal),
+  saveParameters: (loraModelId: string, settings: GenerationSettings) =>
+    api.put<GenerationSettings>(parametersPath(loraModelId), settings),
   addReference: (path: string) => api.post<Reference>('/v1/generation/references', { path }),
   generate: (body: ReturnType<typeof generationBody>) =>
     api.post<Schema<'TaskStarted'>>('/v1/generation', body),

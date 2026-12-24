@@ -16,16 +16,16 @@ import { mockExportsLines } from './settings'
 import { mockComputeReady } from './start'
 
 /*
- * The routes of the Generate page. The voices of `GET /v1/voices` come from the mock of the
- * models page, so the ids here name its voices.
+ * The routes of the Generate page. The LoRA models of `GET /v1/lora-models` come from the mock of the
+ * models page, so the ids here name its LoRA models.
  */
 
 const STEP_INTERVAL = 60
 const GENERATIONS = 'C:\\Irodori\\generations'
 const REFERENCES = 'C:\\Irodori\\references'
 
-/** What a record calls the voices of the models page's mock. */
-const VOICE_NAMES: Record<string, string> = {
+/** What a record calls the LoRA models of the models page's mock. */
+const MODEL_NAMES: Record<string, string> = {
   'r-sora-1': 'sora_announcer_highquality_2026_final_version',
   'r-haru-1': 'Run 1',
   'kaede-narration': 'kaede-narration',
@@ -118,7 +118,7 @@ function settingsRequest(settings: GenerationSettings, text: string): HistoryRec
 
 function newRecord(
   id: string,
-  voiceId: string | null,
+  loraModelId: string | null,
   settings: GenerationSettings,
   text: string,
   duration: number,
@@ -131,8 +131,8 @@ function newRecord(
   return {
     id,
     created: created.toISOString(),
-    voice: voiceId ? (VOICE_NAMES[voiceId] ?? voiceId) : { key: 'page_generate.default_voice' },
-    voice_id: voiceId,
+    lora_model: loraModelId ? (MODEL_NAMES[loraModelId] ?? loraModelId) : '',
+    lora_model_id: loraModelId,
     audio: `${GENERATIONS}\\${id}\\audio.wav`,
     duration,
     seed: settings.seed >= 0 ? settings.seed : 1834201,
@@ -145,7 +145,7 @@ function newRecord(
     ],
     request: {
       ...settingsRequest(settings, text),
-      lora_adapter: voiceId ? `C:\\Irodori\\voices\\${voiceId}` : null,
+      lora_adapter: loraModelId ? `C:\\Irodori\\lora_models\\${loraModelId}` : null,
     },
   }
 }
@@ -228,7 +228,7 @@ function run(
   setTimeout(() => {
     if (task !== current) return
     emit(current, 'queued', { status: 'queued' })
-    if (!loaded) emit(current, 'stage', { message: { key: 'worker.loading_voice_model' } })
+    if (!loaded) emit(current, 'stage', { message: { key: 'worker.loading_model' } })
     current.timer = setInterval(() => {
       if (waiting > 0) {
         waiting -= 1
@@ -317,17 +317,20 @@ const guarded =
   (info) =>
     refusal(info.request) ?? resolver(info)
 
-const voiceOf = (request: Request) => new URL(request.url).searchParams.get('voice_id') ?? 'default'
+const loraModelOf = (request: Request) =>
+  new URL(request.url).searchParams.get('lora_model_id') ?? 'default'
 
-/** Mock file names: the voice, the opening of the line when that is on, and when it was made. */
+/** Mock file names: the LoRA model, the opening of the line when that is on, and when it was made. */
 function exportName(record: HistoryRecord): string {
-  const voice = typeof record.voice === 'string' ? record.voice : 'v5 Small'
+  const loraModel = record.lora_model || 'v5 Small'
   const line = record.request.text.replace(/\[[^\]]*\]|<[^>]*>/g, '').slice(0, 20)
   const time = record.created
     .slice(0, 19)
     .replace(/\D/g, '')
     .replace(/^(.{8})/, '$1-')
-  return [voice.slice(0, 20), mockExportsLines() && line, time].filter(Boolean).join('_') + '.wav'
+  return (
+    [loraModel.slice(0, 20), mockExportsLines() && line, time].filter(Boolean).join('_') + '.wav'
+  )
 }
 
 export const generateHandlers: HttpHandler[] = [
@@ -355,14 +358,14 @@ export const generateHandlers: HttpHandler[] = [
 
   http.get(
     mockUrl('/v1/generation/parameters'),
-    guarded(({ request }) => json(parameters.get(voiceOf(request)) ?? DEFAULTS)),
+    guarded(({ request }) => json(parameters.get(loraModelOf(request)) ?? DEFAULTS)),
   ),
 
   http.put(
     mockUrl('/v1/generation/parameters'),
     guarded(async ({ request }) => {
       const settings = (await request.json()) as GenerationSettings
-      parameters.set(voiceOf(request), settings)
+      parameters.set(loraModelOf(request), settings)
       return json(settings)
     }),
   ),
@@ -390,7 +393,7 @@ export const generateHandlers: HttpHandler[] = [
       if (task) return error(409, 'api.busy')
       const body = (await request.json()) as {
         text: string
-        voice_id: string | null
+        lora_model_id: string | null
         settings: GenerationSettings
       }
       if (body.settings.references.length > 0 && body.settings.voice_caption.trim()) {
@@ -407,7 +410,7 @@ export const generateHandlers: HttpHandler[] = [
         }
         const record = newRecord(
           current.id,
-          body.voice_id,
+          body.lora_model_id,
           body.settings,
           body.text,
           Math.max(1, Math.round(body.text.length / 8)),
@@ -493,7 +496,7 @@ export const generateHandlers: HttpHandler[] = [
     guarded(async ({ request }) => {
       if (task) return error(409, 'api.busy')
       const body = (await request.json()) as {
-        voice_id: string | null
+        lora_model_id: string | null
         settings: GenerationSettings
         items: BatchItem[]
       }
@@ -508,7 +511,7 @@ export const generateHandlers: HttpHandler[] = [
           const record = {
             ...newRecord(
               `${batch}-${String(index + 1).padStart(3, '0')}`,
-              body.voice_id,
+              body.lora_model_id,
               { ...body.settings, num_candidates: 1 },
               body.items[index]!.text,
               2 + index,

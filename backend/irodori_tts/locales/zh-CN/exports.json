@@ -1,16 +1,19 @@
 {
   "application_temporary_files": "应用临时文件",
-  "choose_one_voice_in_package": "这个包中有多个 LoRA 模型，请选择要导入的一个。",
+  "choose_one_lora_model_in_package": "这个包中有多个 LoRA 模型，请选择要导入的一个。",
   "current_recovery_checkpoint": "当前用于继续训练的检查点",
   "historical_checkpoints": "历史检查点",
   "model_resources": "基础模型",
-  "no_voice_adapter_in_package": "{name} 中没有找到 LoRA 模型。LoRA 模型是包含 adapter_config.json 和 adapter_model.safetensors 的文件夹。",
+  "no_lora_adapter_in_package": "{name} 中没有找到 LoRA 模型。LoRA 模型是包含 adapter_config.json 和 adapter_model.safetensors 的文件夹。",
   "partial_downloads": "未完成的下载",
   "project_package_contains_symbolic_links": "项目包包含符号链接",
   "select_a_complete_checkpoint_and_enter_a": "请选择完整的检查点并输入名称",
   "unable_to_resolve_the_base_model": "无法确定基础模型",
   "unable_to_resolve_the_checkpoint_base_model": "无法确定检查点的基础模型",
   "unsupported_project_package_format": "项目包格式不受支持",
-  "voice_base_model_unknown": "无法确定这个 LoRA 模型是用哪个基础模型训练的：缺少 config.json。",
-  "voice_package_unreadable": "无法读取 {name}：{reason}"
+  "lora_base_model_unknown": "无法确定这个 LoRA 模型是用哪个基础模型训练的：缺少 config.json。",
+  "package_unreadable": "无法读取 {name}：{reason}",
+  "is_a_project_package": "这是项目包，请改用“导入项目包”。",
+  "is_a_lora_package": "这是 LoRA 模型包，不是项目包，请改用“导入 LoRA 模型包”。",
+  "not_a_project_package": "这不是本应用导出的项目包。"
 }

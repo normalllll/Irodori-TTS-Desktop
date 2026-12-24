@@ -4,14 +4,14 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { showApiError } from '@/api/messages'
 import {
-  createVoiceGroup,
-  deleteVoiceGroup,
-  moveToVoiceGroup,
-  renameVoiceGroup,
-  useVoiceGroups,
-  voiceGroupsKey,
-  type VoiceGroup,
-} from '@/api/voiceGroups'
+  createModelGroup,
+  deleteModelGroup,
+  moveToModelGroup,
+  renameModelGroup,
+  useModelGroups,
+  modelGroupsKey,
+  type ModelGroup,
+} from '@/api/modelGroups'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
 import { confirm } from '@/components/ui/confirm'
@@ -87,12 +87,12 @@ export function useGroupEditor() {
   const { t } = useTranslation()
   const client = useQueryClient()
   const [editing, setEditing] = useState<{ id: string | null; name: string } | null>(null)
-  const refresh = () => client.invalidateQueries({ queryKey: voiceGroupsKey })
+  const refresh = () => client.invalidateQueries({ queryKey: modelGroupsKey })
 
   const save = async (name: string) => {
     try {
-      if (editing?.id) await renameVoiceGroup(editing.id, name)
-      else await createVoiceGroup(name)
+      if (editing?.id) await renameModelGroup(editing.id, name)
+      else await createModelGroup(name)
       await refresh()
       return true
     } catch (error) {
@@ -101,7 +101,7 @@ export function useGroupEditor() {
     }
   }
 
-  const remove = async (group: VoiceGroup) => {
+  const remove = async (group: ModelGroup) => {
     const agreed = await confirm({
       title: t('page_models.group_delete_title', { name: group.name }),
       description: t('page_models.group_delete_description'),
@@ -109,7 +109,7 @@ export function useGroupEditor() {
     })
     if (!agreed) return
     try {
-      client.setQueryData(voiceGroupsKey, await deleteVoiceGroup(group.id))
+      client.setQueryData(modelGroupsKey, await deleteModelGroup(group.id))
     } catch (error) {
       showApiError(t, t('page_models.group_save_failed'), error)
     }
@@ -117,7 +117,7 @@ export function useGroupEditor() {
 
   return {
     create: () => setEditing({ id: null, name: '' }),
-    rename: (group: VoiceGroup) => setEditing(group),
+    rename: (group: ModelGroup) => setEditing(group),
     remove,
     dialog: editing && (
       <NameDialog
@@ -144,13 +144,13 @@ export function MoveToGroupDialog({
 }) {
   const { t } = useTranslation()
   const client = useQueryClient()
-  const { groups, members } = useVoiceGroups()
+  const { groups, members } = useModelGroups()
   const [naming, setNaming] = useState(false)
   const current = members[id] ?? null
 
   const move = async (group: string | null) => {
     try {
-      client.setQueryData(voiceGroupsKey, await moveToVoiceGroup([id], group))
+      client.setQueryData(modelGroupsKey, await moveToModelGroup([id], group))
       onClose()
       return true
     } catch (error) {
@@ -161,7 +161,7 @@ export function MoveToGroupDialog({
 
   const createAndMove = async (value: string) => {
     try {
-      const group = await createVoiceGroup(value)
+      const group = await createModelGroup(value)
       return await move(group.id)
     } catch (error) {
       showApiError(t, t('page_models.group_save_failed'), error)

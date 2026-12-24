@@ -163,7 +163,7 @@ describe('flows', () => {
 
     await issues.getByRole('button', { name: '全部排除' }).click()
     await issues.getByText('aoi_0004.wav').waitFor({ state: 'detached' })
-    // What is left is the voice description, fixed on the recordings step.
+    // What is left is the voice caption, fixed on the recordings step.
     await issues.getByRole('button', { name: '编辑' }).click()
     const caption = page.getByRole('textbox', { name: '声音描述' })
     await caption.fill('明るい少年の声')
@@ -310,7 +310,7 @@ describe('fit', () => {
     ['recordings', '?model=project:p-yui&step=recordings', '导入录音'],
     ['preprocess', '?model=project:p-mio&step=preprocess', '重新预处理'],
     ['training', '?model=project:p-haru&step=training', '使用最新检查点生成'],
-    ['imported', '?model=voice:kaede-narration', '用于生成'],
+    ['imported', '?model=lora:kaede-narration', '用于生成'],
   ] as const
 
   for (const [width, height] of [
@@ -340,7 +340,7 @@ describe('fit in english', () => {
     ['recordings', '?model=project:p-yui&step=recordings', 'Import recordings'],
     ['preprocess', '?model=project:p-mio&step=preprocess', 'Preprocess again'],
     ['training', '?model=project:p-haru&step=training', 'Generate with the latest checkpoint'],
-    ['imported', '?model=voice:kaede-narration', 'Use for generation'],
+    ['imported', '?model=lora:kaede-narration', 'Use for generation'],
   ] as const
   for (const [width, height] of [
     [1280, 688],
@@ -480,7 +480,7 @@ describe('screenshots', () => {
     ['long-name', '?model=project:p-sora&step=training'],
     ['preprocess', '?model=project:p-mio&step=preprocess'],
     ['training', '?model=project:p-haru&step=training'],
-    ['imported', '?model=voice:kaede-narration'],
+    ['imported', '?model=lora:kaede-narration'],
     ['empty', '?model=project:p-new&step=recordings'],
   ] as const
 

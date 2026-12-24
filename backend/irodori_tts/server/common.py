@@ -97,7 +97,7 @@ def task_view(manager: TaskManager, task: dict, *, render=json_value) -> dict:
         "message": render(task.get("message", "")),
         "project": task.get("project"),
         "run": task.get("run"),
-        "voice_id": task.get("voice_id"),
+        "lora_model_id": task.get("lora_model_id"),
         "batch": task.get("batch"),
         "action": task.get("action"),
         "loss": task.get("loss"),

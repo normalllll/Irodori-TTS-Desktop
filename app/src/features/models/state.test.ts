@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { Voice } from '@/api/voices'
+import type { LoraModel } from '@/api/loraModels'
 import type { Material, Project } from '@/api/projects'
 import type { TaskEvent } from '@/api/types'
 import { toValues } from './NewRunForm'
@@ -24,7 +24,7 @@ import {
   trainedModels,
   uniqueRunName,
   validateRunForm,
-  voiceProblem,
+  loraModelProblem,
   type PreprocessProgress,
 } from './state'
 
@@ -112,7 +112,7 @@ describe('project status line', () => {
 
 describe('trained models', () => {
   const notRecorded = { key: 'base_models.base_not_recorded', params: {} }
-  const voice = (fields: Partial<Voice>): Voice => ({
+  const loraModel = (fields: Partial<LoraModel>): LoraModel => ({
     id: 'v',
     source: 'trained',
     name: 'v',
@@ -123,21 +123,23 @@ describe('trained models', () => {
     ...fields,
   })
 
-  it('says why no installed base runs a voice', () => {
-    expect(voiceProblem(voice({}))).toBeUndefined()
-    expect(voiceProblem(voice({ base_id: null, base_problem: notRecorded }))).toBe('older')
+  it('says why no installed base runs a LoRA model', () => {
+    expect(loraModelProblem(loraModel({}))).toBeUndefined()
+    expect(loraModelProblem(loraModel({ base_id: null, base_problem: notRecorded }))).toBe('older')
     const missing = { key: 'base_models.needs_catalog_base', params: { name: 'v5 Small' } }
-    expect(voiceProblem(voice({ base_id: null, base_problem: missing }))).toBe('base_missing')
+    expect(loraModelProblem(loraModel({ base_id: null, base_problem: missing }))).toBe(
+      'base_missing',
+    )
   })
 
   it('counts a project as trained while any of its models can be used', () => {
-    const old = voice({ step: 1000, base_id: null, base_problem: notRecorded })
+    const old = loraModel({ step: 1000, base_id: null, base_problem: notRecorded })
     expect(trainedModels([old]).get('p')).toEqual({ step: 1000, problem: 'older' })
-    expect(trainedModels([old, voice({ step: 500 })]).get('p')).toEqual({
+    expect(trainedModels([old, loraModel({ step: 500 })]).get('p')).toEqual({
       step: 500,
       problem: undefined,
     })
-    expect(trainedModels([voice({ step: 500 }), old]).get('p')?.step).toBe(500)
+    expect(trainedModels([loraModel({ step: 500 }), old]).get('p')?.step).toBe(500)
   })
 })
 

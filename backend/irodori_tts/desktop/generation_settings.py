@@ -1,6 +1,6 @@
-"""Each voice's saved generation settings and the reference recordings they point at.
+"""Each LoRA model's saved generation settings and the reference recordings they point at.
 
-The default voice keeps its settings in the data folder; a trained or imported voice in its
+The base model keeps its settings in the data folder; a trained or imported LoRA model in its
 own folder, so they travel with an exported model."""
 
 from __future__ import annotations
@@ -59,11 +59,11 @@ def add_reference(store: AppStore, source: Path) -> dict:
     }
 
 
-def settings_path(store: AppStore, voice: dict | None) -> Path | None:
-    """Where a voice keeps its settings: None for a voice without a folder of its own."""
-    if voice is None:
+def settings_path(store: AppStore, lora_model: dict | None) -> Path | None:
+    """Where a LoRA model keeps its settings: None for one without a folder of its own."""
+    if lora_model is None:
         return store.root / SETTINGS_FILE
-    return Path(voice["folder"]) / SETTINGS_FILE if voice.get("folder") else None
+    return Path(lora_model["folder"]) / SETTINGS_FILE if lora_model.get("folder") else None
 
 
 def located_references(store: AppStore, items) -> list[dict]:
@@ -87,7 +87,7 @@ def located_references(store: AppStore, items) -> list[dict]:
 
 
 def normalized(store: AppStore, values) -> dict:
-    """A voice's settings with every field present: anything missing or malformed takes its
+    """A LoRA model's settings with every field present: anything missing or malformed takes its
     default, and the references are located."""
     values = values if isinstance(values, dict) else {}
     result = {
@@ -105,9 +105,9 @@ def normalized(store: AppStore, values) -> dict:
     return result
 
 
-def saved_parameters(store: AppStore, voice: dict | None) -> dict | None:
-    """The voice's saved settings as written, None when it has none."""
-    path = settings_path(store, voice)
+def saved_parameters(store: AppStore, lora_model: dict | None) -> dict | None:
+    """The LoRA model's saved settings as written, None when it has none."""
+    path = settings_path(store, lora_model)
     if path is None or not path.is_file():
         return None
     try:
@@ -117,16 +117,16 @@ def saved_parameters(store: AppStore, voice: dict | None) -> dict | None:
     return value if isinstance(value, dict) else None
 
 
-def load_parameters(store: AppStore, voice: dict | None) -> dict:
-    return normalized(store, saved_parameters(store, voice))
+def load_parameters(store: AppStore, lora_model: dict | None) -> dict:
+    return normalized(store, saved_parameters(store, lora_model))
 
 
-def save_parameters(store: AppStore, voice: dict | None, values: dict) -> dict:
-    """Write the voice's settings; references are kept relative to the data folder when they
+def save_parameters(store: AppStore, lora_model: dict | None, values: dict) -> dict:
+    """Write the LoRA model's settings; references are kept relative to the data folder when they
     are inside it, so the folder can move."""
-    path = settings_path(store, voice)
+    path = settings_path(store, lora_model)
     if path is None or not path.parent.is_dir():
-        raise BusinessError(t("api.unknown_voice", voice=str((voice or {}).get("id"))))
+        raise BusinessError(t("api.unknown_lora_model", id=str((lora_model or {}).get("id"))))
     settings = normalized(store, values)
     stored = {
         "format_version": FORMAT_VERSION,

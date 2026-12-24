@@ -87,7 +87,7 @@ describe('start page', () => {
   it('refuses to generate until the compute environment is there', async () => {
     const { page, errors } = await openApp(
       browser,
-      new URL('/generate?voice=r-sora-1&scenario=missing', server.url),
+      new URL('/generate?loraModel=r-sora-1&scenario=missing', server.url),
       SIZES.laptop,
     )
     await page.getByRole('img', { name: 'Setup is not complete' }).waitFor()

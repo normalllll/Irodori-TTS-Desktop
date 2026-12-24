@@ -7,7 +7,7 @@
   "item_problem": "第 {index} 项：{problem}",
   "method_not_allowed": "该接口不支持此请求方法。",
   "no_projects_found": "所选位置没有项目文件夹。",
-  "not_an_imported_voice": "只有导入的 LoRA 模型支持此操作；训练得到的 LoRA 模型属于它的训练记录。",
+  "not_an_imported_lora_model": "只有导入的 LoRA 模型支持此操作；训练得到的 LoRA 模型属于它的训练记录。",
   "not_found": "没有这个接口。",
   "not_running": "该任务没有在运行。",
   "nothing_to_download": "请选择要下载的内容。",
@@ -21,6 +21,7 @@
   "unknown_project": "没有这个项目。",
   "unknown_run": "没有这条训练记录。",
   "unknown_task": "没有这个任务。",
-  "unknown_voice": "没有这个 LoRA 模型：{voice}",
-  "unknown_group": "这个分类已不存在。"
+  "unknown_lora_model": "没有这个 LoRA 模型：{id}",
+  "unknown_group": "这个分类已不存在。",
+  "unknown_parameter": "未知参数：{name}。没有生成任何内容。"
 }

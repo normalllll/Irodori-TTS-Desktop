@@ -7,23 +7,23 @@ from __future__ import annotations
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from irodori_tts.desktop import voice_groups
+from irodori_tts.desktop import model_groups
 from irodori_tts.desktop.messages import t
 
 from ..common import State
 from ..errors import ApiError
 
-router = APIRouter(tags=["voice-groups"])
+router = APIRouter(tags=["model-groups"])
 
 
-class VoiceGroup(BaseModel):
+class ModelGroup(BaseModel):
     id: str
     name: str
 
 
-class VoiceGroups(BaseModel):
-    groups: list[VoiceGroup]
-    # The category of each project (by project ID) and imported model (by voice ID) that is in
+class ModelGroups(BaseModel):
+    groups: list[ModelGroup]
+    # The category of each project (by project ID) and imported model (by LoRA model ID) that is in
     # one.
     members: dict[str, str]
 
@@ -40,36 +40,36 @@ class GroupMembers(BaseModel):
 
 
 def known(state: State, group_id: str) -> str:
-    if group_id not in {group["id"] for group in state.store.settings["voice_groups"]["groups"]}:
+    if group_id not in {group["id"] for group in state.store.settings["model_groups"]["groups"]}:
         raise ApiError(404, t("api.unknown_group"))
     return group_id
 
 
-@router.get("/v1/voice-groups", response_model=VoiceGroups)
+@router.get("/v1/model-groups", response_model=ModelGroups)
 def list_groups(state: State):
-    return state.store.settings["voice_groups"]
+    return state.store.settings["model_groups"]
 
 
-@router.post("/v1/voice-groups", response_model=VoiceGroup)
+@router.post("/v1/model-groups", response_model=ModelGroup)
 def create_group(state: State, body: GroupName):
-    return voice_groups.create(state.store, body.name)
+    return model_groups.create(state.store, body.name)
 
 
-@router.patch("/v1/voice-groups/{group_id}", response_model=VoiceGroup)
+@router.patch("/v1/model-groups/{group_id}", response_model=ModelGroup)
 def rename_group(state: State, group_id: str, body: GroupName):
-    return voice_groups.rename(state.store, known(state, group_id), body.name)
+    return model_groups.rename(state.store, known(state, group_id), body.name)
 
 
-@router.delete("/v1/voice-groups/{group_id}", response_model=VoiceGroups)
+@router.delete("/v1/model-groups/{group_id}", response_model=ModelGroups)
 def remove_group(state: State, group_id: str):
     """Delete a category; the models in it stay, without one."""
-    voice_groups.remove(state.store, known(state, group_id))
-    return state.store.settings["voice_groups"]
+    model_groups.remove(state.store, known(state, group_id))
+    return state.store.settings["model_groups"]
 
 
-@router.put("/v1/voice-groups/members", response_model=VoiceGroups)
+@router.put("/v1/model-groups/members", response_model=ModelGroups)
 def move_members(state: State, body: GroupMembers):
     if body.group is not None:
         known(state, body.group)
-    voice_groups.move(state.store, body.ids, body.group)
-    return state.store.settings["voice_groups"]
+    model_groups.move(state.store, body.ids, body.group)
+    return state.store.settings["model_groups"]

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { useBusy, useModelsRefresh, useProjects, useVoices } from '@/features/models/data'
+import { useBusy, useModelsRefresh, useProjects, useLoraModels } from '@/features/models/data'
 import { ImportedModel } from '@/features/models/ImportedModel'
 import { ModelList, ModelMenu, type ModelKey } from '@/features/models/ModelList'
 import { NewModelDialog } from '@/features/models/NewModelDialog'
@@ -33,21 +33,21 @@ export function ModelsPage() {
   const root = useRef<HTMLDivElement>(null)
   const narrow = useWidth(root) < NARROW
   const { data: projects, isPending: projectsPending } = useProjects()
-  const { data: voices = [], isPending: voicesPending } = useVoices()
+  const { data: loraModels = [], isPending: loraModelsPending } = useLoraModels()
   const busy = useBusy()
   useModelsRefresh()
 
-  const imported = voices.filter((voice) => voice.source === 'imported')
+  const imported = loraModels.filter((loraModel) => loraModel.source === 'imported')
   const fallback: ModelKey | undefined = projects?.[0]
     ? `project:${projects[0].id}`
     : imported[0]
-      ? `voice:${imported[0].id}`
+      ? `lora:${imported[0].id}`
       : undefined
   const exists = (key: string | undefined) =>
     !!key &&
     ((key.startsWith('project:') && projects?.some((project) => `project:${project.id}` === key)) ||
-      (key.startsWith('voice:') && voices.some((voice) => `voice:${voice.id}` === key)))
-  const loaded = !projectsPending && !voicesPending
+      (key.startsWith('lora:') && loraModels.some((loraModel) => `lora:${loraModel.id}` === key)))
+  const loaded = !projectsPending && !loraModelsPending
   const selected = exists(search.model) ? search.model : loaded ? fallback : search.model
   const step: ModelStep = search.step ?? 'recordings'
 
@@ -75,7 +75,7 @@ export function ModelsPage() {
 
   const listProps = {
     projects: projects ?? [],
-    voices,
+    loraModels,
     selected,
     onSelect: select,
     onCreate: openCreate,
@@ -83,8 +83,8 @@ export function ModelsPage() {
   }
   const menu = narrow ? <ModelMenu {...listProps} /> : undefined
   const projectId = selected?.startsWith('project:') ? selected.slice('project:'.length) : null
-  const voice = selected?.startsWith('voice:')
-    ? voices.find((entry) => `voice:${entry.id}` === selected)
+  const loraModel = selected?.startsWith('lora:')
+    ? loraModels.find((entry) => `lora:${entry.id}` === selected)
     : undefined
 
   return (
@@ -100,8 +100,8 @@ export function ModelsPage() {
             narrowMenu={menu}
             onStep={setStep}
           />
-        ) : voice ? (
-          <ImportedModel key={voice.id} voice={voice} narrowMenu={menu} />
+        ) : loraModel ? (
+          <ImportedModel key={loraModel.id} loraModel={loraModel} narrowMenu={menu} />
         ) : loaded ? (
           <>
             {menu && <div>{menu}</div>}

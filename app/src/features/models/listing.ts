@@ -1,4 +1,4 @@
-import type { Voice } from '@/api/voices'
+import type { LoraModel } from '@/api/loraModels'
 import type { ProjectSummary, TaskView } from '@/api/projects'
 import { projectState, projectTask, type ProjectState, type TrainedModel } from './state'
 
@@ -66,14 +66,14 @@ export function sortProjects(
 }
 
 /** Imported models have no status of their own: that order lists them by recency. */
-export function sortVoices(voices: readonly Voice[], sort: ModelSort): Voice[] {
-  const byName = (a: Voice, b: Voice) => collator.compare(a.name, b.name)
-  const recent = (a: Voice, b: Voice) => later(a.created, b.created) || byName(a, b)
+export function sortLoraModels(loraModels: readonly LoraModel[], sort: ModelSort): LoraModel[] {
+  const byName = (a: LoraModel, b: LoraModel) => collator.compare(a.name, b.name)
+  const recent = (a: LoraModel, b: LoraModel) => later(a.created, b.created) || byName(a, b)
   const compare = {
     recent,
     name: byName,
-    steps: (a: Voice, b: Voice) => (b.step ?? -1) - (a.step ?? -1) || byName(a, b),
+    steps: (a: LoraModel, b: LoraModel) => (b.step ?? -1) - (a.step ?? -1) || byName(a, b),
     status: recent,
   }[sort]
-  return [...voices].sort(compare)
+  return [...loraModels].sort(compare)
 }

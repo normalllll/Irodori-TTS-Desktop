@@ -12,7 +12,7 @@ import { onFileDrop, pickFiles } from '@/platform/files'
 import { Panel, PANEL_TITLE } from './Panel'
 import { PlayButton } from './PlayButton'
 import { REFERENCE_SECONDS, type SourceMode } from './settings'
-import type { VoiceSettings } from './queries'
+import type { ModelSettings } from './queries'
 
 const AUDIO_EXTENSIONS = ['wav', 'flac', 'mp3', 'ogg', 'aiff', 'aif']
 
@@ -80,11 +80,11 @@ function ReferenceRow({ reference, onRemove }: { reference: Reference; onRemove:
   )
 }
 
-function ReferenceList({ voice }: { voice: VoiceSettings }) {
+function ReferenceList({ loraModel }: { loraModel: ModelSettings }) {
   const { t } = useTranslation()
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
-  const { settings, update, ready, mode, setMode } = voice
+  const { settings, update, ready, mode, setMode } = loraModel
   const { references } = settings
   const total = references.reduce((sum, reference) => sum + reference.duration, 0)
 
@@ -177,9 +177,9 @@ function ReferenceList({ voice }: { voice: VoiceSettings }) {
   )
 }
 
-export function SourcePanel({ voice }: { voice: VoiceSettings }) {
+export function SourcePanel({ loraModel }: { loraModel: ModelSettings }) {
   const { t } = useTranslation()
-  const { settings, mode, ready, update, setMode } = voice
+  const { settings, mode, ready, update, setMode } = loraModel
 
   // Of the column's cards this one gives way first, by scrolling its list of references. The
   // floor leaves one row of the list; without it the card's content would be its minimum.
@@ -207,7 +207,7 @@ export function SourcePanel({ voice }: { voice: VoiceSettings }) {
         ]}
         className="shrink-0 tight:[&_button]:h-6"
       />
-      <ReferenceList voice={voice} />
+      <ReferenceList loraModel={loraModel} />
       {mode === 'caption' && (
         <>
           <TextAreaField

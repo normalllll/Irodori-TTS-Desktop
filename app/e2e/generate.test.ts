@@ -33,12 +33,12 @@ async function open({
   viewport = SMALL,
   locale = 'zh-CN',
   colorScheme = 'light' as 'light' | 'dark',
-  voice = 'r-sora-1',
+  loraModel = 'r-sora-1',
 } = {}) {
   page = await browser.newPage({ viewport, locale, colorScheme })
   errors = []
   page.on('pageerror', (error) => errors.push(error))
-  await page.goto(new URL(`/generate?voice=${voice}`, server.url).href)
+  await page.goto(new URL(`/generate?loraModel=${loraModel}`, server.url).href)
   await page.getByText('yui_calm_01.wav').waitFor()
 }
 

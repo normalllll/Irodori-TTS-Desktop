@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Voice } from '@/api/voices'
+import type { LoraModel } from '@/api/loraModels'
 import type { ProjectSummary, UnavailableProject } from '@/api/projects'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
@@ -24,27 +24,27 @@ import {
 } from '@/components/ui/menu'
 import { Popover } from '@/components/ui/popover'
 import { LIST_ITEM } from '@/components/ui/popup'
-import { projectAvatar, voiceAvatar, type AvatarSource } from '@/features/avatars/avatar'
+import { projectAvatar, loraModelAvatar, type AvatarSource } from '@/features/avatars/avatar'
 import { ModelAvatar } from '@/features/avatars/ModelAvatar'
 import { projectNoticesQuery, taskListQuery } from '@/api/projects'
-import { useVoiceGroups, type VoiceGroup } from '@/api/voiceGroups'
+import { useModelGroups, type ModelGroup } from '@/api/modelGroups'
 import { useSettingsStore } from '@/stores/settings'
 import { useProjectState } from './data'
 import { GroupHeading, useGroupEditor, useGroupOpen } from './groups'
 import { UnavailablePopover, unavailableText, UnlistedProjects } from './ProjectNotices'
-import { matchesSearch, MODEL_SORTS, sortProjects, sortVoices, type ModelSort } from './listing'
+import { matchesSearch, MODEL_SORTS, sortProjects, sortLoraModels, type ModelSort } from './listing'
 import { useModelSearch } from './search'
 import {
   PROJECT_STATE_TONE,
   trainedModels,
-  VOICE_PROBLEM_TEXT,
-  voiceProblem,
+  LORA_MODEL_PROBLEM_TEXT,
+  loraModelProblem,
   type ProjectState,
   type TrainedModel,
 } from './state'
 import { ToneText } from './ui'
 
-export type ModelKey = `project:${string}` | `voice:${string}`
+export type ModelKey = `project:${string}` | `lora:${string}`
 
 export function projectStateText(t: TFunction, state: ProjectState): string {
   switch (state.kind) {
@@ -59,7 +59,7 @@ export function projectStateText(t: TFunction, state: ProjectState): string {
     case 'trained':
       return t('page_models.state_trained', { step: state.step })
     case 'unusable':
-      return t(VOICE_PROBLEM_TEXT[state.problem])
+      return t(LORA_MODEL_PROBLEM_TEXT[state.problem])
     case 'ready':
       return t('page_models.state_ready', { count: state.count })
     case 'untrained':
@@ -69,17 +69,17 @@ export function projectStateText(t: TFunction, state: ProjectState): string {
   }
 }
 
-export function voiceStateText(t: TFunction, voice: Voice): string {
-  const step = voice.step ? t('page_models.steps_value', { step: voice.step }) : null
-  const source = voice.project_name
-    ? t('page_models.saved_from', { name: voice.project_name })
+export function loraModelStateText(t: TFunction, loraModel: LoraModel): string {
+  const step = loraModel.step ? t('page_models.steps_value', { step: loraModel.step }) : null
+  const source = loraModel.project_name
+    ? t('page_models.saved_from', { name: loraModel.project_name })
     : t('page_models.model_pack')
   return step ? `${source} · ${step}` : source
 }
 
 interface ListProps {
   projects: readonly ProjectSummary[]
-  voices: readonly Voice[]
+  loraModels: readonly LoraModel[]
   selected: string | undefined
   onSelect: (key: ModelKey) => void
   onCreate: () => void
@@ -88,13 +88,13 @@ interface ListProps {
 }
 
 /** The status line of an imported model: where it came from, or why it cannot be used. */
-function VoiceLine({ voice }: { voice: Voice }) {
+function ModelLine({ loraModel }: { loraModel: LoraModel }) {
   const { t } = useTranslation()
-  const problem = voiceProblem(voice)
+  const problem = loraModelProblem(loraModel)
   return problem ? (
-    <ToneText tone="warn">{t(VOICE_PROBLEM_TEXT[problem])}</ToneText>
+    <ToneText tone="warn">{t(LORA_MODEL_PROBLEM_TEXT[problem])}</ToneText>
   ) : (
-    <span className="block truncate text-muted">{voiceStateText(t, voice)}</span>
+    <span className="block truncate text-muted">{loraModelStateText(t, loraModel)}</span>
   )
 }
 
@@ -194,14 +194,14 @@ function UnavailableItem({ project }: { project: UnavailableProject }) {
 type ListEntry =
   | { kind: 'project'; project: ProjectSummary }
   | { kind: 'unavailable'; project: UnavailableProject }
-  | { kind: 'voice'; voice: Voice }
+  | { kind: 'lora_model'; loraModel: LoraModel }
 
 /** A part of the list: a category of the user's, or the models in none. */
 interface ListSection {
   id: string
   label: string
   /** The category, which its heading can rename and delete. */
-  group?: VoiceGroup
+  group?: ModelGroup
   entries: ListEntry[]
   /** How many there are without the search. */
   total: number
@@ -210,15 +210,15 @@ interface ListSection {
 
 /** The projects and imported models the search finds, in the chosen order and their
  * categories. Without categories there are the two parts trained here and imported. */
-function useListing(projects: readonly ProjectSummary[], voices: readonly Voice[]) {
+function useListing(projects: readonly ProjectSummary[], loraModels: readonly LoraModel[]) {
   const { t } = useTranslation()
   const query = useModelSearch((state) => state.query)
   const sort = useSettingsStore((state) => state.modelSort)
   const { data: tasks } = useQuery(taskListQuery())
   const { data: notices } = useQuery(projectNoticesQuery())
-  const { groups, members } = useVoiceGroups()
-  const trained = trainedModels(voices)
-  const imported = voices.filter((voice) => voice.source === 'imported')
+  const { groups, members } = useModelGroups()
+  const trained = trainedModels(loraModels)
+  const imported = loraModels.filter((loraModel) => loraModel.source === 'imported')
   const unavailable = notices?.unavailable ?? []
   const groupOf = (id: string | null) => (id ? (members[id] ?? null) : null)
 
@@ -229,7 +229,7 @@ function useListing(projects: readonly ProjectSummary[], voices: readonly Voice[
     const own = {
       project: projects.filter((item) => groupOf(item.id) === group),
       unavailable: unavailable.filter((item) => groupOf(item.id) === group),
-      voice: imported.filter((item) => groupOf(item.id) === group),
+      lora_model: imported.filter((item) => groupOf(item.id) === group),
     }
     const found = <T extends { name: string }>(items: T[]) =>
       items.filter((item) => matchesSearch(item.name, query))
@@ -238,7 +238,9 @@ function useListing(projects: readonly ProjectSummary[], voices: readonly Voice[
         (project) => ({ kind: 'project', project }) as const,
       ),
       ...found(own.unavailable).map((project) => ({ kind: 'unavailable', project }) as const),
-      ...sortVoices(found(own.voice), sort).map((voice) => ({ kind: 'voice', voice }) as const),
+      ...sortLoraModels(found(own.lora_model), sort).map(
+        (loraModel) => ({ kind: 'lora_model', loraModel }) as const,
+      ),
     ]
     return {
       entries: entries.filter((entry) => kinds.includes(entry.kind)),
@@ -252,7 +254,7 @@ function useListing(projects: readonly ProjectSummary[], voices: readonly Voice[
       label: group.name,
       group,
       empty: t('page_models.group_empty'),
-      ...section(group.id, ['project', 'unavailable', 'voice']),
+      ...section(group.id, ['project', 'unavailable', 'lora_model']),
     })),
     {
       id: 'trained',
@@ -264,7 +266,7 @@ function useListing(projects: readonly ProjectSummary[], voices: readonly Voice[
       id: 'imported',
       label: t('page_models.imported'),
       empty: t('page_models.no_imported'),
-      ...section(null, ['voice']),
+      ...section(null, ['lora_model']),
     },
   ]
   const grouped = groups.length > 0
@@ -411,8 +413,8 @@ function GroupMenu({
   group,
   editor,
 }: {
-  group: VoiceGroup
-  editor: Record<'rename' | 'remove', (group: VoiceGroup) => unknown>
+  group: ModelGroup
+  editor: Record<'rename' | 'remove', (group: ModelGroup) => unknown>
 }) {
   const { t } = useTranslation()
   return (
@@ -437,14 +439,14 @@ function GroupMenu({
 /** The 236px column of models: those trained here (projects) and those imported. */
 export function ModelList({
   projects: allProjects,
-  voices,
+  loraModels,
   selected,
   onSelect,
   onCreate,
   loading = false,
 }: ListProps) {
   const { t } = useTranslation()
-  const { searching, trained, grouped, sections, unlisted } = useListing(allProjects, voices)
+  const { searching, trained, grouped, sections, unlisted } = useListing(allProjects, loraModels)
   const editor = useGroupEditor()
   return (
     <aside
@@ -495,16 +497,16 @@ export function ModelList({
                 }
                 case 'unavailable':
                   return <UnavailableItem key={entry.project.location} project={entry.project} />
-                case 'voice': {
-                  const { voice } = entry
+                case 'lora_model': {
+                  const { loraModel } = entry
                   return (
                     <Item
-                      key={voice.id}
-                      avatar={voiceAvatar(voice)}
+                      key={loraModel.id}
+                      avatar={loraModelAvatar(loraModel)}
                       muted
-                      active={selected === `voice:${voice.id}`}
-                      onSelect={() => onSelect(`voice:${voice.id}`)}
-                      line={<VoiceLine voice={voice} />}
+                      active={selected === `lora:${loraModel.id}`}
+                      onSelect={() => onSelect(`lora:${loraModel.id}`)}
+                      line={<ModelLine loraModel={loraModel} />}
                     />
                   )
                 }
@@ -523,14 +525,14 @@ export function ModelList({
  * since a menu does not let a search field inside it keep the keyboard. */
 export function ModelMenu({
   projects: allProjects,
-  voices,
+  loraModels,
   selected,
   onSelect,
   onCreate,
 }: ListProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const { searching, grouped, sections, unlisted } = useListing(allProjects, voices)
+  const { searching, grouped, sections, unlisted } = useListing(allProjects, loraModels)
   const editor = useGroupEditor()
   const choose = (key: ModelKey) => {
     setOpen(false)
@@ -599,8 +601,8 @@ export function ModelMenu({
                   return item(`project:${entry.project.id}`, projectAvatar(entry.project))
                 case 'unavailable':
                   return <UnavailableItem key={entry.project.location} project={entry.project} />
-                case 'voice':
-                  return item(`voice:${entry.voice.id}`, voiceAvatar(entry.voice), true)
+                case 'lora_model':
+                  return item(`lora:${entry.loraModel.id}`, loraModelAvatar(entry.loraModel), true)
               }
             })}
             {section.id === 'trained' && <UnlistedProjects projects={unlisted} />}

@@ -1,5 +1,5 @@
 import { isMessageKey } from '@/api/messages'
-import type { Voice } from '@/api/voices'
+import type { LoraModel } from '@/api/loraModels'
 import type { TaskEvent } from '@/api/types'
 import type { Material, MaterialIssue, Project, ProjectSummary, TaskView } from '@/api/projects'
 import type { Run, TrainValues } from '@/api/training'
@@ -16,26 +16,26 @@ export type ProjectState =
   /** Fetching the models a transcription needs. */
   | { kind: 'downloading' }
   | { kind: 'trained'; step: number }
-  | { kind: 'unusable'; problem: VoiceProblem }
+  | { kind: 'unusable'; problem: LoraModelProblem }
   | { kind: 'ready'; count: number }
   | { kind: 'untrained'; count: number }
   | { kind: 'empty' }
 
-/** Why no installed base model runs a voice: it was trained before its base model was
+/** Why no installed base model runs a LoRA model: it was trained before its base model was
  * recorded, or on a base model that is not installed. */
-export type VoiceProblem = 'older' | 'base_missing'
+export type LoraModelProblem = 'older' | 'base_missing'
 
-export function voiceProblem(
-  voice: Pick<Voice, 'base_id' | 'base_problem'>,
-): VoiceProblem | undefined {
-  const reason = voice.base_problem
-  if (voice.base_id || !reason) return undefined
+export function loraModelProblem(
+  loraModel: Pick<LoraModel, 'base_id' | 'base_problem'>,
+): LoraModelProblem | undefined {
+  const reason = loraModel.base_problem
+  if (loraModel.base_id || !reason) return undefined
   return isMessageKey(reason) && reason.key === 'base_models.base_not_recorded'
     ? 'older'
     : 'base_missing'
 }
 
-export const VOICE_PROBLEM_TEXT: Record<VoiceProblem, string> = {
+export const LORA_MODEL_PROBLEM_TEXT: Record<LoraModelProblem, string> = {
   older: 'page_models.state_older_model',
   base_missing: 'page_models.state_base_missing',
 }
@@ -44,20 +44,22 @@ export const VOICE_PROBLEM_TEXT: Record<VoiceProblem, string> = {
  * can, of all of them with why not. */
 export interface TrainedModel {
   step: number
-  problem?: VoiceProblem
+  problem?: LoraModelProblem
 }
 
-export function trainedModels(voices: readonly Voice[] | undefined): Map<string, TrainedModel> {
+export function trainedModels(
+  loraModels: readonly LoraModel[] | undefined,
+): Map<string, TrainedModel> {
   const result = new Map<string, TrainedModel>()
-  for (const voice of voices ?? []) {
-    if (voice.source !== 'trained' || !voice.project_id) continue
-    const next = { step: voice.step ?? 0, problem: voiceProblem(voice) }
-    const known = result.get(voice.project_id)
+  for (const loraModel of loraModels ?? []) {
+    if (loraModel.source !== 'trained' || !loraModel.project_id) continue
+    const next = { step: loraModel.step ?? 0, problem: loraModelProblem(loraModel) }
+    const known = result.get(loraModel.project_id)
     const better =
       !known ||
       (!next.problem && !!known.problem) ||
       (!next.problem === !known.problem && next.step > known.step)
-    if (better) result.set(voice.project_id, next)
+    if (better) result.set(loraModel.project_id, next)
   }
   return result
 }

@@ -1,4 +1,4 @@
-"""File names made from what people write: a voice's name, a line of speech, the name of a
+"""File names made from what people write: a model's name, a line of speech, the name of a
 recording somewhere else. Every name given here is one Windows accepts."""
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ BREAKS = "。、！？"
 
 AUDIO_SUFFIXES = {".wav", ".flac", ".ogg", ".mp3", ".aiff", ".aif"}
 
-VOICE_LIMIT = 20
+MODEL_LIMIT = 20
 LINE_LIMIT = 20
 RECORDING_LIMIT = 60
 # The longest path Windows opens without the long path setting, and the longest file name.
@@ -124,21 +124,21 @@ def moment(created) -> str:
         return f"{datetime.now():%Y%m%d-%H%M%S}"
 
 
-def speech_stem(voice, created, text=None, room: int = NAME_LIMIT) -> str:
-    """The name of a piece of generated speech: its voice, the beginning of its line when text
+def speech_stem(model, created, text=None, room: int = NAME_LIMIT) -> str:
+    """The name of a piece of generated speech: its model, the beginning of its line when text
     is given, and its time. When that is more than room, the line is shortened first, then only
     the time is left."""
-    voice, time = clean_name(voice, VOICE_LIMIT), moment(created)
+    model, time = clean_name(model, MODEL_LIMIT), moment(created)
     line = line_start(text) if text else ""
-    base = "_".join(filter(None, (voice, time)))
+    base = "_".join(filter(None, (model, time)))
     if line:
         line = _shorten(line, room - _units(base) - 1)
-    stem = safe_stem("_".join(filter(None, (voice, line, time))))
+    stem = safe_stem("_".join(filter(None, (model, line, time))))
     return stem if _units(stem) <= room else time
 
 
-def speech_path(folder: Path, voice, created, text=None, suffix: str = ".wav", taken=()) -> Path:
+def speech_path(folder: Path, model, created, text=None, suffix: str = ".wav", taken=()) -> Path:
     """Where a piece of generated speech is exported to in folder; never a file that exists."""
     return free_path(
-        folder, speech_stem(voice, created, text, _room(folder, suffix)), suffix, taken
+        folder, speech_stem(model, created, text, _room(folder, suffix)), suffix, taken
     )

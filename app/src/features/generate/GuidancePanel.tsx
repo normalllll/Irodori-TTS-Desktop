@@ -8,7 +8,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { SliderField } from '@/components/ui/slider-field'
 import { Switch } from '@/components/ui/switch'
 import { Panel, PANEL_TITLE } from './Panel'
-import type { VoiceSettings } from './queries'
+import type { ModelSettings } from './queries'
 import { GUIDANCE_DEFAULTS, SEED_LIMIT, speakerGuidance, type GuidanceKey } from './settings'
 
 const SLIDER_END = 10
@@ -99,9 +99,9 @@ function Dice({ turns }: { turns: number }) {
   )
 }
 
-export function GuidancePanel({ voice }: { voice: VoiceSettings }) {
+export function GuidancePanel({ loraModel }: { loraModel: ModelSettings }) {
   const { t } = useTranslation()
-  const { settings, mode, ready, update } = voice
+  const { settings, mode, ready, update } = loraModel
   const [rolls, setRolls] = useState(0)
   const [more, setMore] = useState(false)
   const body = useRef<HTMLDivElement>(null)

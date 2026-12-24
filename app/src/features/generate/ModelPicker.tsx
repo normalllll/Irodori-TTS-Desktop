@@ -1,16 +1,16 @@
 import { Checkmark16Regular, ChevronDown16Regular, Search16Regular } from '@fluentui/react-icons'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DEFAULT_VOICE, type Voice } from '@/api/generation'
+import { BASE_MODEL, type LoraModel } from '@/api/generation'
 import { translateMessage, isMessage } from '@/api/messages'
-import { useVoiceGroups } from '@/api/voiceGroups'
+import { useModelGroups } from '@/api/modelGroups'
 import { cn } from '@/components/ui/cn'
 import { Popover } from '@/components/ui/popover'
-import { voiceAvatar, type AvatarSource } from '@/features/avatars/avatar'
+import { loraModelAvatar, type AvatarSource } from '@/features/avatars/avatar'
 import { ModelAvatar } from '@/features/avatars/ModelAvatar'
 import { GroupHeading, useGroupOpen } from '@/features/models/groups'
-import { defaultAvatar, voiceDetail } from './format'
-import { voiceSections, type VoiceSection } from './voiceSections'
+import { defaultAvatar, loraModelDetail } from './format'
+import { loraModelSections, type LoraModelSection } from './loraModelSections'
 
 function Option({
   avatar,
@@ -65,7 +65,7 @@ function Section({
   closable,
   children,
 }: {
-  section: VoiceSection
+  section: LoraModelSection
   closable: boolean
   children: ReactNode
 }) {
@@ -74,7 +74,7 @@ function Section({
     <div role="group" aria-label={section.label} className="shrink-0">
       <GroupHeading
         label={section.label}
-        note={closable ? section.voices.length : undefined}
+        note={closable ? section.loraModels.length : undefined}
         open={open || !closable}
         onToggle={closable ? toggle : undefined}
         className="px-2! pt-2.5 pb-1"
@@ -84,35 +84,35 @@ function Section({
   )
 }
 
-export function VoicePicker({
-  voices,
-  voiceId,
+export function ModelPicker({
+  loraModels,
+  loraModelId,
   onSelect,
 }: {
-  voices: readonly Voice[]
-  voiceId: string
-  onSelect: (voiceId: string) => void
+  loraModels: readonly LoraModel[]
+  loraModelId: string
+  onSelect: (loraModelId: string) => void
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const groups = useVoiceGroups()
-  const voice = voices.find((item) => item.id === voiceId)
-  const name = voice?.name ?? t('page_generate.default_voice')
-  const detail = voice ? voiceDetail(t, voice) : t('page_generate.default_voice_detail')
+  const groups = useModelGroups()
+  const loraModel = loraModels.find((item) => item.id === loraModelId)
+  const name = loraModel?.name ?? t('page_generate.base_model')
+  const detail = loraModel ? loraModelDetail(t, loraModel) : t('page_generate.base_model_detail')
 
   const select = (id: string) => {
     onSelect(id)
     setOpen(false)
   }
 
-  const problem = (item: Voice) =>
+  const problem = (item: LoraModel) =>
     !item.base_id && isMessage(item.base_problem)
       ? translateMessage(t, item.base_problem)
       : undefined
 
-  const sections = voiceSections(t, voices, groups, query)
-  const found = sections.flatMap((section) => section.voices)
+  const sections = loraModelSections(t, loraModels, groups, query)
+  const found = sections.flatMap((section) => section.loraModels)
 
   return (
     <Popover
@@ -121,15 +121,18 @@ export function VoicePicker({
         if (next) setQuery('')
         setOpen(next)
       }}
-      aria-label={t('page_generate.choose_voice')}
+      aria-label={t('page_generate.choose_model')}
       className="w-[320px] p-2"
       trigger={
         <button
           type="button"
-          aria-label={t('page_generate.choose_voice')}
+          aria-label={t('page_generate.choose_model')}
           className="flex h-11 max-w-[320px] min-w-0 items-center gap-2.5 rounded-pill border-0 bg-fill pr-3.5 pl-1.5"
         >
-          <ModelAvatar source={voice ? voiceAvatar(voice) : defaultAvatar(name)} size={32} />
+          <ModelAvatar
+            source={loraModel ? loraModelAvatar(loraModel) : defaultAvatar(name)}
+            size={32}
+          />
           <span className="flex min-w-0 flex-col items-start">
             <span className="max-w-full truncate text-sm font-bold text-fg" title={name}>
               {name}
@@ -147,8 +150,8 @@ export function VoicePicker({
         <input
           type="search"
           value={query}
-          aria-label={t('page_generate.search_voices')}
-          placeholder={t('page_generate.search_voices')}
+          aria-label={t('page_generate.search_lora_models')}
+          placeholder={t('page_generate.search_lora_models')}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             const only = found.filter((item) => problem(item) === undefined)
@@ -164,10 +167,10 @@ export function VoicePicker({
       <div className="scrollbar-clear-corner flex max-h-[min(420px,60vh)] min-h-0 flex-col overflow-y-auto">
         {!query.trim() && (
           <Option
-            avatar={defaultAvatar(t('page_generate.default_voice'))}
-            detail={t('page_generate.default_voice_detail')}
-            selected={!voice}
-            onSelect={() => select(DEFAULT_VOICE)}
+            avatar={defaultAvatar(t('page_generate.base_model'))}
+            detail={t('page_generate.base_model_detail')}
+            selected={!loraModel}
+            onSelect={() => select(BASE_MODEL)}
           />
         )}
         {sections.map((section) => (
@@ -176,13 +179,13 @@ export function VoicePicker({
             section={section}
             closable={groups.groups.length > 0 && !query.trim()}
           >
-            {section.voices.map((item) => (
+            {section.loraModels.map((item) => (
               <Option
                 key={item.id}
-                avatar={voiceAvatar(item)}
-                detail={voiceDetail(t, item)}
+                avatar={loraModelAvatar(item)}
+                detail={loraModelDetail(t, item)}
                 problem={problem(item)}
-                selected={item.id === voiceId}
+                selected={item.id === loraModelId}
                 onSelect={() => select(item.id)}
               />
             ))}

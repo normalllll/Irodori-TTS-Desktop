@@ -2,42 +2,42 @@ import { ArrowSync16Regular, ArrowUndo16Regular, Delete16Regular } from '@fluent
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { historyAudioPath, type HistoryRecord, type Voice } from '@/api/generation'
+import { historyAudioPath, type HistoryRecord, type LoraModel } from '@/api/generation'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogClose } from '@/components/ui/dialog'
 import { cn } from '@/components/ui/cn'
 import { TextField } from '@/components/ui/text-field'
 import { ModelAvatar } from '@/features/avatars/ModelAvatar'
-import { recordAvatar, recordSummary, recordVoiceName, timeAgo } from './format'
+import { recordAvatar, recordSummary, recordModelName, timeAgo } from './format'
 import { ExportNames } from './ExportNames'
-import { useVoices } from './queries'
-import { ALL_VOICES, recordVoiceKey } from './recordVoices'
-import { VoiceFilter } from './VoiceFilter'
+import { useLoraModels } from './queries'
+import { ALL_MODELS, recordModelKey } from './recordModels'
+import { ModelFilter } from './ModelFilter'
 import { PlayButton } from './PlayButton'
 import type { RecordActions } from './useRecordActions'
 
-/** Records of one voice, or of every one for `ALL_VOICES`. */
-export function recordsOfVoice(
+/** Records of one LoRA model, or of every one for `ALL_MODELS`. */
+export function recordsOfModel(
   t: TFunction,
   records: readonly HistoryRecord[],
-  voices: readonly Voice[],
-  voice: string,
+  loraModels: readonly LoraModel[],
+  loraModel: string,
 ): readonly HistoryRecord[] {
-  if (voice === ALL_VOICES) return records
-  return records.filter((record) => recordVoiceKey(t, record, voices) === voice)
+  if (loraModel === ALL_MODELS) return records
+  return records.filter((record) => recordModelKey(t, record, loraModels) === loraModel)
 }
 
 /** Records whose text or model name holds every word of `filter`. */
 export function filterRecords(
   records: readonly HistoryRecord[],
   filter: string,
-  voiceName: (record: HistoryRecord) => string,
+  loraModelName: (record: HistoryRecord) => string,
 ): HistoryRecord[] {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean)
   return records.filter((record) => {
     const haystack =
-      `${record.request.text}\n${recordSummary(record)}\n${voiceName(record)}`.toLowerCase()
+      `${record.request.text}\n${recordSummary(record)}\n${loraModelName(record)}`.toLowerCase()
     return words.every((word) => haystack.includes(word))
   })
 }
@@ -73,17 +73,17 @@ export function HistoryDialog({
   open,
   onOpenChange,
   records,
-  voice,
-  onVoiceChange,
+  loraModel,
+  onLoraModelChange,
   actions,
   running,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   records: readonly HistoryRecord[]
-  /** The voice whose records are listed, as the page's column has it. */
-  voice: string
-  onVoiceChange: (voice: string) => void
+  /** The LoRA model whose records are listed, as the page's column has it. */
+  loraModel: string
+  onLoraModelChange: (loraModel: string) => void
   actions: RecordActions
   running: boolean
 }) {
@@ -92,12 +92,12 @@ export function HistoryDialog({
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [deleting, setDeleting] = useState(false)
   const [exporting, setExporting] = useState(false)
-  const voices = useVoices().data ?? []
-  const voiceName = (record: HistoryRecord) => recordVoiceName(t, record, voices)
-  const matching = (voiceKey: string, text: string) =>
-    filterRecords(recordsOfVoice(t, records, voices, voiceKey), text, voiceName)
-  const found = open ? matching(voice, filter) : []
-  const filtered = filter.trim() !== '' || voice !== ALL_VOICES
+  const loraModels = useLoraModels().data ?? []
+  const loraModelName = (record: HistoryRecord) => recordModelName(t, record, loraModels)
+  const matching = (loraModelKey: string, text: string) =>
+    filterRecords(recordsOfModel(t, records, loraModels, loraModelKey), text, loraModelName)
+  const found = open ? matching(loraModel, filter) : []
+  const filtered = filter.trim() !== '' || loraModel !== ALL_MODELS
   // Only rows on screen count: a record the filter hides, or one deleted meanwhile, is never
   // deleted unseen.
   const chosen = found.filter((record) => selected.has(record.id))
@@ -105,18 +105,18 @@ export function HistoryDialog({
   const everything = allChosen && chosen.length === records.length
 
   /** What the filters hide is no longer selected, also when it is shown again. */
-  const keepShown = (voiceKey: string, text: string) => {
-    const shown = new Set(matching(voiceKey, text).map((record) => record.id))
+  const keepShown = (loraModelKey: string, text: string) => {
+    const shown = new Set(matching(loraModelKey, text).map((record) => record.id))
     setSelected((current) => new Set([...current].filter((id) => shown.has(id))))
   }
 
   const changeFilter = (value: string) => {
     setFilter(value)
-    keepShown(voice, value)
+    keepShown(loraModel, value)
   }
 
-  const changeVoice = (value: string) => {
-    onVoiceChange(value)
+  const changeLoraModel = (value: string) => {
+    onLoraModelChange(value)
     keepShown(value, filter)
   }
 
@@ -209,11 +209,11 @@ export function HistoryDialog({
             onChange={(event) => changeFilter(event.target.value)}
             className="min-w-0 flex-1"
           />
-          <VoiceFilter
+          <ModelFilter
             records={records}
-            voices={voices}
-            value={voice}
-            onChange={changeVoice}
+            loraModels={loraModels}
+            value={loraModel}
+            onChange={changeLoraModel}
             className="w-44 shrink-0"
           />
           {filtered && (
@@ -262,12 +262,12 @@ export function HistoryDialog({
                   </span>
                   <span className="flex max-w-full items-center gap-1 text-[11px] font-medium text-muted">
                     <ModelAvatar
-                      source={recordAvatar(record, voices, voiceName(record))}
+                      source={recordAvatar(record, loraModels, loraModelName(record))}
                       size={14}
                     />
                     <span className="min-w-0 truncate">
                       {[
-                        voiceName(record),
+                        loraModelName(record),
                         t('page_generate.seconds', { seconds: record.duration.toFixed(1) }),
                         record.seed != null && t('page_generate.seed_value', { seed: record.seed }),
                         timeAgo(t, record.created),

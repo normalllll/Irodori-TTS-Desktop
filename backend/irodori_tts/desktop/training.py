@@ -292,7 +292,7 @@ def create_run(
     base (its settings do not depend on the model size); the model section is the base's."""
     record = validate_initialization(root)
     if not name.strip():
-        raise BusinessError(t("training.enter_a_voice_name"))
+        raise BusinessError(t("training.enter_a_name"))
     if resource_root is not None and not any(b.id == base.id for b in load_registry(resource_root)):
         raise BusinessError(t("training.base_not_installed", name=fmt(base.name, "", -1), hint=""))
     if not base.has_standard:

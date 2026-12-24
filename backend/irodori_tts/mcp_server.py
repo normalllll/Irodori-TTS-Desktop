@@ -19,6 +19,13 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from irodori_tts.api_changes import (
+    RENAMED_PARAMETERS,
+    RENAMED_TOOLS,
+    renamed,
+    upgrade_note,
+    version_problem,
+)
 from irodori_tts.desktop.tags.advice import SITUATIONS, review
 from irodori_tts.desktop.tags.vocabulary import load_vocabulary
 from irodori_tts.upstream import UPSTREAM_ROOT
@@ -53,20 +60,20 @@ FALLBACK_INSTRUCTIONS = (
 )
 
 SETTINGS_SCHEMA = {
-    "voice_id": {
+    "lora_model_id": {
         "type": ["string", "null"],
-        "description": "A voice id from list_voices; omit or null for the default voice.",
+        "description": "The id of a LoRA model from list_lora_models; omit it to speak with the base model.",
     },
     "voice_caption": {
         "type": "string",
         "description": (
-            "Description of the voice to speak with; replaces the voice's saved one. Cannot be "
+            "Description of the voice to speak with; replaces the saved one. Cannot be "
             "combined with reference audio."
         ),
     },
     "style_caption": {
         "type": "string",
-        "description": "Description of the delivery; replaces the voice's saved one.",
+        "description": "Description of the delivery; replaces the saved one.",
     },
     "seed": {"type": "integer", "description": "Fixed seed; -1 for random."},
     "steps": {"type": "integer", "description": "Sampling steps."},
@@ -85,16 +92,27 @@ SETTING_NAMES = tuple(SETTINGS_SCHEMA)
 
 TOOLS = [
     {
-        "name": "list_voices",
-        "description": "List the voices the Irodori TTS Desktop app can speak with.",
+        "name": "list_lora_models",
+        "description": (
+            "List the LoRA models of the Irodori TTS Desktop app, trained and imported. A model "
+            "that is not ready lacks its base model. Without one, the base model speaks."
+        ),
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "list_base_models",
+        "description": (
+            "List the installed base models. The selected one speaks when no LoRA model is "
+            "given; the user selects it in the app's settings."
+        ),
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
         "name": "synthesize",
         "description": (
             "Generate Japanese speech for one text and wait for it. Returns the path of the "
-            "saved WAV file and its duration. Omitted settings use the voice's saved settings "
-            "in the app. Only one task runs at a time. Tag the text first and run check_text "
+            "saved WAV file and its duration. Omitted settings use the settings saved for "
+            "the LoRA model in the app. Only one task runs at a time. Tag the text first and run check_text "
             "on it: untagged text sounds flat."
         ),
         "inputSchema": {
@@ -249,14 +267,15 @@ def guide_path(name: str) -> Path | None:
 
 
 def instructions() -> str:
-    """The agent guide without its front matter, for the client to keep in context."""
+    """What changed, then the agent guide without its front matter, for the client to keep in
+    context."""
     try:
         text = GUIDES["skill"].read_text(encoding="utf-8")
     except OSError:
-        return FALLBACK_INSTRUCTIONS
+        text = FALLBACK_INSTRUCTIONS
     if text.startswith("---"):
         text = text.split("---", 2)[2]
-    return text.strip()
+    return f"{upgrade_note()}\n\n{text.strip()}"
 
 
 class ToolError(Exception):
@@ -310,6 +329,25 @@ class HttpClient:
         return raw
 
 
+def failure(message: str) -> dict:
+    return {"content": [{"type": "text", "text": message}], "isError": True}
+
+
+def check_arguments(tool: dict, arguments: dict) -> None:
+    """Refuse an argument the tool does not have: leaving it out would do something else than
+    was asked for."""
+    accepted = tool["inputSchema"]["properties"]
+    unknown = [name for name in arguments if name not in accepted]
+    for name in unknown:
+        if RENAMED_PARAMETERS.get(name) in accepted:
+            raise ToolError(renamed("argument", name, RENAMED_PARAMETERS[name]))
+    if unknown:
+        raise ToolError(
+            f"Unknown argument: {', '.join(unknown)}. {tool['name']} accepts: "
+            f"{', '.join(accepted) or 'no arguments'}. Nothing was run."
+        )
+
+
 def settings_of(arguments: dict) -> dict:
     return {name: arguments[name] for name in SETTING_NAMES if arguments.get(name) is not None}
 
@@ -322,15 +360,26 @@ class McpServer:
         self.sleep, self.clock = sleep, clock
         self.folder = folder
 
+    def check_version(self) -> None:
+        """Refuse an app of another API version: it would ignore or refuse what is sent."""
+        if problem := version_problem(self.client.json("GET", "/v1/status").get("api_version")):
+            raise ToolError(problem)
+
     # Tools
 
-    def list_voices(self, arguments):
-        return self.client.json("GET", "/v1/voices")
+    def list_lora_models(self, arguments):
+        self.check_version()
+        return self.client.json("GET", "/v1/lora-models")
+
+    def list_base_models(self, arguments):
+        self.check_version()
+        return self.client.json("GET", "/v1/base-models")
 
     def synthesize(self, arguments):
         text = arguments.get("text")
         if not isinstance(text, str):
             raise ToolError("text must be a string.")
+        self.check_version()
         started = self.client.json("POST", "/v1/generate", {"text": text, **settings_of(arguments)})
         task = self.wait(started["task_id"])
         if task["status"] != "completed":
@@ -351,12 +400,14 @@ class McpServer:
         items = arguments.get("items")
         if not isinstance(items, list):
             raise ToolError("items must be a list.")
+        self.check_version()
         return self.client.json("POST", "/v1/batch", {"items": items, **settings_of(arguments)})
 
     def get_task(self, arguments):
         task_id = arguments.get("task_id")
         if not isinstance(task_id, str) or not task_id:
             raise ToolError("task_id must be a string.")
+        self.check_version()
         return self.client.json("GET", f"/v1/tasks/{task_id}")
 
     def search_tags(self, arguments):
@@ -429,16 +480,19 @@ class McpServer:
 
     def call_tool(self, params: dict) -> dict:
         name = params.get("name")
-        handler = {tool["name"]: getattr(self, tool["name"]) for tool in TOOLS}.get(name)
-        if handler is None:
+        if name in RENAMED_TOOLS:
+            return failure(renamed("tool", name, RENAMED_TOOLS[name]))
+        tool = next((tool for tool in TOOLS if tool["name"] == name), None)
+        if tool is None:
             raise RpcError(-32602, f"Unknown tool: {name}")
         arguments = params.get("arguments") or {}
         if not isinstance(arguments, dict):
             raise RpcError(-32602, "arguments must be an object.")
         try:
-            result = handler(arguments)
+            check_arguments(tool, arguments)
+            result = getattr(self, name)(arguments)
         except ToolError as exc:
-            return {"content": [{"type": "text", "text": str(exc)}], "isError": True}
+            return failure(str(exc))
         # A guide is markdown and goes as it is; anything else as JSON.
         text = (
             result if isinstance(result, str) else json.dumps(result, ensure_ascii=False, indent=2)
