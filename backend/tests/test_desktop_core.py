@@ -246,7 +246,7 @@ class ProjectTests(unittest.TestCase):
         rows.write_text("file_name,text\nother.wav,テキスト\n", encoding="utf-8")
         with self.assertRaises(BusinessError):
             import_materials(self.project, self.source, rows)
-        self.assertFalse(any((self.project / "source").glob("*")))
+        self.assertFalse(any((self.project / "recordings").glob("*")))
 
     def test_sidecar_transcripts_in_utf16_are_read(self):
         (self.source / "example.txt").write_text("こんにちは", encoding="utf-16")
@@ -306,7 +306,7 @@ class ProjectTests(unittest.TestCase):
         external.mkdir()
         marker = external / "keep.txt"
         marker.write_text("keep")
-        initialized = self.project / "initialized"
+        initialized = self.project / "preprocessed"
         initialized.mkdir()
         junction = initialized / "junction"
         result = subprocess.run(
@@ -317,7 +317,7 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         try:
             with self.assertRaises(ValueError):
-                clean_project(self.project, "initialized")
+                clean_project(self.project, "preprocessed")
             self.assertEqual(marker.read_text(), "keep")
         finally:
             os.rmdir(junction)
@@ -2141,8 +2141,8 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         )
         self.assertTrue(any(kind == "progress" for kind, _ in channel.events))
         # A different cross-check model disagrees: every recording is flagged and keeps its text.
-        shutil.rmtree(self.root / "source")
-        (self.root / "source").mkdir()
+        shutil.rmtree(self.root / "recordings")
+        (self.root / "recordings").mkdir()
         project = load_project(self.root)
         project.update(materials=[])
         save_project(self.root, project)
@@ -2215,7 +2215,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertEqual(seen[-1], [("あ", False, True)] * 3)
         items = load_project(self.root)["materials"]
         self.assertTrue(all(i["included"] and "transcribing" not in i for i in items))
-        self.assertEqual(len(list((self.root / "source").iterdir())), 3)
+        self.assertEqual(len(list((self.root / "recordings").iterdir())), 3)
         # Their outlines were drawn when they were listed.
         with patch("irodori_tts.desktop.materials.waveform_peaks") as draw:
             peaks = project_peaks(self.root, load_project(self.root))
@@ -2237,7 +2237,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertEqual(len(load_project(self.root)["materials"]), 3)
         recover_records(store)
         self.assertEqual(load_project(self.root)["materials"], before["materials"])
-        self.assertEqual(list((self.root / "source").iterdir()), [])
+        self.assertEqual(list((self.root / "recordings").iterdir()), [])
 
     def test_a_listing_that_fails_partway_leaves_no_audio_behind(self):
         before = (self.root / "project.json").read_bytes()
@@ -2258,7 +2258,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         ):
             asr.place_transcribing(self.root, units, "partial")
         self.assertEqual((self.root / "project.json").read_bytes(), before)
-        self.assertEqual(list((self.root / "source").iterdir()), [])
+        self.assertEqual(list((self.root / "recordings").iterdir()), [])
 
     def test_transcription_waits_for_another_holder_of_the_project_lock(self):
         units, _stats = asr.prepare_units(
@@ -2303,7 +2303,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         with patched, self.assertRaises(TaskCancelled):
             self.run_import(channel=channel)
         self.assertEqual((self.root / "project.json").read_bytes(), before)
-        self.assertEqual(list((self.root / "source").iterdir()), [])
+        self.assertEqual(list((self.root / "recordings").iterdir()), [])
         self.assertFalse((self.root / "temp" / "asr-asr-test").exists())
         self.assertEqual(len(calls), 1)
 

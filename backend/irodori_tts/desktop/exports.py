@@ -17,8 +17,10 @@ from irodori_tts.desktop.messages import BusinessError, fmt, restore, t
 from . import APP_VERSION
 from .avatars import AVATAR_FILE
 from .base_models import CATALOG, architecture_of_config, normalize_record
+from .project_upgrade import BACKUP, upgrade_project
 from .resources import RESOURCE_SPEC, hf_home
 from .storage import (
+    CACHE,
     folder_name,
     free_folder,
     identity,
@@ -73,6 +75,10 @@ def run_bases(root: Path) -> list[dict]:
     return bases
 
 
+# What a project package leaves out: what can be made again, and what belongs to this copy.
+LEFT_BEHIND = {"temp", CACHE, ".project.lock", BACKUP}
+
+
 def export_project(root: Path, destination: Path):
     with project_lock(root):
         load_project(root)
@@ -86,7 +92,7 @@ def export_project(root: Path, destination: Path):
                     # A package saved into the project folder must not include itself.
                     if path in {temporary, destination}:
                         continue
-                    if path.is_file() and relative.parts[0] not in {"temp", ".project.lock"}:
+                    if path.is_file() and relative.parts[0] not in LEFT_BEHIND:
                         archive.write(path, relative.as_posix())
                 archive.writestr(
                     "package.json",
@@ -133,6 +139,8 @@ def import_project(archive_path: Path, parent: Path, *, taken_projects=(), taken
                     target.parent.mkdir(parents=True, exist_ok=True)
                     with archive.open(info) as source, target.open("wb") as destination:
                         shutil.copyfileobj(source, destination)
+        # A package of an earlier version holds the folders of that version.
+        upgrade_project(root)
         project = load_project(root)
         if project["id"] in set(taken_projects):
             project["id"] = identity()

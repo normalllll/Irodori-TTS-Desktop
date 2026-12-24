@@ -38,6 +38,7 @@ from irodori_tts.desktop.materials import (
 from irodori_tts.desktop.messages import BusinessError, fmt, t
 from irodori_tts.desktop.splitting import MAX_SEGMENT
 from irodori_tts.desktop.storage import (
+    PREPROCESSED,
     create_project,
     load_project,
     project_lock,
@@ -657,7 +658,7 @@ def initialize(state: State, project_id: str, body: InitializeRequest):
     project = load_project(root)
     rebuilding = (
         project.get("initialization") is not None
-        or (root / "initialized").exists()
+        or (root / PREPROCESSED).exists()
         or (root / "temp/initialization").exists()
     )
     payload = {"kind": "initialize", "project": str(root), "rebuild": rebuilding}

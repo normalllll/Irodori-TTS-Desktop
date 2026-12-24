@@ -187,7 +187,7 @@ class RecommendationWorkerTests(unittest.TestCase):
     def test_worker_needs_no_models_preprocessing_or_trainer(self):
         import sys
 
-        from irodori_tts.desktop.worker import execute
+        from irodori_tts.desktop.worker import SpeechModel, execute
 
         with (
             patch("irodori_tts.desktop.worker.TaskChannel", return_value=self.channel),
@@ -207,7 +207,8 @@ class RecommendationWorkerTests(unittest.TestCase):
                     "project": str(self.root),
                     "settings": {},
                     "resource_root": "missing",
-                }
+                },
+                SpeechModel(),
             )
         results = [
             call.kwargs["result"]
@@ -216,7 +217,7 @@ class RecommendationWorkerTests(unittest.TestCase):
         ]
         self.assertEqual(len(results), 1, self.channel.emit.call_args_list)
         self.assertEqual(results[0]["values"]["max_steps"], 625)
-        self.assertFalse((self.root / "initialized").exists())
+        self.assertFalse((self.root / "preprocessed").exists())
         self.assertFalse(list((self.root / "runs").iterdir()))
         self.assertFalse(list((self.root / "temp").iterdir()))
 

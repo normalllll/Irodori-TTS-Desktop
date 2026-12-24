@@ -130,6 +130,12 @@ def retry(state: State, task_id: str):
         payload = read_json(lane.task_dir(task) / "request.json")
         payload.pop("resource_root", None)
         payload.pop("watermark", None)
+        # The recordings it names may have moved since.
+        request = payload.get("request")
+        if isinstance(request, dict) and request.get("ref_wavs"):
+            request["ref_wavs"] = [
+                str(state.store.locate(path) or path) for path in request["ref_wavs"]
+            ]
         if payload["kind"] == "train":
             run = read_json(Path(payload["run"]) / "run.json") or {}
             payload["resume"] = bool(run.get("checkpoint"))

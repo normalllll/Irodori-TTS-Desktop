@@ -65,6 +65,7 @@ class ServerState:
             lane.event_listeners.append(self.hub.task_event)
             lane.finish_listeners.append(self.task_finished)
             lane.hand_on = self.hand_on
+        self.store.busy_projects = self.busy_projects
         self.device: dict | None = None
         self.device_lock = threading.Lock()
         # The external API's own server, while the settings switch it on.

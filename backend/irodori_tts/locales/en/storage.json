@@ -11,5 +11,6 @@
   "settings_could_not_be_read": "Settings could not be read and were reset to defaults. The old file was kept as {p1} ({reason}).",
   "some_files_could_not_be_deleted": "{count} item(s) could not be deleted (in use or read-only), for example {p1}. Close any program using them and delete again.",
   "symbolic_links_and_directory_junctions_are_not": "Symbolic links and directory junctions are not allowed: {p1}",
-  "unsupported_project_format_open_it_with_a": "Unsupported project format. Open it with a compatible application version."
+  "unsupported_project_format_open_it_with_a": "Unsupported project format. Open it with a compatible application version.",
+  "project_upgrade_failed": "The project files could not be moved to their new folders: {file} ({reason}). Nothing is lost. Close programs that use the project folder, then open this page again."
 }

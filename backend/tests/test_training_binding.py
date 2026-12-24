@@ -93,7 +93,7 @@ class TrainingBindingTests(unittest.TestCase):
 
     def publish_fixture_initialization(self):
         project = load_project(self.root)
-        initialized = self.root / "initialized"
+        initialized = self.root / "preprocessed"
         (initialized / "latents").mkdir(parents=True, exist_ok=True)
         rows = []
         for item in project["materials"]:
@@ -271,15 +271,15 @@ class TrainingBindingTests(unittest.TestCase):
 
     def test_corrupt_artifact_rejects_before_model_load(self):
         directory = self.make_run(False)
-        with (self.root / "initialized/manifest.jsonl").open("ab") as stream:
+        with (self.root / "preprocessed/manifest.jsonl").open("ab") as stream:
             stream.write(b"broken")
         self.assert_rejected_before_execution(directory, False)
 
     def test_record_revision_mismatch_rejects(self):
         directory = self.make_run(False)
-        record = read_json(self.root / "initialized/initialization.json")
+        record = read_json(self.root / "preprocessed/initialization.json")
         record["revision"] += 1
-        write_json(self.root / "initialized/initialization.json", record)
+        write_json(self.root / "preprocessed/initialization.json", record)
         self.assert_rejected_before_execution(directory, False)
 
     def test_unchanged_bindings_build_new_and_resume_commands(self):
@@ -287,7 +287,7 @@ class TrainingBindingTests(unittest.TestCase):
             with self.subTest(resume=resume):
                 command = run_command(self.root, directory, [BASE], resume=resume)
                 self.assertEqual("--resume" in command, resume)
-                self.assertIn(str(self.root / "initialized/manifest.jsonl"), command)
+                self.assertIn(str(self.root / "preprocessed/manifest.jsonl"), command)
                 init = command[command.index("--init-checkpoint") + 1]
                 self.assertEqual(init, str(BASE.checkpoint))
 
@@ -557,7 +557,7 @@ class ReinitializationTests(unittest.TestCase):
     def test_cancelled_or_failed_rebuild_keeps_previous_data_and_runs_resumable(self):
         first = self.initialize()
         validate_initialization(self.root)
-        manifest = (self.root / "initialized/manifest.jsonl").read_bytes()
+        manifest = (self.root / "preprocessed/manifest.jsonl").read_bytes()
         run = self.root / "runs/r/run.json"
         write_json(run, {"id": "r", "initialization_id": first["id"], "status": "stopped"})
         for failure in (TaskCancelled(), OSError("disk full")):
@@ -567,7 +567,7 @@ class ReinitializationTests(unittest.TestCase):
                 project = load_project(self.root)
                 self.assertEqual(project["initialization"]["id"], first["id"])
                 self.assertTrue(initialization_current(project))
-                self.assertEqual((self.root / "initialized/manifest.jsonl").read_bytes(), manifest)
+                self.assertEqual((self.root / "preprocessed/manifest.jsonl").read_bytes(), manifest)
                 self.assertEqual(validate_initialization(self.root)["id"], first["id"])
                 self.assertNotIn("resume_blocked", read_json(run))
                 self.assertFalse((self.root / "temp/initialization").exists())
@@ -576,8 +576,8 @@ class ReinitializationTests(unittest.TestCase):
         self.assertEqual(validate_initialization(self.root)["id"], second["id"])
         self.assertTrue(read_json(run)["resume_blocked"])
         self.assertFalse((self.root / "temp/initialization.previous").exists())
-        self.assertFalse((self.root / "initialized/audio").exists())
-        rows = (self.root / "initialized/manifest.jsonl").read_text(encoding="utf-8").splitlines()
+        self.assertFalse((self.root / "preprocessed/audio").exists())
+        rows = (self.root / "preprocessed/manifest.jsonl").read_text(encoding="utf-8").splitlines()
         self.assertTrue(all(json.loads(row)["speaker_id"] for row in rows))
 
     def test_first_failed_initialization_stays_visible(self):

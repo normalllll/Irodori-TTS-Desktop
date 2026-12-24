@@ -1,7 +1,7 @@
 """Chinese desktop application. Compute dependencies are imported by workers only."""
 
 APP_VERSION = "0.3.1"
-PROJECT_VERSION = 1
+PROJECT_VERSION = 2
 INITIALIZATION_RULES_VERSION = 2
 # The codec's latent frames per second, and the longest clip the model generates or trains on.
 FRAMES_PER_SECOND = 25

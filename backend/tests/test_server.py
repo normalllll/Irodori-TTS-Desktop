@@ -21,7 +21,13 @@ from fastapi.testclient import TestClient
 
 from irodori_tts.desktop import messages, model_files
 from irodori_tts.desktop.base_models import base_record
-from irodori_tts.desktop.storage import load_project, read_json, save_project, write_json
+from irodori_tts.desktop.storage import (
+    create_project,
+    load_project,
+    read_json,
+    save_project,
+    write_json,
+)
 from irodori_tts.server.app import create_app
 from irodori_tts.server.state import ServerState
 from irodori_tts.server.tasks import TaskState
@@ -409,9 +415,9 @@ class ProjectTests(ServerCase):
             self.assertEqual(self.get(f"/v1/projects/{pid}/peaks").json(), answer)
             draw.assert_not_called()
         # A project from before keeps no outlines; they are drawn on the first request.
-        (root / "temp/cache/peaks.json").unlink()
+        (root / "cache/peaks.json").unlink()
         self.assertEqual(self.get(f"/v1/projects/{pid}/peaks").json(), answer)
-        self.assertTrue((root / "temp/cache/peaks.json").is_file())
+        self.assertTrue((root / "cache/peaks.json").is_file())
 
     def test_material_issues_list_every_problem_and_initialize_starts_the_task(self):
         pid = self.create()["id"]
@@ -1150,6 +1156,21 @@ class TaskRouteTests(ServerCase):
         payload = self.payload(retried["task_id"])
         self.assertNotEqual(payload["output"], "x")
         self.assertEqual(self.get(f"/v1/tasks/{task['id']}/log").json(), {"text": ""})
+
+    def test_a_retried_sample_finds_a_recording_that_moved_since(self):
+        root = create_project(self.data / "projects", "千世")
+        (root / "recordings/a.wav").write_bytes(b"audio")
+        project = load_project(root)
+        project["materials"] = [{"id": "0" * 32, "path": "recordings/a.wav"}]
+        save_project(root, project)
+        old = str(root / "source" / f"{'0' * 32}.wav")
+        manager = self.state.tasks
+        task = manager.start({"kind": "generate", "output": "x", "request": {"ref_wavs": [old]}})
+        task["status"] = TaskState.INTERRUPTED
+        manager.process = None
+        retried = self.post(f"/v1/tasks/{task['id']}/retry").json()
+        request = self.payload(retried["task_id"])["request"]
+        self.assertEqual(request["ref_wavs"], [str(root / "recordings/a.wav")])
 
 
 class EventStreamTests(ServerCase):

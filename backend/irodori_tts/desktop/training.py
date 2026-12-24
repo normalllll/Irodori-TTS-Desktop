@@ -24,6 +24,7 @@ from .base_models import (
 from .materials import materials_fingerprint
 from .resources import CODEC_REVISION
 from .storage import (
+    PREPROCESSED,
     digest,
     folder_name,
     free_folder,
@@ -161,7 +162,7 @@ def validate_initialization(root: Path) -> dict:
     init = project.get("initialization")
     if not initialization_current(project):
         raise BusinessError(t("training.recordings_need_initialization_go_to_data_initialization"))
-    record = read_json(within(root, "initialized/initialization.json"))
+    record = read_json(within(root, f"{PREPROCESSED}/initialization.json"))
     if not record or any(
         record.get(key) != init.get(key)
         for key in ("id", "revision", "codec_revision", "rules_version", "count", "fingerprint")
@@ -179,7 +180,7 @@ def validate_initialization(root: Path) -> dict:
             t("training.initialization_integrity_record_is_missing_initialize_again")
         )
     for filename, checksum in checksums.items():
-        path = within(root / "initialized", filename)
+        path = within(root / PREPROCESSED, filename)
         if not path.is_file() or cached_digest(path) != checksum:
             raise BusinessError(
                 t(
@@ -190,7 +191,7 @@ def validate_initialization(root: Path) -> dict:
     try:
         rows = [
             json.loads(line)
-            for line in (root / "initialized/manifest.jsonl")
+            for line in (root / PREPROCESSED / "manifest.jsonl")
             .read_text(encoding="utf-8")
             .splitlines()
             if line.strip()
@@ -198,9 +199,9 @@ def validate_initialization(root: Path) -> dict:
         if not rows or len(rows) != record["count"]:
             raise BusinessError(t("training.entry_count_mismatch"))
         for row in rows:
-            latent = within(root / "initialized", row["latent_path"])
+            latent = within(root / PREPROCESSED, row["latent_path"])
             if (
-                latent.relative_to(root / "initialized").as_posix() not in checksums
+                latent.relative_to(root / PREPROCESSED).as_posix() not in checksums
                 or not row["text"].strip()
                 or not 0 < int(row["num_frames"]) <= MAX_CLIP_FRAMES
             ):
@@ -537,7 +538,7 @@ def run_command(
         "--config",
         str(write_trainer_config(run_root)),
         "--manifest",
-        str(root / "initialized/manifest.jsonl"),
+        str(root / PREPROCESSED / "manifest.jsonl"),
         "--output-dir",
         str(run_root / "checkpoints"),
         "--init-checkpoint",

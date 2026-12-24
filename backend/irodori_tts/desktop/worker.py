@@ -36,6 +36,7 @@ from .resources import (
     resolve_resources,
 )
 from .storage import (
+    PREPROCESSED,
     clean_project,
     digest,
     identity,
@@ -63,7 +64,8 @@ PREVIEW_TEXT = "こんにちは。今日はとてもいい天気ですね。ゆ�
 def initialize(payload: dict, channel: TaskChannel, resources: dict) -> dict:
     import torch
 
-    from .manifest import latent_cache, prepare_local_manifest, prune_latent_cache
+    from .latent_cache import LatentCache
+    from .manifest import prepare_local_manifest
 
     channel.emit("sources", sources=runtime_sources())
     torch.backends.cuda.matmul.allow_tf32 = True
@@ -108,12 +110,13 @@ def initialize(payload: dict, channel: TaskChannel, resources: dict) -> dict:
             "duration": sum(item["duration"] for item in items),
             "created": now(),
         }
-        published = root / "initialized"
+        published = root / PREPROCESSED
         backup = within(root, "temp/initialization.previous")
         try:
             clean_project(root, "temp/initialization")
             clean_project(root, "temp/initialization.previous")
             stage = within(root, "temp/initialization")
+            latents = LatentCache(root, CODEC_REVISION)
             stage.mkdir(parents=True)
             # Managed copies are encoded in place: they cannot change while the lock is held.
             voice_captions = clean_captions(project.get("voice_captions"))
@@ -153,7 +156,7 @@ def initialize(payload: dict, channel: TaskChannel, resources: dict) -> dict:
                     codec_path=resources["codec"],
                     cancel=channel.stopped,
                     progress=encoded,
-                    cache=latent_cache(root),
+                    cache=latents,
                 )
             except TaskCancelled:
                 raise
@@ -193,7 +196,7 @@ def initialize(payload: dict, channel: TaskChannel, resources: dict) -> dict:
                     write_json(path, run)
             clean_project(root, "temp/initialization.previous")
             try:
-                prune_latent_cache(root, [item.get("sha256") for item in project["materials"]])
+                latents.prune([item.get("sha256") for item in project["materials"]])
             except OSError:
                 # Only a cache: the published data is complete either way.
                 traceback.print_exc()
@@ -205,7 +208,7 @@ def initialize(payload: dict, channel: TaskChannel, resources: dict) -> dict:
                 try:
                     if backup.exists():
                         if published.exists():
-                            clean_project(root, "initialized")
+                            clean_project(root, PREPROCESSED)
                         backup.replace(published)
                     clean_project(root, "temp/initialization")
                 except Exception:

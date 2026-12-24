@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import queue
-import shutil
 import threading
 import time
 from pathlib import Path
@@ -18,45 +17,12 @@ from irodori_tts.desktop.messages import BusinessError, fmt, t
 from irodori_tts.task_control import check_cancel
 
 from . import MAX_CLIP_FRAMES
+from .latent_cache import LatentCache, link
 from .materials import clean_captions, training_text
-from .resources import CODEC_REVISION
-from .storage import identity
 
-# Latents by audio content, for every recording the project has encoded: a rebuild encodes
-# only audio it has not seen. One folder per codec revision, since another codec encodes the
-# same audio differently.
-LATENT_CACHE = "temp/cache/latents"
 # Files the reader thread decodes ahead of the encoder.
 READ_AHEAD = 4
 PROGRESS_INTERVAL = 0.1
-
-
-def latent_cache(root: Path) -> Path:
-    return root / LATENT_CACHE / CODEC_REVISION
-
-
-def prune_latent_cache(root: Path, keep) -> None:
-    """Drop cached latents of audio no recording has any more, and other codecs' folders."""
-    folder = latent_cache(root)
-    keep = {f"{key}.pt" for key in keep if key}
-    if folder.parent.is_dir():
-        for other in folder.parent.iterdir():
-            if other != folder:
-                shutil.rmtree(other, ignore_errors=True)
-    if folder.is_dir():
-        for path in folder.iterdir():
-            if path.name not in keep:
-                path.unlink(missing_ok=True)
-
-
-def _link(source: Path, target: Path) -> None:
-    """`target` with the content of `source`: a hard link, or a copy where links fail."""
-    temporary = target.with_name(f".{target.name}.{identity()}.tmp")
-    try:
-        os.link(source, temporary)
-    except OSError:
-        shutil.copyfile(source, temporary)
-    temporary.replace(target)
 
 
 def _checked(latent: torch.Tensor, item: dict) -> torch.Tensor:
@@ -83,7 +49,7 @@ def prepare_local_manifest(
     device: str = "cuda",
     cancel=None,
     progress=None,
-    cache: Path | None = None,
+    cache: LatentCache | None = None,
 ):
     """Encode managed local audio with the same codec and manifest format as the CLI.
 
@@ -93,8 +59,6 @@ def prepare_local_manifest(
     the end. A failure carries the index of the recording it stopped at (`index`)."""
     output_manifest.parent.mkdir(parents=True, exist_ok=True)
     latent_dir.mkdir(parents=True, exist_ok=True)
-    if cache is not None:
-        cache.mkdir(parents=True, exist_ok=True)
     began = time.perf_counter()
     total = len(items)
     frames: list[int | None] = [None] * total
@@ -109,10 +73,6 @@ def prepare_local_manifest(
             reported = current
             progress(done, total)
 
-    def cached(item) -> Path | None:
-        key = item.get("sha256")
-        return cache / f"{key}.pt" if cache is not None and key else None
-
     def failing(exc: BaseException, index: int) -> BaseException:
         if not hasattr(exc, "index"):
             exc.index = index
@@ -121,19 +81,19 @@ def prepare_local_manifest(
     misses = []
     for index, item in enumerate(items):
         check_cancel(cancel)
-        source = cached(item)
-        if source is None or not source.is_file():
+        source = cache.find(item.get("sha256")) if cache is not None else None
+        if source is None:
             misses.append(index)
             continue
         try:
             latent = _checked(torch.load(source, map_location="cpu", weights_only=True), item)
         except Exception:
             # A damaged entry is only a cache miss.
-            source.unlink(missing_ok=True)
+            cache.discard(item["sha256"])
             misses.append(index)
             continue
         try:
-            _link(source, latent_dir / f"{item['id']}.pt")
+            link(source, latent_dir / f"{item['id']}.pt")
         except Exception as exc:
             raise failing(exc, index) from None
         frames[index] = int(latent.shape[0])
@@ -149,7 +109,7 @@ def prepare_local_manifest(
         codec = DACVAECodec.load(repo_id=codec_path, device=device, dtype=torch.float32)
         print(f"[timing] codec load {time.perf_counter() - loading:.2f} s", flush=True)
         encoding = time.perf_counter()
-        _encode(items, misses, codec, latent_dir, cached, frames, cancel, advance, failing)
+        _encode(items, misses, codec, latent_dir, cache, frames, cancel, advance, failing)
         print(
             f"[timing] encoding {time.perf_counter() - encoding:.2f} s ({len(misses)} recordings)",
             flush=True,
@@ -175,7 +135,7 @@ def prepare_local_manifest(
     return rows
 
 
-def _encode(items, misses, codec, latent_dir, cached, frames, cancel, advance, failing):
+def _encode(items, misses, codec, latent_dir, cache, frames, cancel, advance, failing):
     """Encode the recordings at `misses`: read ahead in one thread, save in another."""
     rate = codec.sample_rate
     loaded: queue.Queue = queue.Queue(maxsize=READ_AHEAD)
@@ -231,8 +191,8 @@ def _encode(items, misses, codec, latent_dir, cached, frames, cancel, advance, f
                 item = items[index]
                 target = latent_dir / f"{item['id']}.pt"
                 torch.save(latent, target)
-                if (source := cached(item)) is not None:
-                    _link(target, source)
+                if cache is not None:
+                    cache.keep(item.get("sha256"), target)
         except BaseException as exc:
             errors.append(failing(exc, index))
             stop.set()

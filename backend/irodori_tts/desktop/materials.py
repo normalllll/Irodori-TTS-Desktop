@@ -19,7 +19,10 @@ from irodori_tts.desktop.messages import BusinessError, fmt, t
 from irodori_tts.text_normalization import normalize_text
 
 from . import MAX_CLIP_SECONDS
+from .file_names import AUDIO_SUFFIXES, recording_path
 from .storage import (
+    CACHE,
+    RECORDINGS,
     digest,
     identity,
     load_project,
@@ -30,7 +33,6 @@ from .storage import (
     write_json,
 )
 
-AUDIO_SUFFIXES = {".wav", ".flac", ".ogg", ".mp3", ".aiff", ".aif"}
 # Transcripts come from many editors: Excel on Japanese Windows saves CSV as cp932,
 # Chinese systems often use GB18030. UTF-8 (with or without BOM) is tried first.
 TEXT_ENCODINGS = ("utf-8-sig", "cp932", "gb18030")
@@ -63,7 +65,7 @@ def inspect_audio(path: Path) -> tuple[float, str]:
 # signed bytes, base64-encoded. A project keeps them in one file beside its other caches; an
 # entry is valid for the audio content (sha256) it was drawn from.
 PEAK_COUNT = 200
-PEAKS_FILE = "temp/cache/peaks.json"
+PEAKS_FILE = f"{CACHE}/peaks.json"
 
 
 def waveform_peaks(path: Path, count: int = PEAK_COUNT) -> str:
@@ -266,6 +268,17 @@ def _unique_name(relative: str, taken: set[str]) -> str:
     raise AssertionError("unreachable")
 
 
+def _audio_path(root: Path, project: dict, existing: dict | None, name: str, suffix: str) -> Path:
+    """Where the project keeps a recording's audio: where it is, or under the recording's own
+    name for a new one and for one whose audio now has another extension."""
+    if existing and Path(existing["path"]).suffix == suffix.lower():
+        return within(root, existing["path"])
+    folder = within(root, RECORDINGS)
+    folder.mkdir(exist_ok=True)
+    taken = {Path(item["path"]).name for item in project["materials"]}
+    return within(root, recording_path(folder, name, suffix, taken).relative_to(root))
+
+
 def import_materials(root: Path, folder: Path, csv_path: Path | None = None) -> list[dict]:
     """Copy recordings into the project. Recordings that cannot be trained on are excluded;
     a re-import keeps transcripts and choices the new import does not provide."""
@@ -326,7 +339,7 @@ def import_materials(root: Path, folder: Path, csv_path: Path | None = None) -> 
                 # A same-named file from another folder is a different recording: keep both.
                 item_id, file_name = identity(), _unique_name(relative, taken)
                 taken.add(file_name)
-            destination = within(root, f"source/{item_id}{original.suffix.lower()}")
+            destination = _audio_path(root, project, existing, file_name, original.suffix)
             path = destination.relative_to(root).as_posix()
             # Fields this import does not decide (such as the source check cache) carry over.
             base = {key: value for key, value in (existing or {}).items() if key != "auto_excluded"}
@@ -408,16 +421,14 @@ def waiting_project_lock(root: Path, timeout: float = LOCK_WAIT_SECONDS):
         yield
 
 
-def _place_audio(root: Path, item_id: str, audio: Path, move: bool) -> Path:
-    """Copy (or move) a recording's audio to the project's copy for `item_id`."""
-    destination = within(root, f"source/{item_id}{audio.suffix.lower()}")
+def _place_audio(destination: Path, audio: Path, move: bool) -> None:
+    """Copy (or move) a recording's audio to the project's copy."""
     if audio.resolve() != destination.resolve():
         temporary = destination.with_suffix(destination.suffix + ".tmp")
         shutil.copyfile(audio, temporary)
         temporary.replace(destination)
         if move:
             audio.unlink(missing_ok=True)
-    return destination
 
 
 def place_transcribing(root: Path, entries: list[dict], task_id: str) -> None:
@@ -442,9 +453,10 @@ def place_transcribing(root: Path, entries: list[dict], task_id: str) -> None:
                     continue
                 item_id, file_name = identity(), _unique_name(entry["name"], taken)
                 taken.add(file_name)
-                destination = within(root, f"source/{item_id}{Path(entry['audio']).suffix.lower()}")
+                audio = Path(entry["audio"])
+                destination = _audio_path(root, project, None, file_name, audio.suffix)
                 copied.append(destination)
-                _place_audio(root, item_id, Path(entry["audio"]), entry.get("move"))
+                _place_audio(destination, audio, entry.get("move"))
                 duration, error = inspect_audio(destination)
                 item = {
                     "id": item_id,
@@ -557,7 +569,8 @@ def import_transcribed(root: Path, entries: list[dict], replaced=()) -> list[dic
             else:
                 item_id, file_name = identity(), _unique_name(entry["name"], taken)
                 taken.add(file_name)
-            destination = _place_audio(root, item_id, audio, entry.get("move"))
+            destination = _audio_path(root, project, existing or placed, file_name, audio.suffix)
+            _place_audio(destination, audio, entry.get("move"))
             path = destination.relative_to(root).as_posix()
             if existing and existing["path"] != path:
                 previous = within(root, existing["path"])
@@ -674,7 +687,7 @@ def edit_material(
         replaced = replacement is not None and digest(replacement) != item.get("sha256")
         if replaced:
             destination = within(root, item["path"])
-            temporary = destination.with_suffix(".tmp")
+            temporary = destination.with_suffix(destination.suffix + ".tmp")
             shutil.copyfile(replacement, temporary)
             temporary.replace(destination)
             item["source"] = str(replacement.resolve())

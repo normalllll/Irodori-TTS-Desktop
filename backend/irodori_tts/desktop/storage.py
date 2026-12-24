@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import stat
+import threading
 import time
 import uuid
 from contextlib import contextmanager
@@ -16,6 +17,7 @@ from pathlib import Path
 from irodori_tts.desktop.messages import BusinessError, error_message, fmt, t
 
 from . import ASR_DEFAULT_CHECK, ASR_DEFAULT_MAIN, PROJECT_VERSION
+from .file_names import DEVICES
 from .messages import persist, restore
 
 
@@ -33,16 +35,18 @@ def stamp() -> str:
     return f"{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:4]}"
 
 
-# Names Windows keeps for devices, whatever the extension.
-_DEVICES = {"con", "prn", "aux", "nul", *(f"com{n}" for n in range(1, 10))}
-_DEVICES |= {f"lpt{n}" for n in range(1, 10)}
+# The folders of a project beside its runs: the copies of its recordings, what preprocessing
+# made of them, and what can be made again at any time.
+RECORDINGS = "recordings"
+PREPROCESSED = "preprocessed"
+CACHE = "cache"
 
 
 def folder_name(text: str, limit: int = 40) -> str:
     """text as a folder name Windows accepts: forbidden and control characters become _,
     no leading or trailing dots and spaces, at most limit characters (paths stay short)."""
     name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", str(text)).strip(" .")[:limit].strip(" .")
-    if not name or name.split(".")[0].lower() in _DEVICES:
+    if not name or name.split(".")[0].lower() in DEVICES:
         name = f"_{name}"
     return name
 
@@ -158,7 +162,7 @@ def remove_tree(root: Path, directory: Path) -> None:
 
 
 def clean_project(root: Path, relative: str) -> None:
-    if relative not in {"initialized", "temp/initialization"} and not relative.startswith("temp/"):
+    if relative not in {PREPROCESSED, "temp/initialization"} and not relative.startswith("temp/"):
         raise BusinessError(t("storage.directory_is_not_in_the_cleanup_allowlist"))
     target = removable(root, relative)
     if target.is_file():
@@ -218,7 +222,7 @@ def create_project(parent: Path, name: str) -> Path:
     parent.mkdir(parents=True, exist_ok=True)
     root = free_folder(parent, folder_name(name))
     root.mkdir()
-    for directory in ("source", "runs", "temp"):
+    for directory in (RECORDINGS, "runs", "temp"):
         (root / directory).mkdir()
     save_project(
         root,
@@ -266,6 +270,9 @@ def reconcile_sources(root: Path, project: dict) -> bool:
         save_project(root, project)
     return changed
 
+
+# How long a project that could not be upgraded is left alone before it is tried again.
+UPGRADE_RETRY_SECONDS = 5.0
 
 THEMES = ("system", "light", "dark")
 
@@ -320,6 +327,13 @@ def merge_defaults(value, defaults):
     return result
 
 
+def upgrade_module():
+    # It builds on this module.
+    from . import project_upgrade
+
+    return project_upgrade
+
+
 class AppStore:
     def __init__(self, root: Path):
         self.root = root.resolve()
@@ -355,6 +369,10 @@ class AppStore:
             value for value in self.settings["ignored_projects"] if isinstance(value, str)
         ]
         self.saved = self._serialized() if loaded else None
+        # Projects a task works on now, which are not upgraded; the server says which.
+        self.busy_projects = set
+        self.upgrading = threading.Lock()
+        self.upgrade_errors: dict[Path, tuple[float, Exception]] = {}
 
     def _serialized(self) -> str:
         return json.dumps(persist(self.settings), ensure_ascii=False, sort_keys=True)
@@ -383,9 +401,13 @@ class AppStore:
         path = Path(value)
         if not path.is_absolute():
             path = self.root / path
-            return path if not must_exist or path.exists() else None
+            if path.exists():
+                return path
+            return upgrade_module().moved_recording(path) or (None if must_exist else path)
         if path.exists():
             return path
+        if moved := upgrade_module().moved_recording(path):
+            return moved
         parts = path.parts[1:]
         for count in range(min(len(parts), 3), 0, -1):
             candidate = self.root.joinpath(*parts[-count:])
@@ -403,8 +425,33 @@ class AppStore:
         # A drive that is gone (a removed USB disk) falls back to the default location.
         return path if Path(path.anchor).exists() else self.root / "projects"
 
+    def _open(self, root: Path) -> dict:
+        """The project in root, upgraded first when an earlier version wrote it. An upgrade
+        that failed is tried again after a while, not on every look at the list."""
+        try:
+            return load_project(root)
+        except BusinessError:
+            if not upgrade_module().needs_upgrade(root):
+                raise
+        key = root.resolve()
+        # Asked before the lock is taken: the answer waits for a lock of its own.
+        busy = key in {Path(value).resolve() for value in self.busy_projects()}
+        with self.upgrading:
+            failed, error = self.upgrade_errors.get(key, (None, None))
+            if failed is not None and time.monotonic() - failed < UPGRADE_RETRY_SECONDS:
+                raise error
+            try:
+                if busy:
+                    raise BusinessError(t("storage.a_project_task_is_running_wait_for"))
+                upgrade_module().upgrade_project(root)
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                self.upgrade_errors[key] = (time.monotonic(), exc)
+                raise
+            self.upgrade_errors.pop(key, None)
+        return load_project(root)
+
     def register(self, root: Path) -> dict:
-        project = load_project(root)
+        project = self._open(root)
         resolved = root.resolve()
         kept = []
         # A migrated project retains its business ID and replaces its old location.
@@ -417,9 +464,9 @@ class AppStore:
                 if location.resolve() == resolved:
                     continue
                 try:
-                    if load_project(location)["id"] == project["id"]:
+                    if read_json(location / "project.json")["id"] == project["id"]:
                         continue
-                except (OSError, ValueError, KeyError):
+                except (OSError, ValueError, KeyError, TypeError):
                     pass
             kept.append(previous)
         stored = self.portable(resolved)
@@ -473,7 +520,7 @@ class AppStore:
                 found.append(entry)
                 continue
             try:
-                load_project(location)
+                self._open(location)
             except (OSError, ValueError, KeyError) as exc:
                 found.append({**entry, "reason": "unreadable", "error": error_message(exc)})
         return found
@@ -483,7 +530,7 @@ class AppStore:
         project."""
         if stored not in self.settings["projects"]:
             raise BusinessError(t("storage.project_not_listed"))
-        project = load_project(folder)
+        project = read_json(folder / "project.json")
         expected = self._record(stored).get("id")
         if expected and project["id"] != expected:
             raise BusinessError(
@@ -551,7 +598,7 @@ class AppStore:
             if location is None:
                 continue
             try:
-                project = load_project(location)
+                project = self._open(location)
             except (OSError, ValueError, KeyError):
                 continue
             portable = self.portable(location)
