@@ -37,9 +37,15 @@ const STATUSES = [
 ]
 
 function useTaskLabel() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   return (task: TaskView) => {
-    const when = task.created.slice(5, 16).replace('T', ' ')
+    const when = new Date(task.created).toLocaleString(i18n.language, {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
     const status = STATUSES.includes(task.status)
       ? t(`page_settings.status_${task.status}`)
       : task.status

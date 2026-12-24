@@ -38,6 +38,26 @@ describe('settings page', () => {
     expect(errors).toEqual([])
   }, 60_000)
 
+  it('gives the time of a task in the time zone of the computer', async () => {
+    const page = await browser.newPage({
+      viewport: SIZES.laptop,
+      locale: 'en-US',
+      timezoneId: 'Asia/Tokyo',
+    })
+    await page.goto(new URL('/settings?scenario=failed', server.url).href)
+    // The mock's training has just been started.
+    const label = await page.getByRole('combobox', { name: 'Task', exact: true }).textContent()
+    const minutes = await page.evaluate((label) => {
+      const [, month, day, hour, minute] = /(\d+)\/(\d+), (\d+):(\d+)/.exec(label)!.map(Number)
+      const now = new Date()
+      const shown = new Date(now.getFullYear(), month! - 1, day, hour, minute)
+      return (now.getTime() - shown.getTime()) / 60_000
+    }, label!)
+    expect(minutes).toBeGreaterThanOrEqual(0)
+    expect(minutes).toBeLessThan(3)
+    await page.close()
+  }, 60_000)
+
   it('reads a task log, exports diagnostics and cleans storage', async () => {
     const { page, errors } = await open('failed')
     await page.getByRole('button', { name: 'View log' }).click()
