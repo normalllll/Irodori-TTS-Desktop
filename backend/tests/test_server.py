@@ -14,12 +14,13 @@ import tempfile
 import time
 import unittest
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
-from irodori_tts.desktop import messages, model_files
+from irodori_tts.desktop import asr, messages, model_files
 from irodori_tts.desktop.base_models import base_record
 from irodori_tts.desktop.storage import (
     create_project,
@@ -48,6 +49,15 @@ DEVICE = {
     "cpu": "CPU",
     "memory": 1,
 }
+
+
+@contextmanager
+def patch_asr(name, **options):
+    """Replace what tells which speech recognition files are missing, for the routes and for
+    the list of models itself."""
+    stand_in = Mock(**options)
+    with patch.object(asr, name, stand_in), patch.object(asr.catalog, name, stand_in):
+        yield
 
 
 class ServerCase(unittest.TestCase):
@@ -222,7 +232,7 @@ class ResourceTests(ServerCase):
         keys = {item["key"] for item in listing["downloads"]}
         self.assertIn(model_files.SPEECH, keys)
         with (
-            patch("irodori_tts.desktop.asr.missing_addons", return_value=["qwen3-asr"]),
+            patch_asr("missing_addons", return_value=["qwen3-asr"]),
             patch("irodori_tts.desktop.model_files.shared_ready", return_value=False),
         ):
             answer = self.post("/v1/resources/downloads", {"keys": ["speech", "qwen3-asr"]})
@@ -460,8 +470,8 @@ class ProjectTests(ServerCase):
         )
         body = {"folder": str(folder), "csv": str(transcript), "split": True}
         with (
-            patch("irodori_tts.desktop.asr.missing_addons", return_value=[]),
-            patch("irodori_tts.desktop.asr.missing_models", return_value=[]),
+            patch_asr("missing_addons", return_value=[]),
+            patch_asr("missing_models", return_value=[]),
             patch("irodori_tts.server.tasks.require_ready"),
         ):
             self.state.tasks.current = {"id": "t", "kind": "train", "status": TaskState.RUNNING}
@@ -486,8 +496,8 @@ class ProjectTests(ServerCase):
     def test_transcription_installs_what_it_needs_first(self):
         pid = self.create()["id"]
         with (
-            patch("irodori_tts.desktop.asr.missing_addons", return_value=["qwen3-asr"]),
-            patch("irodori_tts.desktop.asr.missing_models", return_value=[]),
+            patch_asr("missing_addons", return_value=["qwen3-asr"]),
+            patch_asr("missing_models", return_value=[]),
         ):
             answer = self.post(
                 f"/v1/projects/{pid}/transcribe",
@@ -594,14 +604,12 @@ class TranscriptionModelTests(ServerCase):
     def setUp(self):
         super().setUp()
         self.ready = set()
-        for target, options in (
-            ("irodori_tts.desktop.asr.missing_addons", {"return_value": []}),
-            ("irodori_tts.desktop.asr.missing_models", {"side_effect": self.missing}),
-            ("irodori_tts.server.tasks.require_ready", {}),
+        for replaced in (
+            patch_asr("missing_addons", return_value=[]),
+            patch_asr("missing_models", side_effect=self.missing),
+            patch("irodori_tts.server.tasks.require_ready"),
         ):
-            patcher = patch(target, **options)
-            patcher.start()
-            self.addCleanup(patcher.stop)
+            self.enterContext(replaced)
         self.pid = self.post("/v1/projects", {"name": "Lines"}).json()["id"]
 
     def missing(self, backends):

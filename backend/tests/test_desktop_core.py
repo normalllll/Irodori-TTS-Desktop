@@ -25,6 +25,8 @@ import torch
 
 from irodori_tts.config import load_config_yaml
 from irodori_tts.desktop import asr, base_models
+from irodori_tts.desktop.asr import addons, importing, recognition
+from irodori_tts.desktop.asr.addons import isolation_environment
 from irodori_tts.desktop.base_models import SMALL_ARCHITECTURE
 from irodori_tts.desktop.exports import export_audio_file, export_project, import_project, redact
 from irodori_tts.desktop.materials import (
@@ -33,7 +35,9 @@ from irodori_tts.desktop.materials import (
     mark_reviewed,
     materials_fingerprint,
     not_japanese,
+    place_transcribing,
     project_peaks,
+    record_transcripts,
     text_edited,
     text_protected,
     waveform_peaks,
@@ -1611,7 +1615,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertAlmostEqual(segments[1][0], 12.8 - 0.15, places=2)
 
     def test_whisper_decodes_greedily_and_writes_no_more_tokens_than_its_clips_need(self):
-        self.assertEqual(asr.WHISPER_LARGE_V3_SETTINGS["num_beams"], 1)
+        self.assertEqual(recognition.WHISPER_LARGE_V3_SETTINGS["num_beams"], 1)
         generated, chunked = [], []
 
         class Features:
@@ -1663,10 +1667,10 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         fake.WhisperProcessor = SimpleNamespace(from_pretrained=lambda *_args: processor)
         with (
             patch.dict(sys.modules, {"transformers": fake}),
-            patch.object(asr, "_half", return_value=None),
-            patch.object(asr, "_device", return_value="cpu"),
+            patch.object(recognition, "_half", return_value=None),
+            patch.object(recognition, "_device", return_value="cpu"),
         ):
-            recognizer = asr.load_whisper({"m": Path("m")}, 4, {"num_beams": 1})
+            recognizer = recognition.load_whisper({"m": Path("m")}, 4, {"num_beams": 1})
             texts = recognizer.transcribe([tone(2), tone(90), tone(7)])
         # Clips that fit Whisper's 30 s window are decoded together; a longer one is cut into
         # windows by the pipeline. The order of the texts is the order of the clips.
@@ -1715,7 +1719,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             }
         }
         heard = [["ひとつめです", "二つ目です", "三つめです"]]
-        with patch.object(asr, "transcribe_units", return_value=heard):
+        with patch.object(importing, "transcribe_units", return_value=heard):
             result, _channel = self.run_import(check=None, only=[source], given=given)
         self.assertEqual((result["imported"], result["needs_review"]), (3, 0))
         items = load_project(self.root)["materials"]
@@ -1731,19 +1735,19 @@ class AutomaticTranscriptionTests(unittest.TestCase):
 
     def test_a_division_the_recognizer_does_not_support_is_marked_for_review(self):
         text = "聖杯？ 大釜じゃねえの、ダグザの。へえ、そっか。"
-        pieces, trusted = asr.divide_text(text, ["聖杯大釜じゃねえの", "ダグザのへえそっか"])
+        pieces, trusted = importing.divide_text(text, ["聖杯大釜じゃねえの", "ダグザのへえそっか"])
         self.assertEqual(pieces, ["聖杯？ 大釜じゃねえの、", "ダグザの。へえ、そっか。"])
         self.assertTrue(trusted)
-        pieces, trusted = asr.divide_text(text, ["全然", "ちがう", "ことば"])
+        pieces, trusted = importing.divide_text(text, ["全然", "ちがう", "ことば"])
         self.assertEqual(len(pieces), 3)
         self.assertFalse(trusted)
-        self.assertEqual(asr.divide_text(" 一つ。 ", ["x"]), (["一つ。"], True))
+        self.assertEqual(importing.divide_text(" 一つ。 ", ["x"]), (["一つ。"], True))
 
     def test_segments_keep_their_source_and_time_range(self):
         staging = self.root / "temp" / "asr-test"
         # A file that cannot be read is left out and named, not the end of the import.
         (self.folder / "broken.wav").write_bytes(b"not audio")
-        units, stats = asr.prepare_units(self.root, self.folder, staging, split=True)
+        units, stats = importing.prepare_units(self.root, self.folder, staging, split=True)
         self.assertEqual(
             stats,
             {
@@ -1770,7 +1774,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             self.assertAlmostEqual(sf.info(unit["audio"]).duration, end - start, delta=0.002)
             self.assertAlmostEqual(unit["length"] / 16000, end - start, delta=0.002)
             self.assertAlmostEqual(
-                len(asr.load_clip(unit["audio"])) / 16000, end - start, delta=0.002
+                len(recognition.load_clip(unit["audio"])) / 16000, end - start, delta=0.002
             )
             self.assertEqual(unit["source"], str((self.folder / "long.wav").resolve()))
         whole = {u["name"]: u for u in units if not u["segment"]}
@@ -1778,7 +1782,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertEqual(whole["short.wav"]["audio"], self.folder / "short.wav")
         self.assertFalse(whole["short.wav"]["move"])
         shutil.rmtree(staging)
-        units, stats = asr.prepare_units(self.root, self.folder, staging, split=False)
+        units, stats = importing.prepare_units(self.root, self.folder, staging, split=False)
         self.assertEqual(stats["segments"], 0)
         self.assertEqual(len(units), 3)
         self.assertTrue(all(u["segment"] is None for u in units))
@@ -1830,9 +1834,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
     def test_addon_environment_layers_over_the_application_and_wins(self):
         addons = self.base / "addons"
         self.assertEqual(asr.launch_environment({"kind": "transcribe", "addons": []}, {}), {})
-        environment = asr.isolation_environment(
-            ["qwen3-asr", "funasr"], {"PYTHONPATH": "x"}, addons
-        )
+        environment = isolation_environment(["qwen3-asr", "funasr"], {"PYTHONPATH": "x"}, addons)
         self.assertEqual(
             environment["PYTHONPATH"],
             os.pathsep.join([str(addons / "qwen3-asr"), str(addons / "funasr"), "x"]),
@@ -1844,7 +1846,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         probe = "import tqdm, sys; print(tqdm.__version__)"
         with_addon = subprocess.run(
             [sys.executable, "-c", probe],
-            env={**os.environ, **asr.isolation_environment(["qwen3-asr"], os.environ, addons)},
+            env={**os.environ, **isolation_environment(["qwen3-asr"], os.environ, addons)},
             capture_output=True,
             text=True,
             check=True,
@@ -1856,7 +1858,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertNotEqual(without, "isolated")
 
     def installer(self, script):
-        return patch.object(asr, "find_installer", return_value=[sys.executable, "-c", script])
+        return patch.object(addons, "find_installer", return_value=[sys.executable, "-c", script])
 
     def test_addon_install_records_the_pins_and_cancel_leaves_nothing(self):
         addons = self.base / "addons"
@@ -1896,13 +1898,15 @@ class AutomaticTranscriptionTests(unittest.TestCase):
 
     def test_cross_check_flags_only_different_readings(self):
         self.assertFalse(
-            asr.readings_differ("今日はいい天気ですね。", "きょうは、いいてんきですね")
+            importing.readings_differ("今日はいい天気ですね。", "きょうは、いいてんきですね")
         )
-        self.assertTrue(asr.readings_differ("今日はいい天気ですね。", "今日は悪い天気ですね。"))
-        self.assertTrue(asr.readings_differ("ありがとう", ""))
+        self.assertTrue(
+            importing.readings_differ("今日はいい天気ですね。", "今日は悪い天気ですね。")
+        )
+        self.assertTrue(importing.readings_differ("ありがとう", ""))
         with patch("pyopenjtalk.g2p", side_effect=RuntimeError("no dictionary")):
-            self.assertFalse(asr.readings_differ("ありがとう！", "ありがとう"))
-            self.assertTrue(asr.readings_differ("ありがとう", "ありがと"))
+            self.assertFalse(importing.readings_differ("ありがとう！", "ありがとう"))
+            self.assertTrue(importing.readings_differ("ありがとう", "ありがと"))
 
     def fake_backends(self, channel=None, differ=("short.wav",)):
         """Recognizers that answer with the clip length; the check disagrees on `differ`."""
@@ -1916,22 +1920,22 @@ class AutomaticTranscriptionTests(unittest.TestCase):
                         channel.cancel = True
                     return [f"あ{round(len(clip) / 1600)}" + "い" * offset for clip in clips]
 
-                return asr.Recognizer(transcribe, lambda: None)
+                return recognition.Recognizer(transcribe, lambda: None)
 
             return load
 
         return calls, patch.dict(
-            asr.LOADERS,
+            recognition.LOADERS,
             {"qwen3-asr": make(0), "whisper-large-v3": make(0), "anime-whisper": make(1)},
         )
 
     def test_batches_fit_the_free_memory_and_keep_the_clip_order(self):
         gb = 1024**3
-        self.assertEqual(asr.fitting_batch(4, 0, 8 * gb), 4)
-        self.assertEqual(asr.fitting_batch(4, 2 * gb, gb), 1)
-        self.assertEqual(asr.fitting_batch(4, gb, 3 * gb), 3)
-        self.assertEqual(asr.fitting_batch(4, gb, -gb), 1)
-        self.assertEqual(asr.fitting_batch(4, gb, 20 * gb), 4)
+        self.assertEqual(recognition.fitting_batch(4, 0, 8 * gb), 4)
+        self.assertEqual(recognition.fitting_batch(4, 2 * gb, gb), 1)
+        self.assertEqual(recognition.fitting_batch(4, gb, 3 * gb), 3)
+        self.assertEqual(recognition.fitting_batch(4, gb, -gb), 1)
+        self.assertEqual(recognition.fitting_batch(4, gb, 20 * gb), 4)
 
         class Card:
             """5 GB free besides the weights. A clip costs 1 GB, and a batch of several loses
@@ -1967,14 +1971,14 @@ class AutomaticTranscriptionTests(unittest.TestCase):
                 card.peak = max(card.peak, card.reserved)
                 return [str(len(clip)) for clip in clips]
 
-            return asr.Recognizer(transcribe, lambda: None)
+            return recognition.Recognizer(transcribe, lambda: None)
 
         clips = [np.zeros(n, dtype=np.float32) for n in (5, 9, 1, 7, 3, 8, 2)]
         with (
-            patch.object(asr, "_cuda", return_value=SimpleNamespace(cuda=card)),
-            patch.dict(asr.LOADERS, {"whisper-large-v3": load}),
+            patch.object(recognition, "_cuda", return_value=SimpleNamespace(cuda=card)),
+            patch.dict(recognition.LOADERS, {"whisper-large-v3": load}),
         ):
-            texts = asr.run_backend(asr.backend_for("whisper-large-v3"), {}, clips)
+            texts = recognition.run_backend(asr.backend_for("whisper-large-v3"), {}, clips)
         self.assertEqual(texts, [str(len(clip)) for clip in clips])
         # The longest clip measures alone and the 3 GB left beside the system's 2 GB seem to
         # hold three; three cost 3.5 GB, so two at a time from then on.
@@ -2006,17 +2010,17 @@ class AutomaticTranscriptionTests(unittest.TestCase):
                     raise RuntimeError("CUDA error: out of memory")
                 return [str(len(clip)) for clip in clips]
 
-            return asr.Recognizer(transcribe, lambda: None)
+            return recognition.Recognizer(transcribe, lambda: None)
 
         clips = [np.zeros(n, dtype=np.float32) for n in (5, 9, 1, 7, 3, 8, 2)]
         card = SimpleNamespace(cuda=Card())
         # At most four at a time.
         backend = replace(asr.backend_for("whisper-large-v3"), batch=4)
         with (
-            patch.object(asr, "_cuda", return_value=card),
-            patch.dict(asr.LOADERS, {"whisper-large-v3": load}),
+            patch.object(recognition, "_cuda", return_value=card),
+            patch.dict(recognition.LOADERS, {"whisper-large-v3": load}),
         ):
-            texts = asr.run_backend(backend, {}, clips)
+            texts = recognition.run_backend(backend, {}, clips)
         self.assertEqual(texts, [str(len(clip)) for clip in clips])
         # One clip, a failed four, then two at a time: no batch grows past the half again.
         self.assertEqual(sizes, [1, 4, 2, 2, 2])
@@ -2025,14 +2029,14 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             def transcribe(clips):
                 raise RuntimeError("CUDA out of memory. Tried to allocate 2.00 GiB")
 
-            return asr.Recognizer(transcribe, lambda: None)
+            return recognition.Recognizer(transcribe, lambda: None)
 
         with (
-            patch.object(asr, "_cuda", return_value=card),
-            patch.dict(asr.LOADERS, {"whisper-large-v3": tight}),
+            patch.object(recognition, "_cuda", return_value=card),
+            patch.dict(recognition.LOADERS, {"whisper-large-v3": tight}),
             self.assertRaises(BusinessError),
         ):
-            asr.run_backend(asr.backend_for("whisper-large-v3"), {}, clips)
+            recognition.run_backend(asr.backend_for("whisper-large-v3"), {}, clips)
 
     def run_import(self, check="whisper-large-v3", channel=None, **extra):
         channel = channel or RecordingChannel()
@@ -2202,11 +2206,11 @@ class AutomaticTranscriptionTests(unittest.TestCase):
                 )
                 return ["あ"] * len(clips)
 
-            return asr.Recognizer(transcribe, lambda: None)
+            return recognition.Recognizer(transcribe, lambda: None)
 
         with (
-            patch.object(asr, "_cuda", return_value=None),
-            patch.dict(asr.LOADERS, {"qwen3-asr": load, "whisper-large-v3": load}),
+            patch.object(recognition, "_cuda", return_value=None),
+            patch.dict(recognition.LOADERS, {"qwen3-asr": load, "whisper-large-v3": load}),
         ):
             self.run_import(split=False)
         # Listed before the first clip: excluded, without text, marked as new.
@@ -2227,10 +2231,10 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         store = AppStore(self.base / "data")
         store.register(self.root)
         before = load_project(self.root)
-        units, _stats = asr.prepare_units(
+        units, _stats = importing.prepare_units(
             self.root, self.folder, self.base / "staging", split=False
         )
-        asr.place_transcribing(self.root, units, "killed")
+        place_transcribing(self.root, units, "killed")
         self.assertEqual(len(load_project(self.root)["materials"]), 3)
         # Left alone while the project's task still runs.
         recover_records(store, busy_projects=[str(self.root)])
@@ -2241,7 +2245,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
 
     def test_a_listing_that_fails_partway_leaves_no_audio_behind(self):
         before = (self.root / "project.json").read_bytes()
-        units, _stats = asr.prepare_units(
+        units, _stats = importing.prepare_units(
             self.root, self.folder, self.base / "staging", split=False
         )
         calls = []
@@ -2256,15 +2260,15 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             patch("irodori_tts.desktop.materials.inspect_audio", side_effect=inspect),
             self.assertRaises(OSError),
         ):
-            asr.place_transcribing(self.root, units, "partial")
+            place_transcribing(self.root, units, "partial")
         self.assertEqual((self.root / "project.json").read_bytes(), before)
         self.assertEqual(list((self.root / "recordings").iterdir()), [])
 
     def test_transcription_waits_for_another_holder_of_the_project_lock(self):
-        units, _stats = asr.prepare_units(
+        units, _stats = importing.prepare_units(
             self.root, self.folder, self.base / "staging", split=False
         )
-        asr.place_transcribing(self.root, units, "waiting")
+        place_transcribing(self.root, units, "waiting")
         held, release = threading.Event(), threading.Event()
 
         def hold():
@@ -2276,7 +2280,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         holder.start()
         held.wait(10)
         threading.Timer(0.5, release.set).start()
-        asr.record_transcripts(self.root, "waiting", {units[0]["placed"]: "待った"})
+        record_transcripts(self.root, "waiting", {units[0]["placed"]: "待った"})
         holder.join()
         texts = [item["text"] for item in load_project(self.root)["materials"]]
         self.assertIn("待った", texts)
@@ -2316,8 +2320,12 @@ class AutomaticTranscriptionTests(unittest.TestCase):
     def test_a_recording_heard_in_another_language_is_flagged_even_when_both_agree(self):
         units = [{"id": "a", "length": 1}, {"id": "b", "length": 1}, {"id": "c", "length": 1}]
         backends = [asr.BACKENDS[0], asr.BACKENDS[1]]
-        main = [asr.Heard("今は夜です", "zh"), asr.Heard("今は夜です", "ja"), "今は夜です"]
-        entries = asr.entries_for(units, backends, [main, ["今は夜です"] * 3])
+        main = [
+            recognition.Heard("今は夜です", "zh"),
+            recognition.Heard("今は夜です", "ja"),
+            "今は夜です",
+        ]
+        entries = importing.entries_for(units, backends, [main, ["今は夜です"] * 3])
         flags = [(e["asr"].get("language"), e["asr"]["needs_review"]) for e in entries]
         self.assertEqual(flags, [("zh", True), ("ja", False), (None, False)])
         self.assertEqual([not_japanese(e) for e in entries], [True, False, False])
@@ -2327,14 +2335,14 @@ class AutomaticTranscriptionTests(unittest.TestCase):
 
     def test_recordings_in_another_language_wait_outside_training_until_checked(self):
         def load(paths, batch):
-            return asr.Recognizer(
-                lambda clips: [asr.Heard("今は夜です", "zh")] * len(clips), lambda: None
+            return recognition.Recognizer(
+                lambda clips: [recognition.Heard("今は夜です", "zh")] * len(clips), lambda: None
             )
 
         def check(paths, batch):
-            return asr.Recognizer(lambda clips: ["今は夜です"] * len(clips), lambda: None)
+            return recognition.Recognizer(lambda clips: ["今は夜です"] * len(clips), lambda: None)
 
-        with patch.dict(asr.LOADERS, {"whisper-large-v3": load, "qwen3-asr": check}):
+        with patch.dict(recognition.LOADERS, {"whisper-large-v3": load, "qwen3-asr": check}):
             self.run_import(main="whisper-large-v3", check="qwen3-asr")
         items = load_project(self.root)["materials"]
         self.assertTrue(items and all(not_japanese(item) for item in items))
