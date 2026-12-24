@@ -38,7 +38,7 @@ body:
       label: Steps to reproduce
       description: From starting the app, as numbered steps. Name the page, button and model used.
       placeholder: |
-        1. Open Models, select "my-voice"
+        1. Open Models, select the project "my-speaker"
         2. Press Import recordings and choose a folder of 40 WAV files
         3. ...
     validations:

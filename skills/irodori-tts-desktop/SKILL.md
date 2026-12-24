@@ -1,6 +1,6 @@
 ---
 name: irodori-tts-desktop
-description: Generate Japanese speech with the Irodori TTS Desktop app and write its text tags. Use when asked to produce voice lines, narration, dialogue or audio samples through the app's MCP server or local API, to write or fix the [tags] and <scoped tags> of a text, to pick tag wordings, or to train or fine-tune a voice with the app's command line.
+description: Generate Japanese speech with the Irodori TTS Desktop app and write its text tags. Use when asked to produce voice lines, narration, dialogue or audio samples through the app's MCP server or local API, to write or fix the [tags] and <scoped tags> of a text, to pick tag wordings, or to train or fine-tune a LoRA model with the app's command line.
 ---
 
 # Irodori TTS Desktop
@@ -9,11 +9,28 @@ The app runs Irodori-TTS v5, a Japanese text-to-speech model. How the text is ta
 decides whether it sounds acted or read aloud: **untagged text comes out flat**, even with
 an emotional Style caption. Most of the work of a good request is writing the text.
 
+## Renamed in API version 2
+
+A breaking change: what was called a voice is a LoRA model. The old names are refused.
+
+| Before | Now |
+| --- | --- |
+| tool `list_voices` | `list_lora_models` (LoRA models only); base models: `list_base_models` |
+| argument and field `voice_id` | `lora_model_id` |
+| path `/v1/voices` | `/v1/lora-models`, `/v1/base-models` |
+| `voices[].base` | `lora_models[].base_name` |
+| data folder `voices/<id>/voice.json` | `lora_models/<id>/lora_model.json` |
+
+`voice_caption` and `cfg_voice` keep their names. Search the user's scripts, MCP configuration
+and prompts for the old names, for example with
+`grep -rnE "list_voices|voice_id|/v1/voices" <files>`. Tell the user what you find, and change it
+only after the user agrees. The README has the full table.
+
 ## What there is
 
 | Tool | Use |
 | --- | --- |
-| MCP server `irodori_tts.mcp_server` | `synthesize`, `synthesize_batch`, `get_task`, `list_voices` need the app open with Local API on in Settings. `search_tags`, `check_text`, `read_guide` work without it. |
+| MCP server `irodori_tts.mcp_server` | `synthesize`, `synthesize_batch`, `get_task`, `list_lora_models`, `list_base_models` need the app open with Local API on in Settings. `search_tags`, `check_text`, `read_guide` work without it. |
 | Local HTTP API | The same generation on `127.0.0.1:7863`; see the README. |
 | `python irodori_cli.py infer` / `train` | The fork's `infer.py` and `train.py`, run from `backend/` without the app. Guides: `running` and `training`. |
 
@@ -22,10 +39,11 @@ this folder, `backend/third_party/Irodori-TTS/skills/irodori-tts/` and its `docs
 
 ## Workflow
 
-1. **Pick the voice.** `list_voices` gives the base model and trained voices; pass one as
-   `voice_id`. With the base model, a `voice_caption` describes the voice only when the user
-   said something about it; otherwise leave it out and the model picks one that suits the
-   text. Settings left out use what the app saved for that voice.
+1. **Pick the model.** `list_lora_models` gives the trained and imported LoRA models; pass the
+   `id` of one as `lora_model_id`, or leave it out to speak with the base model. With the base
+   model, a `voice_caption` describes the voice only when the user said something about it;
+   otherwise leave it out and the model picks one that suits the text. Settings left out use
+   what the app saved for that model.
 2. **Decide the situation** before choosing any wording: narration, talk, character
    acting, close-mic or whispered, or an adult scene. It decides which wordings and how
    many tags (guide `tags`; adult scenes: guide `adult`).
@@ -95,10 +113,11 @@ joined by `and` or `with` are left off the pages; `search_tags` finds them.
 | `vocabulary/adult.md` | an adult scene, together with the adult guide | 28 / 97 | 1532 | ~800 tokens |
 <!-- end of vocabulary index -->
 
-## Training a voice
+## Training a LoRA model
 
-In the app, the Models page imports recordings, transcribes and checks them, and trains a
-voice on them; trained voices then appear in `list_voices`. Without the app,
+In the app, a project on the Models page holds the recordings of one speaker: import them,
+review the transcripts, preprocess and train. The LoRA models then appear in
+`list_lora_models`. Without the app,
 `python irodori_cli.py prepare-manifest` and `python irodori_cli.py train` take the fork's
 options (guide `training`: data, LoRA and full fine-tuning, resuming, memory). Tags in
 training transcripts follow the same rules as above.

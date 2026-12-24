@@ -8,8 +8,9 @@
 - `backend/`: the Python backend. `irodori_tts/server` is the FastAPI service the frontend calls
   (HTTP, plus task events over a WebSocket); generation, transcription, preprocessing and
   training run in worker processes (`irodori_tts/desktop/worker.py`). The data, task and model
-  logic lives in `irodori_tts/desktop`; speech recognition is the package `asr` in it. What the
-  page calls a model is a `voice` in the code and in the routes.
+  logic lives in `irodori_tts/desktop`; speech recognition is the package `asr` in it. A LoRA
+  model is a `lora_model` in the code, the routes and the files; `voice` is only the sound of a
+  voice (`voice_caption`, `cfg_scale_voice`), as upstream has it.
 - `backend/third_party/Irodori-TTS`: [our fork](https://github.com/normalllll/Irodori-TTS) of
   the original project, a pinned submodule. Change computation code there, as commits that
   could each be a pull request to the original project, in its commit style. Do not copy its
@@ -145,6 +146,21 @@ describe the thing in full. Training parameters show their English name beside t
 | The `low_vram` base model | INT8 quantized (lower VRAM use) | INT8 量化（显存占用低） |
 | The `fast` base model | MeanFlow (4 sampling steps) | MeanFlow（4 步采样） |
 
+## Data folder
+
+`DATA_VERSION` in `backend/irodori_tts/desktop/data_upgrade.py` is the version of the data
+folder's names. The server converts an older folder when it starts, before anything reads it;
+no other code knows the old names. Each step finds what is left to do by itself, rewritten files
+are first copied to `backup-data-v1`, and `data.json` records the version once nothing is left.
+That copy does not cover projects.
+The frontend's own stored state is converted by `app/src/stores/upgrade.ts`.
+
+## Local API
+
+`API_VERSION` in `backend/irodori_tts/api_changes.py` is the version of the local API and the MCP
+tools. Raise it with every breaking change and add the renamed names there: the API and the MCP
+server refuse them with the new name. The MCP server refuses an app with another version.
+
 ## Project folders
 
 `PROJECT_VERSION` in `backend/irodori_tts/desktop/storage.py` is the version of a project's
@@ -166,7 +182,7 @@ file is out of date.
 Base speech models are not pinned. The catalog in `backend/irodori_tts/desktop/base_models.py`
 names their repositories, and the app downloads the latest commit and records it in the
 resource folder's `base-models.json`. A base is identified by the architecture in its
-checkpoint's `config_json` metadata, and voices are matched to bases by it. Keep the
+checkpoint's `config_json` metadata, and LoRA models are matched to bases by it. Keep the
 `tokenizer/` folder beside every base checkpoint: without it the runtime fetches the tokenizer
 from the text encoder's repository.
 

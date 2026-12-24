@@ -11,7 +11,9 @@ finds what is left to do by itself, so an upgrade that was interrupted, or that 
 program held open, goes on at the next start. STATE is written once nothing is left.
 
 To go back to an earlier version: close the app, rename lora_models to voices, copy the contents of
-BACKUP over the data folder and delete STATE."""
+BACKUP over the data folder and delete STATE. That does not bring projects back: they are
+upgraded on their own (project_upgrade.py), and an earlier version does not open an upgraded one.
+Only a copy of the data folder, and of the projects kept elsewhere, made before the upgrade does."""
 
 from __future__ import annotations
 

@@ -7,7 +7,11 @@ caches in `temp/cache/`. Version 2 has `recordings/<file name>.<ext>`, `preproce
 Files are only ever renamed inside the project, following a plan written down first, and
 project.json is replaced last: until then the project counts as version 1, and doing it all
 again carries on where an interrupted attempt stopped. The project.json of before stays beside
-it as `project.v1.json`."""
+it as `project.v1.json`.
+
+There is no way back in the app. An earlier version does not open an upgraded project, not even
+with `project.v1.json` in place of project.json: that one names the files where they were. Whoever
+may want to go back copies the project's folder before the upgrade."""
 
 from __future__ import annotations
 
