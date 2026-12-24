@@ -121,3 +121,18 @@ it('stops a download from the status in the title bar and is ready again', async
   await status.getByText('Ready', { exact: true }).waitFor()
   expect(errors).toEqual([])
 }, 60_000)
+
+it('looks again at which LoRA models can be used when a download has ended', async () => {
+  const url = new URL('/generate?scenario=downloading', server.url)
+  const { page, errors } = await openApp(browser, url, SIZES.laptop)
+  const status = page.getByRole('region', { name: 'Status' })
+  await settle(page)
+  await status.getByText('Download models').waitFor()
+
+  const reloaded = page.waitForResponse((response) => response.url().endsWith('/v1/lora-models'))
+  await status.getByRole('button').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Stop', exact: true }).click()
+  await status.getByText('Ready', { exact: true }).waitFor()
+  await reloaded
+  expect(errors).toEqual([])
+}, 60_000)

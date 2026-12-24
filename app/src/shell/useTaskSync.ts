@@ -1,13 +1,15 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, type QueryKey } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { computeKey, computeStateOf } from '@/api/compute'
+import { loraModelKeys } from '@/api/loraModels'
 import { resourceKeys } from '@/api/resources'
 import { listTasks, settingsKeys } from '@/api/settings'
 import type { TaskEvent } from '@/api/types'
 import { showNotice } from '@/components/ui/toasts'
 import { onTaskEvent } from '@/api/taskEvents'
+import { KEYS as generationKeys } from '@/features/generate/queries'
 import { applyDownloadEvent, seedFromTasks, useDownloadStore } from '@/features/start/downloadStore'
 import { DOWNLOAD_KINDS } from '@/features/start/logic'
 import {
@@ -21,6 +23,15 @@ import { useTaskStore } from '@/stores/tasks'
 import { eventsFromTasks } from './statusState'
 
 const FINAL_EVENTS = new Set(['result', 'error', 'cancelled'])
+
+/** What depends on the installed models: LoRA models and runs cannot be used without their base. */
+const MODEL_FILES: QueryKey[] = [
+  resourceKeys.resources,
+  resourceKeys.asr,
+  loraModelKeys.all,
+  generationKeys.loraModels,
+  ['runs'],
+]
 
 const count = (value: unknown) => (Array.isArray(value) ? value.length : 0)
 
@@ -82,8 +93,7 @@ export function useTaskSync(): void {
       void queryClient.invalidateQueries({ queryKey: settingsKeys.tasks })
       void queryClient.invalidateQueries({ queryKey: settingsKeys.storage })
       if (DOWNLOAD_KINDS.has(event.kind) || event.kind === 'import_models') {
-        void queryClient.invalidateQueries({ queryKey: resourceKeys.resources })
-        void queryClient.invalidateQueries({ queryKey: resourceKeys.asr })
+        for (const queryKey of MODEL_FILES) void queryClient.invalidateQueries({ queryKey })
       }
       if (event.kind === 'import_models' && event.event === 'result') {
         showNotice(t('page_start.import_done_title'), importSummary(t, event))
@@ -118,7 +128,6 @@ export function useTaskSync(): void {
   // A download finishes one model at a time, and each changes what is installed.
   const current = useDownloadStore((state) => state.current)
   useEffect(() => {
-    void queryClient.invalidateQueries({ queryKey: resourceKeys.resources })
-    void queryClient.invalidateQueries({ queryKey: resourceKeys.asr })
+    for (const queryKey of MODEL_FILES) void queryClient.invalidateQueries({ queryKey })
   }, [current, queryClient])
 }
