@@ -388,6 +388,25 @@ describe('a project that could not be read', () => {
   }, 60_000)
 })
 
+describe('the list', () => {
+  it('says once that a search in categories finds nothing', async () => {
+    const { page, errors } = await open('')
+    await page.evaluate(async () => {
+      for (const name of ['旁白', '角色'])
+        await fetch('http://127.0.0.1:8765/v1/model-groups', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer mock-token', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        })
+    })
+    await page.getByRole('complementary').locator('input').fill('zzz')
+    await page.getByText('没有匹配的项目或模型。').first().waitFor()
+    expect(await page.getByText('没有匹配的项目或模型。').count()).toBe(1)
+    expect(errors).toEqual([])
+    await page.close()
+  }, 60_000)
+})
+
 describe('fit', () => {
   const states = [
     ['recordings', '?model=project:p-yui&step=recordings', '导入录音'],

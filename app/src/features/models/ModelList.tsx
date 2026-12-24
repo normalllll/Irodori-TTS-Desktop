@@ -533,10 +533,8 @@ export function ModelList({
             first={index === 0}
             actions={section.group && <GroupMenu group={section.group} editor={editor} />}
           >
-            {section.entries.length === 0 && !loading && (
-              <p className="m-0 px-2.5 text-xs text-muted">
-                {searching && section.total > 0 ? t('page_models.no_match') : section.empty}
-              </p>
+            {section.entries.length === 0 && !searching && !loading && (
+              <p className="m-0 px-2.5 text-xs text-muted">{section.empty}</p>
             )}
             {section.entries.map((entry) => {
               switch (entry.kind) {
@@ -572,6 +570,9 @@ export function ModelList({
             {section.id === 'trained' && <UnlistedProjects projects={unlisted} />}
           </Section>
         ))}
+        {searching && sections.every((section) => section.entries.length === 0) && (
+          <p className="m-0 px-2.5 text-xs text-muted">{t('page_models.no_match')}</p>
+        )}
       </div>
       {editor.dialog}
       {actions.dialog}
