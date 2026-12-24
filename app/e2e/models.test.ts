@@ -405,6 +405,17 @@ describe('the list', () => {
     expect(errors).toEqual([])
     await page.close()
   }, 60_000)
+
+  it('gives a project without its folder a row like the others in a narrow window', async () => {
+    const { page, errors } = await open('', { width: 1024, height: 640 })
+    await page.getByRole('button', { name: '列表' }).click()
+    const list = page.getByRole('dialog')
+    const missing = list.getByRole('button', { name: /找不到/ })
+    const other = list.getByRole('button', { name: /yui/ }).first()
+    expect((await missing.boundingBox())!.height).toBe((await other.boundingBox())!.height)
+    expect(errors).toEqual([])
+    await page.close()
+  }, 60_000)
 })
 
 describe('fit', () => {

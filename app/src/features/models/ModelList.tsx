@@ -606,16 +606,16 @@ export function ModelMenu({
     }
   const groupActions = { rename: instead(editor.rename), remove: instead(editor.remove) }
   const actions = useModelActions(() => setOpen(false))
+  const row = cn(
+    LIST_ITEM,
+    'w-full gap-2 border-0 bg-transparent text-left text-fg hover:bg-accent-soft data-popup-open:bg-accent-soft',
+  )
   const item = (key: ModelKey, avatar: AvatarSource, muted?: boolean) => (
     <button
       type="button"
       aria-current={selected === key ? 'page' : undefined}
       onClick={() => choose(key)}
-      className={cn(
-        LIST_ITEM,
-        'w-full gap-2 border-0 bg-transparent text-left text-fg hover:bg-accent-soft data-popup-open:bg-accent-soft',
-        selected === key && 'font-bold text-accent-text',
-      )}
+      className={cn(row, selected === key && 'font-bold text-accent-text')}
     >
       <ModelAvatar source={avatar} size={20} muted={muted} />
       <span className="min-w-0 truncate" title={avatar.name}>
@@ -665,8 +665,26 @@ export function ModelMenu({
                       trigger={item(`project:${entry.project.id}`, projectAvatar(entry.project))}
                     />
                   )
-                case 'unavailable':
-                  return <UnavailableItem key={entry.project.location} project={entry.project} />
+                case 'unavailable': {
+                  const { project } = entry
+                  return (
+                    <UnavailablePopover
+                      key={project.location}
+                      project={project}
+                      trigger={
+                        <button type="button" className={row}>
+                          <ModelAvatar source={unavailableAvatar(project)} size={20} muted />
+                          <span className="min-w-0 flex-1 truncate" title={project.name}>
+                            {project.name}
+                          </span>
+                          <span className="shrink-0 text-[11.5px] font-semibold">
+                            <ToneText tone="warn">{t(unavailableText(project))}</ToneText>
+                          </span>
+                        </button>
+                      }
+                    />
+                  )
+                }
                 case 'lora_model':
                   return (
                     <ContextMenu
