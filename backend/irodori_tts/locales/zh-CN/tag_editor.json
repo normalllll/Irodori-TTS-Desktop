@@ -55,5 +55,8 @@
   "view": "显示方式",
   "view_raw": "原文",
   "view_tags": "标签",
-  "wrap_scope": "用“{scope}”包住选中的文字"
+  "wrap_scope": "用“{scope}”包住选中的文字",
+  "show_more": "显示其余 {count} 个",
+  "show_less": "收起",
+  "other_spellings": "“{phrase}”的其他 {count} 种写法"
 }

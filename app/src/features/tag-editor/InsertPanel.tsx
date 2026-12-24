@@ -1,16 +1,18 @@
 import { Popover } from '@base-ui/react/popover'
 import { Search16Regular } from '@fluentui/react-icons'
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
 import { Chip } from './Chip'
 import {
-  byUsefulness,
   dictionary,
   phraseLabel,
+  sectionsOf,
   type Category,
   type Phrase,
+  type PhraseEntry,
+  type PhraseSection,
   type UiLanguage,
 } from './dictionary'
 import { recentPhrases } from './recent'
@@ -23,10 +25,121 @@ const BUTTON_STYLES: Record<Category, string> = {
 }
 
 const RECENT = 'recent'
+const SEARCH_LIMIT = 200
 
 function tabsFor(category: Category) {
   return dictionary.groups.filter((group) =>
     dictionary.phrases.some((phrase) => phrase.group === group.id && phrase.category === category),
+  )
+}
+
+const LINK =
+  'shrink-0 cursor-pointer rounded-control border-0 bg-transparent px-2 py-0.5 text-xs font-bold text-muted hover:bg-fill hover:text-fg'
+
+/** Phrases in two columns. The other spellings of one open below it. */
+function Entries({
+  entries,
+  language,
+  onPick,
+}: {
+  entries: PhraseEntry[]
+  language: UiLanguage
+  onPick: (phrase: Phrase) => void
+}) {
+  const { t } = useTranslation()
+  const [opened, setOpened] = useState<string | null>(null)
+
+  /** The spellings of the opened phrase, under the row that ends with this entry. */
+  const spellingsUnder = (last: number) => {
+    const entry = entries.slice(last - (last % 2), last + 1).find((e) => e.phrase.en === opened)
+    return (
+      entry && (
+        <div className="col-span-2 mb-1 flex flex-wrap gap-1 rounded-control bg-fill p-1.5">
+          {entry.others.map((other) => (
+            <button
+              key={other.en}
+              type="button"
+              onClick={() => onPick(other)}
+              className="h-7 cursor-pointer rounded-tag border-0 bg-raised px-2.5 font-mono text-xs text-fg-2 hover:text-fg"
+            >
+              {other.en}
+            </button>
+          ))}
+        </div>
+      )
+    )
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-x-1">
+      {entries.map(({ phrase, others }, index) => (
+        <Fragment key={phrase.en}>
+          <div className="flex min-w-0 items-center rounded-control hover:bg-fill">
+            <button
+              type="button"
+              title={phrase.en}
+              onClick={() => onPick(phrase)}
+              className="grid h-9 min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-2 border-0 bg-transparent px-2 text-left"
+            >
+              <Chip category={phrase.category} className="max-w-[150px] justify-self-start">
+                {phraseLabel(phrase, language)}
+              </Chip>
+              {language === 'zh' && (
+                <span className="truncate font-mono text-xs text-muted">{phrase.en}</span>
+              )}
+            </button>
+            {others.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={opened === phrase.en}
+                aria-label={t('tag_editor.other_spellings', {
+                  count: others.length,
+                  phrase: phraseLabel(phrase, language),
+                })}
+                title={others.map((other) => other.en).join('\n')}
+                onClick={() => setOpened(opened === phrase.en ? null : phrase.en)}
+                className={cn(LINK, opened === phrase.en && 'bg-fill-strong text-fg')}
+              >
+                +{others.length}
+              </button>
+            )}
+          </div>
+          {(index % 2 === 1 || index === entries.length - 1) && spellingsUnder(index)}
+        </Fragment>
+      ))}
+    </div>
+  )
+}
+
+/** One part of a group: its common phrases, and the rest on request. */
+function Section({
+  section,
+  language,
+  onPick,
+}: {
+  section: PhraseSection
+  language: UiLanguage
+  onPick: (phrase: Phrase) => void
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const { part, common, more } = section
+  const toggle = more.length > 0 && (
+    <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={LINK}>
+      {open ? t('tag_editor.show_less') : t('tag_editor.show_more', { count: more.length })}
+    </button>
+  )
+  return (
+    <section className="flex flex-col gap-0.5" aria-label={part?.[language]}>
+      {part && (
+        <div className="flex items-center justify-between gap-2 px-2">
+          <h3 className="m-0 min-w-0 truncate text-xs font-bold text-muted">{part[language]}</h3>
+          {toggle}
+        </div>
+      )}
+      <Entries entries={open ? [...common, ...more] : common} language={language} onPick={onPick} />
+      {!part && <div className="flex justify-center">{toggle}</div>}
+    </section>
   )
 }
 
@@ -60,14 +173,13 @@ export function InsertPanel({
   }
 
   const phrases = useMemo(() => {
-    if (query.trim()) {
-      return searchPhrases(query, { limit: 40, filter: (phrase) => phrase.category === category })
-    }
-    if (tab === RECENT) return recent
-    return dictionary.phrases
-      .filter((phrase) => phrase.group === tab && phrase.category === category)
-      .sort(byUsefulness)
-  }, [category, query, recent, tab])
+    if (!query.trim()) return recent
+    return searchPhrases(query, {
+      limit: SEARCH_LIMIT,
+      filter: (phrase) => phrase.category === category,
+    })
+  }, [category, query, recent])
+  const sections = useMemo(() => (tab === RECENT ? [] : sectionsOf(tab, category)), [category, tab])
 
   const pick = (phrase: Phrase) => {
     setOpen(false)
@@ -140,33 +252,31 @@ export function InsertPanel({
                 />
               </label>
             </div>
-            <div className="scrollbar-clear-corner max-h-[min(320px,50vh)] overflow-y-auto rounded-card border border-border">
-              {phrases.length === 0 ? (
-                <p className="m-0 px-3 py-4 text-center text-xs text-muted">
-                  {t(
-                    tab === RECENT && !query.trim()
-                      ? 'tag_editor.no_recent'
-                      : 'tag_editor.no_match',
-                  )}
-                </p>
+            <div
+              key={query.trim() ? 'search' : tab}
+              className="scrollbar-clear-corner max-h-[min(340px,50vh)] overflow-y-auto"
+            >
+              {query.trim() || tab === RECENT ? (
+                phrases.length === 0 ? (
+                  <p className="m-0 px-3 py-4 text-center text-xs text-muted">
+                    {t(query.trim() ? 'tag_editor.no_match' : 'tag_editor.no_recent')}
+                  </p>
+                ) : (
+                  <Entries
+                    entries={phrases.map((phrase) => ({ phrase, others: [] }))}
+                    language={language}
+                    onPick={pick}
+                  />
+                )
               ) : (
-                <div className="grid grid-cols-2">
-                  {phrases.map((phrase, index) => (
-                    <button
-                      key={phrase.en}
-                      type="button"
-                      title={phrase.en}
-                      onClick={() => pick(phrase)}
-                      className={cn(
-                        'grid h-10 min-w-0 grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-2.5 border-0 border-b border-fill-strong bg-raised px-3 text-left hover:bg-fill',
-                        index % 2 === 0 && 'border-r',
-                      )}
-                    >
-                      <Chip category={phrase.category} className="max-w-[140px] justify-self-start">
-                        {phraseLabel(phrase, language)}
-                      </Chip>
-                      <span className="truncate font-mono text-xs text-muted">{phrase.en}</span>
-                    </button>
+                <div className="flex flex-col gap-3">
+                  {sections.map((section) => (
+                    <Section
+                      key={section.part?.id ?? tab}
+                      section={section}
+                      language={language}
+                      onPick={pick}
+                    />
                   ))}
                 </div>
               )}

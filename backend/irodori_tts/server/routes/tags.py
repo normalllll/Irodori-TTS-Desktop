@@ -19,10 +19,17 @@ class TagScope(BaseModel):
     en: str
 
 
+class TagSubgroup(BaseModel):
+    id: str
+    zh: str
+    en: str
+
+
 class TagGroup(BaseModel):
     id: str
     zh: str
     en: str
+    subgroups: list[TagSubgroup]
 
 
 class TagPhrase(BaseModel):
@@ -31,6 +38,7 @@ class TagPhrase(BaseModel):
     category: str
     tier: int
     group: str | None
+    subgroup: str | None
     common: bool
 
 

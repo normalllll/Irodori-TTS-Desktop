@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { dictionary } from './dictionary'
+import { dictionary, sectionsOf } from './dictionary'
 import { searchPhrases } from './search'
 import { chipInfo, countSpoken, countTags, estimateSeconds, scanTags } from './tags'
 
@@ -77,6 +77,47 @@ describe('counting', () => {
     expect(estimateSeconds('<fast>あいうえおかきくけこさ</fast>')).toBeCloseTo(1.6)
     expect(estimateSeconds('<slow><fast>あいうえおかきくけこさ</fast></slow>')).toBeCloseTo(2.08)
     expect(Math.round(estimateSeconds(MAIN))).toBe(11)
+  })
+})
+
+describe('sectionsOf', () => {
+  it('divides a long group and keeps every phrase reachable', () => {
+    const sections = sectionsOf('breath', 'sound')
+    expect(sections.map((section) => section.part?.id)).toEqual([
+      'inhale',
+      'exhale',
+      'sigh',
+      'gasp',
+      'pant',
+      'breathing',
+      'sequence',
+    ])
+    expect(sections.every((section) => section.common.length > 0)).toBe(true)
+    for (const group of dictionary.groups)
+      for (const category of ['tone', 'sound', 'pause'] as const) {
+        const reached = sectionsOf(group.id, category)
+          .flatMap((section) => [...section.common, ...section.more])
+          .flatMap((entry) => [entry.phrase, ...entry.others])
+        const all = dictionary.phrases.filter(
+          (phrase) => phrase.group === group.id && phrase.category === category,
+        )
+        expect(new Set(reached)).toEqual(new Set(all))
+        expect(reached).toHaveLength(all.length)
+      }
+  })
+
+  it('offers phrases of one name as one entry with its other spellings', () => {
+    const entry = sectionsOf('breath', 'sound')
+      .flatMap((section) => [...section.common, ...section.more])
+      .find((item) => item.phrase.zh === '轻轻吸气')
+    expect(entry?.phrase.common).toBe(true)
+    expect(entry?.others.map((phrase) => phrase.en)).toContain('gentle inhale')
+  })
+
+  it('shows a short group in one piece', () => {
+    const [section, ...rest] = sectionsOf('pause', 'pause')
+    expect(rest).toEqual([])
+    expect(section?.part).toBeUndefined()
   })
 })
 

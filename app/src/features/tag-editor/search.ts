@@ -15,6 +15,9 @@ function matchQuality(phrase: Phrase, query: string): number | null {
   return null
 }
 
+/** What a search favours. The adult phrases have common ones for their own panel only. */
+const favoured = (phrase: Phrase) => phrase.common && phrase.group !== 'adult'
+
 /**
  * Phrases matching a query in English or in Chinese. An exact match leads; then common phrases,
  * then lower tiers, then the panels' phrases before the rest of the model's vocabulary, then
@@ -35,7 +38,7 @@ export function searchPhrases(
   found.sort(
     (a, b) =>
       Number(b.quality === 0) - Number(a.quality === 0) ||
-      Number(b.phrase.common) - Number(a.phrase.common) ||
+      Number(favoured(b.phrase)) - Number(favoured(a.phrase)) ||
       a.phrase.tier - b.phrase.tier ||
       Number(Boolean(a.phrase.rare)) - Number(Boolean(b.phrase.rare)) ||
       a.quality - b.quality ||

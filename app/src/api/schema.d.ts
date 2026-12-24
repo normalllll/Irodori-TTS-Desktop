@@ -3096,6 +3096,8 @@ export interface components {
       zh: string
       /** En */
       en: string
+      /** Subgroups */
+      subgroups: components['schemas']['TagSubgroup'][]
     }
     /**
      * TagIssue
@@ -3128,6 +3130,8 @@ export interface components {
       tier: number
       /** Group */
       group: string | null
+      /** Subgroup */
+      subgroup: string | null
       /** Common */
       common: boolean
     }
@@ -3135,6 +3139,15 @@ export interface components {
     TagScope: {
       /** Tag */
       tag: string
+      /** Zh */
+      zh: string
+      /** En */
+      en: string
+    }
+    /** TagSubgroup */
+    TagSubgroup: {
+      /** Id */
+      id: string
       /** Zh */
       zh: string
       /** En */

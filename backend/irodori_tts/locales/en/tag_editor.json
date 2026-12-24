@@ -55,5 +55,8 @@
   "view": "View",
   "view_raw": "Raw",
   "view_tags": "Tags",
-  "wrap_scope": "Wrap the selected text in “{scope}”"
+  "wrap_scope": "Wrap the selected text in “{scope}”",
+  "show_more": "Show {count} more",
+  "show_less": "Show fewer",
+  "other_spellings": "{count} other ways to write {phrase}"
 }

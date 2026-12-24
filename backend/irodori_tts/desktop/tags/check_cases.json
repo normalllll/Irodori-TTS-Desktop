@@ -41,7 +41,14 @@
    {
     "id": "warm",
     "zh": "温柔",
-    "en": "Warm"
+    "en": "Warm",
+    "subgroups": [
+     {
+      "id": "gentle",
+      "zh": "温和轻柔",
+      "en": "Gentle"
+     }
+    ]
    }
   ],
   "phrases": [
@@ -51,6 +58,7 @@
     "category": "tone",
     "tier": 1,
     "group": null,
+    "subgroup": null,
     "common": true
    },
    {
@@ -59,6 +67,7 @@
     "category": "tone",
     "tier": 1,
     "group": "warm",
+    "subgroup": "gentle",
     "common": true
    },
    {
@@ -67,6 +76,7 @@
     "category": "tone",
     "tier": 1,
     "group": null,
+    "subgroup": null,
     "common": true
    },
    {
@@ -75,6 +85,7 @@
     "category": "tone",
     "tier": 2,
     "group": null,
+    "subgroup": null,
     "common": false
    },
    {
@@ -83,6 +94,7 @@
     "category": "sound",
     "tier": 1,
     "group": null,
+    "subgroup": null,
     "common": true
    },
    {
@@ -91,6 +103,7 @@
     "category": "sound",
     "tier": 1,
     "group": null,
+    "subgroup": null,
     "common": true
    },
    {
@@ -99,6 +112,7 @@
     "category": "pause",
     "tier": 1,
     "group": null,
+    "subgroup": null,
     "common": true
    }
   ]

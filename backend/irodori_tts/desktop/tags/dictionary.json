@@ -40,117 +40,610 @@
   {
    "id": "happy",
    "zh": "开心",
-   "en": "Happy"
+   "en": "Happy",
+   "subgroups": [
+    {
+     "id": "cheerful",
+     "zh": "开朗明亮",
+     "en": "Cheerful"
+    },
+    {
+     "id": "lively",
+     "zh": "活泼兴奋",
+     "en": "Lively"
+    },
+    {
+     "id": "amused",
+     "zh": "逗乐微笑",
+     "en": "Amused"
+    },
+    {
+     "id": "content",
+     "zh": "满足安心",
+     "en": "Content"
+    },
+    {
+     "id": "eager",
+     "zh": "期待",
+     "en": "Eager"
+    }
+   ]
   },
   {
    "id": "warm",
    "zh": "温柔",
-   "en": "Warm"
+   "en": "Warm",
+   "subgroups": [
+    {
+     "id": "gentle",
+     "zh": "温和轻柔",
+     "en": "Gentle"
+    },
+    {
+     "id": "affection",
+     "zh": "亲昵宠爱",
+     "en": "Affectionate"
+    },
+    {
+     "id": "care",
+     "zh": "关心安抚",
+     "en": "Caring"
+    },
+    {
+     "id": "friendly",
+     "zh": "友好温暖",
+     "en": "Friendly"
+    },
+    {
+     "id": "grateful",
+     "zh": "感激感动",
+     "en": "Grateful"
+    }
+   ]
   },
   {
    "id": "playful",
    "zh": "俏皮",
-   "en": "Playful"
+   "en": "Playful",
+   "subgroups": [
+    {
+     "id": "teasing",
+     "zh": "逗趣",
+     "en": "Teasing"
+    },
+    {
+     "id": "cute",
+     "zh": "撒娇卖萌",
+     "en": "Cute"
+    },
+    {
+     "id": "mischievous",
+     "zh": "调皮得意",
+     "en": "Mischievous"
+    },
+    {
+     "id": "mock",
+     "zh": "假装生气",
+     "en": "Mock anger"
+    }
+   ]
   },
   {
    "id": "calm",
    "zh": "平静",
-   "en": "Calm"
+   "en": "Calm",
+   "subgroups": [
+    {
+     "id": "calm",
+     "zh": "平静放松",
+     "en": "Calm"
+    },
+    {
+     "id": "thoughtful",
+     "zh": "沉思专注",
+     "en": "Thoughtful"
+    },
+    {
+     "id": "sleepy",
+     "zh": "困倦",
+     "en": "Sleepy"
+    },
+    {
+     "id": "manner",
+     "zh": "正式或随意",
+     "en": "Formal or casual"
+    }
+   ]
   },
   {
    "id": "narration",
    "zh": "叙述",
-   "en": "Narration"
+   "en": "Narration",
+   "subgroups": [
+    {
+     "id": "steady",
+     "zh": "平稳",
+     "en": "Steady"
+    },
+    {
+     "id": "soft",
+     "zh": "轻柔低声",
+     "en": "Soft"
+    },
+    {
+     "id": "reflective",
+     "zh": "沉思回想",
+     "en": "Reflective"
+    },
+    {
+     "id": "dramatic",
+     "zh": "严肃与戏剧化",
+     "en": "Serious or dramatic"
+    }
+   ]
   },
   {
    "id": "serious",
    "zh": "认真",
-   "en": "Serious"
+   "en": "Serious",
+   "subgroups": [
+    {
+     "id": "confident",
+     "zh": "自信",
+     "en": "Confident"
+    },
+    {
+     "id": "determined",
+     "zh": "坚定",
+     "en": "Determined"
+    },
+    {
+     "id": "earnest",
+     "zh": "认真恳切",
+     "en": "Earnest"
+    },
+    {
+     "id": "grave",
+     "zh": "庄重沉重",
+     "en": "Grave"
+    }
+   ]
   },
   {
    "id": "sad",
    "zh": "低落",
-   "en": "Sad"
+   "en": "Sad",
+   "subgroups": [
+    {
+     "id": "sorrow",
+     "zh": "悲伤",
+     "en": "Sorrowful"
+    },
+    {
+     "id": "disappointed",
+     "zh": "失望懊悔",
+     "en": "Disappointed"
+    },
+    {
+     "id": "wistful",
+     "zh": "怀念惆怅",
+     "en": "Wistful"
+    },
+    {
+     "id": "weary",
+     "zh": "疲惫叹气",
+     "en": "Weary"
+    },
+    {
+     "id": "resigned",
+     "zh": "认命恳求",
+     "en": "Resigned or pleading"
+    }
+   ]
   },
   {
    "id": "angry",
    "zh": "生气",
-   "en": "Angry"
+   "en": "Angry",
+   "subgroups": [
+    {
+     "id": "annoyed",
+     "zh": "恼火不耐烦",
+     "en": "Annoyed"
+    },
+    {
+     "id": "furious",
+     "zh": "愤怒",
+     "en": "Furious"
+    },
+    {
+     "id": "scolding",
+     "zh": "责备命令",
+     "en": "Scolding"
+    },
+    {
+     "id": "defiant",
+     "zh": "对抗威胁",
+     "en": "Defiant"
+    }
+   ]
   },
   {
    "id": "fear",
    "zh": "紧张",
-   "en": "Tense"
+   "en": "Tense",
+   "subgroups": [
+    {
+     "id": "nervous",
+     "zh": "紧张担心",
+     "en": "Nervous"
+    },
+    {
+     "id": "afraid",
+     "zh": "害怕惊慌",
+     "en": "Afraid"
+    },
+    {
+     "id": "trembling",
+     "zh": "发抖",
+     "en": "Trembling"
+    }
+   ]
   },
   {
    "id": "surprise",
    "zh": "惊讶",
-   "en": "Surprised"
+   "en": "Surprised",
+   "subgroups": [
+    {
+     "id": "surprised",
+     "zh": "惊讶",
+     "en": "Surprised"
+    },
+    {
+     "id": "realizing",
+     "zh": "恍然",
+     "en": "Realizing"
+    },
+    {
+     "id": "impressed",
+     "zh": "惊叹佩服",
+     "en": "Impressed"
+    }
+   ]
   },
   {
    "id": "curious",
    "zh": "疑惑",
-   "en": "Puzzled"
+   "en": "Puzzled",
+   "subgroups": [
+    {
+     "id": "curious",
+     "zh": "好奇",
+     "en": "Curious"
+    },
+    {
+     "id": "confused",
+     "zh": "困惑",
+     "en": "Confused"
+    },
+    {
+     "id": "questioning",
+     "zh": "疑问怀疑",
+     "en": "Questioning"
+    }
+   ]
   },
   {
    "id": "shy",
    "zh": "害羞",
-   "en": "Shy"
+   "en": "Shy",
+   "subgroups": [
+    {
+     "id": "shy",
+     "zh": "害羞",
+     "en": "Shy"
+    },
+    {
+     "id": "flustered",
+     "zh": "慌乱结巴",
+     "en": "Flustered"
+    },
+    {
+     "id": "hesitant",
+     "zh": "犹豫",
+     "en": "Hesitant"
+    },
+    {
+     "id": "apologetic",
+     "zh": "歉意辩解",
+     "en": "Apologetic"
+    }
+   ]
   },
   {
    "id": "intimate",
    "zh": "亲密",
-   "en": "Intimate"
+   "en": "Intimate",
+   "subgroups": []
   },
   {
    "id": "cold",
    "zh": "冷淡",
-   "en": "Cold"
+   "en": "Cold",
+   "subgroups": [
+    {
+     "id": "cold",
+     "zh": "冷淡",
+     "en": "Cold"
+    },
+    {
+     "id": "mocking",
+     "zh": "嘲讽轻蔑",
+     "en": "Mocking"
+    },
+    {
+     "id": "wry",
+     "zh": "苦笑",
+     "en": "Wry"
+    }
+   ]
   },
   {
    "id": "voice",
    "zh": "音色",
-   "en": "Voice"
+   "en": "Voice",
+   "subgroups": [
+    {
+     "id": "breathy",
+     "zh": "气声",
+     "en": "Breathy"
+    },
+    {
+     "id": "quiet",
+     "zh": "低声耳语",
+     "en": "Quiet"
+    },
+    {
+     "id": "pitch",
+     "zh": "音高",
+     "en": "Pitch"
+    },
+    {
+     "id": "loud",
+     "zh": "洪亮尖锐",
+     "en": "Loud or sharp"
+    },
+    {
+     "id": "rough",
+     "zh": "沙哑粗粝",
+     "en": "Rough"
+    },
+    {
+     "id": "strained",
+     "zh": "吃力发颤",
+     "en": "Strained"
+    },
+    {
+     "id": "articulation",
+     "zh": "口齿与共鸣",
+     "en": "Articulation"
+    }
+   ]
   },
   {
    "id": "pace",
    "zh": "节奏",
-   "en": "Pace"
+   "en": "Pace",
+   "subgroups": [
+    {
+     "id": "fast",
+     "zh": "快",
+     "en": "Fast"
+    },
+    {
+     "id": "slow",
+     "zh": "慢与拖长",
+     "en": "Slow"
+    },
+    {
+     "id": "rhythm",
+     "zh": "节奏变化",
+     "en": "Rhythm"
+    }
+   ]
   },
   {
    "id": "breath",
    "zh": "呼吸",
-   "en": "Breath"
+   "en": "Breath",
+   "subgroups": [
+    {
+     "id": "inhale",
+     "zh": "吸气",
+     "en": "Inhale"
+    },
+    {
+     "id": "exhale",
+     "zh": "呼气",
+     "en": "Exhale"
+    },
+    {
+     "id": "sigh",
+     "zh": "叹气",
+     "en": "Sigh"
+    },
+    {
+     "id": "gasp",
+     "zh": "抽气",
+     "en": "Gasp"
+    },
+    {
+     "id": "pant",
+     "zh": "喘息",
+     "en": "Pant"
+    },
+    {
+     "id": "breathing",
+     "zh": "呼吸与哈欠",
+     "en": "Breathing and yawns"
+    },
+    {
+     "id": "sequence",
+     "zh": "两种连着",
+     "en": "Two in a row"
+    }
+   ]
   },
   {
    "id": "laugh",
    "zh": "笑声",
-   "en": "Laughter"
+   "en": "Laughter",
+   "subgroups": [
+    {
+     "id": "laugh",
+     "zh": "笑",
+     "en": "Laugh"
+    },
+    {
+     "id": "chuckle",
+     "zh": "轻笑",
+     "en": "Chuckle"
+    },
+    {
+     "id": "giggle",
+     "zh": "咯咯笑",
+     "en": "Giggle"
+    }
+   ]
   },
   {
    "id": "cry",
    "zh": "哭泣",
-   "en": "Crying"
+   "en": "Crying",
+   "subgroups": [
+    {
+     "id": "tearful",
+     "zh": "哭腔哽咽",
+     "en": "Tearful"
+    },
+    {
+     "id": "sob",
+     "zh": "抽泣",
+     "en": "Sob"
+    },
+    {
+     "id": "whimper",
+     "zh": "呜咽",
+     "en": "Whimper"
+    },
+    {
+     "id": "wail",
+     "zh": "哭喊",
+     "en": "Cry out"
+    }
+   ]
   },
   {
    "id": "vocal",
    "zh": "发声",
-   "en": "Vocal sounds"
+   "en": "Vocal sounds",
+   "subgroups": [
+    {
+     "id": "groan",
+     "zh": "呻吟闷哼",
+     "en": "Groan and grunt"
+    },
+    {
+     "id": "hum",
+     "zh": "哼声沉吟",
+     "en": "Hum and murmur"
+    },
+    {
+     "id": "shout",
+     "zh": "喊叫",
+     "en": "Shout and shriek"
+    },
+    {
+     "id": "throat",
+     "zh": "咳嗽清嗓",
+     "en": "Cough and throat"
+    },
+    {
+     "id": "vocalization",
+     "zh": "人声",
+     "en": "Vocalization"
+    }
+   ]
   },
   {
    "id": "mouth",
    "zh": "口腔音",
-   "en": "Mouth sounds"
+   "en": "Mouth sounds",
+   "subgroups": []
   },
   {
    "id": "pause",
    "zh": "停顿",
-   "en": "Pause"
+   "en": "Pause",
+   "subgroups": []
   },
   {
    "id": "adult",
    "zh": "成人",
-   "en": "Adult"
+   "en": "Adult",
+   "subgroups": [
+    {
+     "id": "moan",
+     "zh": "呻吟",
+     "en": "Moan"
+    },
+    {
+     "id": "breathy_moan",
+     "zh": "气声呻吟",
+     "en": "Breathy moan"
+    },
+    {
+     "id": "high_moan",
+     "zh": "高声呻吟",
+     "en": "High-pitched moan"
+    },
+    {
+     "id": "trembling_moan",
+     "zh": "颤抖吃力的呻吟",
+     "en": "Trembling or strained moan"
+    },
+    {
+     "id": "moan_breath",
+     "zh": "呻吟接喘息",
+     "en": "Moan, then breath"
+    },
+    {
+     "id": "breath_moan",
+     "zh": "喘息接呻吟",
+     "en": "Breath, then moan"
+    },
+    {
+     "id": "mouth",
+     "zh": "口腔声",
+     "en": "Mouth sounds"
+    },
+    {
+     "id": "kiss",
+     "zh": "亲吻吮吸",
+     "en": "Kissing and sucking"
+    },
+    {
+     "id": "mouth_breath",
+     "zh": "口腔声与呼吸",
+     "en": "Mouth sounds with breath"
+    },
+    {
+     "id": "mouth_voice",
+     "zh": "口腔声与人声",
+     "en": "Mouth sounds with voice"
+    }
+   ]
   }
  ],
  "phrases": [
@@ -160,6 +653,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth",
    "common": false
   },
   {
@@ -168,6 +662,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth",
    "common": false
   },
   {
@@ -176,6 +671,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "scolding",
    "common": false
   },
   {
@@ -184,6 +680,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "grateful",
    "common": false
   },
   {
@@ -192,6 +689,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "affection",
    "common": true
   },
   {
@@ -200,6 +698,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "affection",
    "common": false
   },
   {
@@ -208,6 +707,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "furious",
    "common": false
   },
   {
@@ -216,6 +716,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": false
   },
   {
@@ -224,6 +725,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "friendly",
    "common": false
   },
   {
@@ -232,6 +734,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "breathy",
    "common": false
   },
   {
@@ -240,6 +743,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -248,6 +752,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -256,6 +761,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -264,6 +770,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "afraid",
    "common": true
   },
   {
@@ -272,7 +779,8 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
-   "common": false
+   "subgroup": null,
+   "common": true
   },
   {
    "en": "aloof",
@@ -280,7 +788,8 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
-   "common": false
+   "subgroup": "cold",
+   "common": true
   },
   {
    "en": "amazed",
@@ -288,7 +797,8 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
-   "common": false
+   "subgroup": "impressed",
+   "common": true
   },
   {
    "en": "amused",
@@ -296,6 +806,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "amused",
    "common": true
   },
   {
@@ -304,6 +815,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -312,6 +824,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "earnest",
    "common": false
   },
   {
@@ -320,6 +833,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "furious",
    "common": true
   },
   {
@@ -328,6 +842,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "sorrow",
    "common": false
   },
   {
@@ -336,6 +851,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": false
   },
   {
@@ -344,6 +860,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "annoyed",
    "common": true
   },
   {
@@ -352,6 +869,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": true
   },
   {
@@ -360,6 +878,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "apologetic",
    "common": true
   },
   {
@@ -368,6 +887,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "grateful",
    "common": false
   },
   {
@@ -376,6 +896,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": false
   },
   {
@@ -384,6 +905,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "friendly",
    "common": false
   },
   {
@@ -392,7 +914,8 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
-   "common": false
+   "subgroup": "confident",
+   "common": true
   },
   {
    "en": "assured",
@@ -400,6 +923,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "confident",
    "common": false
   },
   {
@@ -408,6 +932,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "surprised",
    "common": false
   },
   {
@@ -416,6 +941,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "thoughtful",
    "common": false
   },
   {
@@ -424,6 +950,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "breathing",
    "common": false
   },
   {
@@ -432,6 +959,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -440,6 +968,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -448,6 +977,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -456,6 +986,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -464,6 +995,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -472,7 +1004,8 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
-   "common": false
+   "subgroup": "inhale",
+   "common": true
   },
   {
    "en": "audible intake of breath",
@@ -480,6 +1013,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -488,6 +1022,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "confident",
    "common": false
   },
   {
@@ -496,6 +1031,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": false
   },
   {
@@ -504,6 +1040,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "impressed",
    "common": false
   },
   {
@@ -512,6 +1049,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "impressed",
    "common": false
   },
   {
@@ -520,6 +1058,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "confused",
    "common": false
   },
   {
@@ -528,6 +1067,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "shy",
    "common": true
   },
   {
@@ -536,6 +1076,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "confused",
    "common": false
   },
   {
@@ -544,6 +1085,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "confused",
    "common": false
   },
   {
@@ -552,6 +1094,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "sorrow",
    "common": false
   },
   {
@@ -560,6 +1103,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "mocking",
    "common": false
   },
   {
@@ -568,6 +1112,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": false
   },
   {
@@ -576,7 +1121,8 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
-   "common": false
+   "subgroup": "loud",
+   "common": true
   },
   {
    "en": "bouncy",
@@ -584,6 +1130,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "cheerful",
    "common": false
   },
   {
@@ -592,7 +1139,8 @@
    "category": "sound",
    "tier": 2,
    "group": "breath",
-   "common": false
+   "subgroup": "breathing",
+   "common": true
   },
   {
    "en": "breathily",
@@ -600,6 +1148,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "breathy",
    "common": false
   },
   {
@@ -608,7 +1157,8 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
-   "common": false
+   "subgroup": "breathy",
+   "common": true
   },
   {
    "en": "breathless and flustered",
@@ -616,6 +1166,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "flustered",
    "common": false
   },
   {
@@ -624,6 +1175,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "strained",
    "common": false
   },
   {
@@ -632,6 +1184,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "trembling",
    "common": false
   },
   {
@@ -640,6 +1193,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -648,6 +1202,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "breathy",
    "common": true
   },
   {
@@ -656,6 +1211,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "strained",
    "common": false
   },
   {
@@ -664,6 +1220,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "strained",
    "common": false
   },
   {
@@ -672,6 +1229,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "chuckle",
    "common": true
   },
   {
@@ -680,6 +1238,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -688,6 +1247,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -696,6 +1256,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -704,6 +1265,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -712,6 +1274,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -720,6 +1283,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -728,6 +1292,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -736,7 +1301,8 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
-   "common": false
+   "subgroup": "sequence",
+   "common": true
   },
   {
    "en": "breathy gasp",
@@ -744,6 +1310,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -752,6 +1319,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -760,6 +1328,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -768,6 +1337,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -776,6 +1346,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -784,6 +1355,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -792,6 +1364,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -800,6 +1373,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -808,6 +1382,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -816,6 +1391,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -824,6 +1400,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "groan",
    "common": false
   },
   {
@@ -832,6 +1409,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": false
   },
   {
@@ -840,6 +1418,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -848,6 +1427,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -856,6 +1436,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "laugh",
    "common": false
   },
   {
@@ -864,7 +1445,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "breathy_moan",
+   "common": true
   },
   {
    "en": "breathy moan and gasp",
@@ -872,7 +1454,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "moan_breath",
+   "common": true
   },
   {
    "en": "breathy moan and inhale",
@@ -880,6 +1463,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -888,7 +1472,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "moan_breath",
+   "common": true
   },
   {
    "en": "breathy moan and sharp gasp",
@@ -896,6 +1481,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -904,6 +1490,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -912,6 +1499,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -920,6 +1508,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -928,6 +1517,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -936,6 +1526,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -944,6 +1535,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -952,6 +1544,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -960,6 +1553,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -968,6 +1562,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -976,6 +1571,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": false
   },
   {
@@ -984,6 +1580,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "soft",
    "common": false
   },
   {
@@ -992,6 +1589,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -1000,6 +1598,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -1008,6 +1607,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "realizing",
    "common": false
   },
   {
@@ -1016,7 +1616,8 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
-   "common": false
+   "subgroup": "exhale",
+   "common": true
   },
   {
    "en": "breathy sigh",
@@ -1024,6 +1625,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": true
   },
   {
@@ -1032,6 +1634,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -1040,6 +1643,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -1048,7 +1652,8 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
-   "common": false
+   "subgroup": "sequence",
+   "common": true
   },
   {
    "en": "breathy sigh and moan",
@@ -1056,7 +1661,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "breath_moan",
+   "common": true
   },
   {
    "en": "breathy sigh and panting",
@@ -1064,6 +1670,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -1072,6 +1679,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -1080,6 +1688,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -1088,6 +1697,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -1096,6 +1706,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -1104,6 +1715,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -1112,6 +1724,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "weary",
    "common": false
   },
   {
@@ -1120,6 +1733,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -1128,6 +1742,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "weary",
    "common": false
   },
   {
@@ -1136,6 +1751,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "breathy",
    "common": false
   },
   {
@@ -1144,6 +1760,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "vocalization",
    "common": false
   },
   {
@@ -1152,6 +1769,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -1160,6 +1778,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "vocalization",
    "common": false
   },
   {
@@ -1168,6 +1787,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -1176,6 +1796,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -1184,6 +1805,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -1192,7 +1814,8 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
-   "common": false
+   "subgroup": "whimper",
+   "common": true
   },
   {
    "en": "breathy whimper and gasp",
@@ -1200,6 +1823,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -1208,6 +1832,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -1216,6 +1841,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -1224,6 +1850,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "chuckle",
    "common": false
   },
   {
@@ -1232,6 +1859,7 @@
    "category": "pause",
    "tier": 1,
    "group": "pause",
+   "subgroup": null,
    "common": false
   },
   {
@@ -1240,6 +1868,7 @@
    "category": "pause",
    "tier": 1,
    "group": "pause",
+   "subgroup": null,
    "common": true
   },
   {
@@ -1248,6 +1877,7 @@
    "category": "pause",
    "tier": 1,
    "group": "pause",
+   "subgroup": null,
    "common": true
   },
   {
@@ -1256,6 +1886,7 @@
    "category": "pause",
    "tier": 1,
    "group": "pause",
+   "subgroup": null,
    "common": false
   },
   {
@@ -1264,6 +1895,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "cheerful",
    "common": true
   },
   {
@@ -1272,6 +1904,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "cheerful",
    "common": false
   },
   {
@@ -1280,6 +1913,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "fast",
    "common": false
   },
   {
@@ -1288,6 +1922,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "cold",
    "common": false
   },
   {
@@ -1296,6 +1931,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "loud",
    "common": true
   },
   {
@@ -1304,6 +1940,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "calm",
    "common": true
   },
   {
@@ -1312,6 +1949,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": true
   },
   {
@@ -1320,6 +1958,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": false
   },
   {
@@ -1328,6 +1967,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "calm",
    "common": false
   },
   {
@@ -1336,6 +1976,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": true
   },
   {
@@ -1344,6 +1985,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "manner",
    "common": true
   },
   {
@@ -1352,6 +1994,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": false
   },
   {
@@ -1360,6 +2003,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "cheerful",
    "common": true
   },
   {
@@ -1368,6 +2012,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": false
   },
   {
@@ -1376,6 +2021,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "eager",
    "common": false
   },
   {
@@ -1384,6 +2030,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "cheerful",
    "common": false
   },
   {
@@ -1392,6 +2039,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": false
   },
   {
@@ -1400,6 +2048,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": false
   },
   {
@@ -1408,6 +2057,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "cheerful",
    "common": false
   },
   {
@@ -1416,6 +2066,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": false
   },
   {
@@ -1424,6 +2075,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": false
   },
   {
@@ -1432,6 +2084,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "scolding",
    "common": false
   },
   {
@@ -1440,6 +2093,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "sorrow",
    "common": false
   },
   {
@@ -1448,6 +2102,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "tearful",
    "common": false
   },
   {
@@ -1456,6 +2111,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "groan",
    "common": false
   },
   {
@@ -1464,6 +2120,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "sob",
    "common": true
   },
   {
@@ -1472,6 +2129,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "chuckle",
    "common": true
   },
   {
@@ -1480,6 +2138,7 @@
    "category": "sound",
    "tier": 3,
    "group": "vocal",
+   "subgroup": "throat",
    "common": true
   },
   {
@@ -1488,7 +2147,8 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
-   "common": false
+   "subgroup": "fast",
+   "common": true
   },
   {
    "en": "closed-mouth",
@@ -1496,6 +2156,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "articulation",
    "common": false
   },
   {
@@ -1504,7 +2165,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "moan",
+   "common": true
   },
   {
    "en": "coaxing",
@@ -1512,6 +2174,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "affection",
    "common": false
   },
   {
@@ -1520,6 +2183,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "affection",
    "common": false
   },
   {
@@ -1528,6 +2192,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "cold",
    "common": true
   },
   {
@@ -1536,6 +2201,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "scolding",
    "common": true
   },
   {
@@ -1544,6 +2210,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "scolding",
    "common": false
   },
   {
@@ -1552,6 +2219,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "annoyed",
    "common": false
   },
   {
@@ -1560,6 +2228,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "calm",
    "common": true
   },
   {
@@ -1568,6 +2237,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": false
   },
   {
@@ -1576,6 +2246,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": false
   },
   {
@@ -1584,6 +2255,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": true
   },
   {
@@ -1592,7 +2264,8 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
-   "common": false
+   "subgroup": "mocking",
+   "common": true
   },
   {
    "en": "confident",
@@ -1600,6 +2273,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "confident",
    "common": true
   },
   {
@@ -1608,6 +2282,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "disappointed",
    "common": false
   },
   {
@@ -1616,6 +2291,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "defiant",
    "common": false
   },
   {
@@ -1624,6 +2300,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "confused",
    "common": true
   },
   {
@@ -1632,6 +2309,7 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
+   "subgroup": null,
    "common": false
   },
   {
@@ -1640,6 +2318,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "thoughtful",
    "common": false
   },
   {
@@ -1648,7 +2327,8 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
-   "common": false
+   "subgroup": "reflective",
+   "common": true
   },
   {
    "en": "contemplative narrative tone",
@@ -1656,6 +2336,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "reflective",
    "common": false
   },
   {
@@ -1664,6 +2345,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "mocking",
    "common": false
   },
   {
@@ -1672,6 +2354,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "content",
    "common": false
   },
   {
@@ -1680,6 +2363,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "content",
    "common": false
   },
   {
@@ -1688,6 +2372,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "manner",
    "common": true
   },
   {
@@ -1696,6 +2381,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "gentle",
    "common": false
   },
   {
@@ -1704,6 +2390,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "gentle",
    "common": false
   },
   {
@@ -1712,6 +2399,7 @@
    "category": "sound",
    "tier": 3,
    "group": "vocal",
+   "subgroup": "throat",
    "common": true
   },
   {
@@ -1720,6 +2408,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "cute",
    "common": true
   },
   {
@@ -1728,6 +2417,7 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
+   "subgroup": null,
    "common": false
   },
   {
@@ -1736,6 +2426,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "teasing",
    "common": false
   },
   {
@@ -1744,6 +2435,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "cute",
    "common": false
   },
   {
@@ -1752,6 +2444,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "rough",
    "common": false
   },
   {
@@ -1760,6 +2453,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cry",
+   "subgroup": "tearful",
    "common": true
   },
   {
@@ -1768,7 +2462,8 @@
    "category": "tone",
    "tier": 1,
    "group": "cry",
-   "common": false
+   "subgroup": "wail",
+   "common": true
   },
   {
    "en": "curious",
@@ -1776,6 +2471,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "curious",
    "common": true
   },
   {
@@ -1784,6 +2480,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "cute",
    "common": true
   },
   {
@@ -1792,6 +2489,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "cute",
    "common": false
   },
   {
@@ -1800,6 +2498,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "mocking",
    "common": false
   },
   {
@@ -1808,6 +2507,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "confused",
    "common": false
   },
   {
@@ -1816,6 +2516,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "cold",
    "common": true
   },
   {
@@ -1824,6 +2525,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "determined",
    "common": false
   },
   {
@@ -1832,6 +2534,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "pitch",
    "common": true
   },
   {
@@ -1840,6 +2543,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "wistful",
    "common": false
   },
   {
@@ -1848,7 +2552,8 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
-   "common": false
+   "subgroup": "apologetic",
+   "common": true
   },
   {
    "en": "deferential",
@@ -1856,6 +2561,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "manner",
    "common": false
   },
   {
@@ -1864,7 +2570,8 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
-   "common": false
+   "subgroup": "defiant",
+   "common": true
   },
   {
    "en": "deflated",
@@ -1872,6 +2579,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "disappointed",
    "common": false
   },
   {
@@ -1880,6 +2588,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "disappointed",
    "common": true
   },
   {
@@ -1888,7 +2597,8 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
-   "common": false
+   "subgroup": "slow",
+   "common": true
   },
   {
    "en": "deliberate narration",
@@ -1896,6 +2606,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": false
   },
   {
@@ -1904,6 +2615,7 @@
    "category": "pause",
    "tier": 1,
    "group": "pause",
+   "subgroup": null,
    "common": false
   },
   {
@@ -1912,6 +2624,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "cheerful",
    "common": true
   },
   {
@@ -1920,6 +2633,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "scolding",
    "common": false
   },
   {
@@ -1928,6 +2642,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "afraid",
    "common": false
   },
   {
@@ -1936,6 +2651,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "cold",
    "common": false
   },
   {
@@ -1944,6 +2660,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "determined",
    "common": true
   },
   {
@@ -1952,6 +2669,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "earnest",
    "common": false
   },
   {
@@ -1960,6 +2678,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "disappointed",
    "common": true
   },
   {
@@ -1968,6 +2687,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "surprised",
    "common": false
   },
   {
@@ -1976,6 +2696,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "mocking",
    "common": false
   },
   {
@@ -1984,6 +2705,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "annoyed",
    "common": false
   },
   {
@@ -1992,7 +2714,8 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
-   "common": false
+   "subgroup": "mocking",
+   "common": true
   },
   {
    "en": "distressed",
@@ -2000,6 +2723,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": false
   },
   {
@@ -2008,6 +2732,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "affection",
    "common": false
   },
   {
@@ -2016,6 +2741,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "grave",
    "common": false
   },
   {
@@ -2024,7 +2750,8 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
-   "common": false
+   "subgroup": "dramatic",
+   "common": true
   },
   {
    "en": "dramatic pause",
@@ -2032,6 +2759,7 @@
    "category": "pause",
    "tier": 1,
    "group": "pause",
+   "subgroup": null,
    "common": true
   },
   {
@@ -2040,6 +2768,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "slow",
    "common": false
   },
   {
@@ -2048,6 +2777,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "slow",
    "common": true
   },
   {
@@ -2056,7 +2786,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "breathy_moan",
+   "common": true
   },
   {
    "en": "drawn-out breathy moan and gasp",
@@ -2064,6 +2795,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -2072,6 +2804,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -2080,6 +2813,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -2088,6 +2822,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -2096,6 +2831,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -2104,6 +2840,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "hum",
    "common": false
   },
   {
@@ -2112,6 +2849,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -2120,6 +2858,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -2128,6 +2867,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -2136,6 +2876,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -2144,6 +2885,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "weary",
    "common": false
   },
   {
@@ -2152,6 +2894,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -2160,6 +2903,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -2168,6 +2912,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -2176,6 +2921,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -2184,6 +2930,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -2192,6 +2939,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "rough",
    "common": false
   },
   {
@@ -2200,6 +2948,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "sleepy",
    "common": false
   },
   {
@@ -2208,7 +2957,8 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
-   "common": false
+   "subgroup": "sleepy",
+   "common": true
   },
   {
    "en": "dry",
@@ -2216,6 +2966,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "cold",
    "common": false
   },
   {
@@ -2224,6 +2975,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "eager",
    "common": false
   },
   {
@@ -2232,6 +2984,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "earnest",
    "common": true
   },
   {
@@ -2240,6 +2993,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "earnest",
    "common": false
   },
   {
@@ -2248,6 +3002,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "cheerful",
    "common": false
   },
   {
@@ -2256,6 +3011,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "earnest",
    "common": false
   },
   {
@@ -2264,6 +3020,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "dramatic",
    "common": false
   },
   {
@@ -2272,6 +3029,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "earnest",
    "common": false
   },
   {
@@ -2280,6 +3038,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": false
   },
   {
@@ -2288,6 +3047,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "strained",
    "common": false
   },
   {
@@ -2296,6 +3056,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "slow",
    "common": false
   },
   {
@@ -2304,6 +3065,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "shy",
    "common": true
   },
   {
@@ -2312,6 +3074,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": false
   },
   {
@@ -2320,6 +3083,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "determined",
    "common": false
   },
   {
@@ -2328,6 +3092,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": true
   },
   {
@@ -2336,6 +3101,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": true
   },
   {
@@ -2344,6 +3110,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "thoughtful",
    "common": false
   },
   {
@@ -2352,6 +3119,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": true
   },
   {
@@ -2360,6 +3128,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "impressed",
    "common": false
   },
   {
@@ -2368,6 +3137,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "annoyed",
    "common": true
   },
   {
@@ -2376,6 +3146,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": true
   },
   {
@@ -2384,6 +3155,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -2392,6 +3164,7 @@
    "category": "sound",
    "tier": 3,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -2400,6 +3173,7 @@
    "category": "sound",
    "tier": 2,
    "group": "breath",
+   "subgroup": "exhale",
    "common": true
   },
   {
@@ -2408,6 +3182,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "weary",
    "common": true
   },
   {
@@ -2416,7 +3191,8 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
-   "common": false
+   "subgroup": "eager",
+   "common": true
   },
   {
    "en": "explanatory",
@@ -2424,6 +3200,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "manner",
    "common": false
   },
   {
@@ -2432,6 +3209,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": false
   },
   {
@@ -2440,6 +3218,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": false
   },
   {
@@ -2448,6 +3227,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -2456,6 +3236,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -2464,6 +3245,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "breathing",
    "common": false
   },
   {
@@ -2472,6 +3254,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -2480,6 +3263,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -2488,6 +3272,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -2496,6 +3281,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -2504,6 +3290,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -2512,6 +3299,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -2520,6 +3308,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -2528,6 +3317,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -2536,6 +3326,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -2544,6 +3335,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -2552,6 +3344,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -2560,6 +3353,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "afraid",
    "common": true
   },
   {
@@ -2568,6 +3362,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "furious",
    "common": false
   },
   {
@@ -2576,6 +3371,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "determined",
    "common": true
   },
   {
@@ -2584,6 +3380,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "determined",
    "common": false
   },
   {
@@ -2592,6 +3389,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "determined",
    "common": false
   },
   {
@@ -2600,6 +3398,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "flustered",
    "common": true
   },
   {
@@ -2608,6 +3407,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "flustered",
    "common": false
   },
   {
@@ -2616,6 +3416,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "flustered",
    "common": false
   },
   {
@@ -2624,6 +3425,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "flustered",
    "common": false
   },
   {
@@ -2632,6 +3434,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -2640,6 +3443,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "earnest",
    "common": false
   },
   {
@@ -2648,6 +3452,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "affection",
    "common": false
   },
   {
@@ -2656,6 +3461,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "affection",
    "common": false
   },
   {
@@ -2664,6 +3470,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "manner",
    "common": true
   },
   {
@@ -2672,6 +3479,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": false
   },
   {
@@ -2680,6 +3488,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "friendly",
    "common": true
   },
   {
@@ -2688,6 +3497,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "friendly",
    "common": false
   },
   {
@@ -2696,6 +3506,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "annoyed",
    "common": true
   },
   {
@@ -2704,7 +3515,8 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
-   "common": false
+   "subgroup": "furious",
+   "common": true
   },
   {
    "en": "gasp",
@@ -2712,6 +3524,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": true
   },
   {
@@ -2720,6 +3533,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -2728,6 +3542,7 @@
    "category": "tone",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -2736,6 +3551,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -2744,6 +3560,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -2752,6 +3569,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -2760,6 +3578,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -2768,6 +3587,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -2776,7 +3596,8 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
-   "common": false
+   "subgroup": "sob",
+   "common": true
   },
   {
    "en": "gasping whimper",
@@ -2784,6 +3605,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -2792,6 +3614,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "gentle",
    "common": true
   },
   {
@@ -2800,6 +3623,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "teasing",
    "common": false
   },
   {
@@ -2808,6 +3632,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "breathing",
    "common": false
   },
   {
@@ -2816,6 +3641,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -2824,6 +3650,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -2832,7 +3659,8 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
-   "common": false
+   "subgroup": "soft",
+   "common": true
   },
   {
    "en": "gentle sigh",
@@ -2840,6 +3668,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -2848,6 +3677,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "gentle",
    "common": false
   },
   {
@@ -2856,6 +3686,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "gentle",
    "common": false
   },
   {
@@ -2864,6 +3695,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "gentle",
    "common": false
   },
   {
@@ -2872,6 +3704,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": false
   },
   {
@@ -2880,7 +3713,8 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
-   "common": false
+   "subgroup": "curious",
+   "common": true
   },
   {
    "en": "gently exasperated",
@@ -2888,6 +3722,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "gentle",
    "common": false
   },
   {
@@ -2896,6 +3731,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "curious",
    "common": false
   },
   {
@@ -2904,6 +3740,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "gentle",
    "common": false
   },
   {
@@ -2912,6 +3749,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "gentle",
    "common": false
   },
   {
@@ -2920,6 +3758,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "questioning",
    "common": false
   },
   {
@@ -2928,6 +3767,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": false
   },
   {
@@ -2936,6 +3776,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "resigned",
    "common": false
   },
   {
@@ -2944,6 +3785,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "teasing",
    "common": false
   },
   {
@@ -2952,6 +3794,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": true
   },
   {
@@ -2960,6 +3803,7 @@
    "category": "tone",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -2968,6 +3812,7 @@
    "category": "tone",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -2976,6 +3821,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "grateful",
    "common": true
   },
   {
@@ -2984,7 +3830,8 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
-   "common": false
+   "subgroup": "grave",
+   "common": true
   },
   {
    "en": "grave narration",
@@ -2992,6 +3839,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "dramatic",
    "common": false
   },
   {
@@ -3000,6 +3848,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "grave",
    "common": false
   },
   {
@@ -3008,7 +3857,8 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
-   "common": false
+   "subgroup": "rough",
+   "common": true
   },
   {
    "en": "gravelly tone",
@@ -3016,6 +3866,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "rough",
    "common": false
   },
   {
@@ -3024,6 +3875,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "grave",
    "common": false
   },
   {
@@ -3032,7 +3884,8 @@
    "category": "sound",
    "tier": 3,
    "group": "vocal",
-   "common": false
+   "subgroup": "groan",
+   "common": true
   },
   {
    "en": "groggy",
@@ -3040,6 +3893,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "sleepy",
    "common": false
   },
   {
@@ -3048,6 +3902,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "furious",
    "common": false
   },
   {
@@ -3056,6 +3911,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "rough",
    "common": false
   },
   {
@@ -3064,6 +3920,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "cold",
    "common": false
   },
   {
@@ -3072,6 +3929,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "rough",
    "common": false
   },
   {
@@ -3080,6 +3938,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": true
   },
   {
@@ -3088,7 +3947,8 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
-   "common": false
+   "subgroup": "rhythm",
+   "common": true
   },
   {
    "en": "haughty",
@@ -3096,6 +3956,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "mocking",
    "common": false
   },
   {
@@ -3104,6 +3965,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "breathy",
    "common": false
   },
   {
@@ -3112,6 +3974,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "strained",
    "common": false
   },
   {
@@ -3120,6 +3983,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "strained",
    "common": false
   },
   {
@@ -3128,6 +3992,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "strained",
    "common": false
   },
   {
@@ -3136,6 +4001,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "sorrow",
    "common": false
   },
   {
@@ -3144,7 +4010,8 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
-   "common": false
+   "subgroup": "pant",
+   "common": true
   },
   {
    "en": "hesitant",
@@ -3152,6 +4019,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "hesitant",
    "common": true
   },
   {
@@ -3160,6 +4028,7 @@
    "category": "pause",
    "tier": 3,
    "group": "pause",
+   "subgroup": null,
    "common": true
   },
   {
@@ -3168,6 +4037,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "pitch",
    "common": true
   },
   {
@@ -3176,6 +4046,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -3184,6 +4055,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -3192,7 +4064,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "high_moan",
+   "common": true
   },
   {
    "en": "high-pitched breathy moan and gasp",
@@ -3200,6 +4073,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -3208,6 +4082,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -3216,6 +4091,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -3224,6 +4100,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -3232,6 +4109,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -3240,7 +4118,8 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
-   "common": false
+   "subgroup": "wail",
+   "common": true
   },
   {
    "en": "high-pitched crying tone",
@@ -3248,6 +4127,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cry",
+   "subgroup": "tearful",
    "common": false
   },
   {
@@ -3256,6 +4136,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "shout",
    "common": false
   },
   {
@@ -3264,6 +4145,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -3272,6 +4154,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -3280,6 +4163,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -3288,6 +4172,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -3296,6 +4181,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -3304,6 +4190,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -3312,7 +4199,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "breath_moan",
+   "common": true
   },
   {
    "en": "high-pitched moan",
@@ -3320,7 +4208,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "high_moan",
+   "common": true
   },
   {
    "en": "high-pitched moan and gasp",
@@ -3328,6 +4217,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -3336,6 +4226,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -3344,6 +4235,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -3352,6 +4244,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -3360,6 +4253,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -3368,6 +4262,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -3376,6 +4271,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -3384,7 +4280,8 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
-   "common": false
+   "subgroup": "shout",
+   "common": true
   },
   {
    "en": "high-pitched squeak",
@@ -3392,6 +4289,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "shout",
    "common": false
   },
   {
@@ -3400,7 +4298,8 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
-   "common": false
+   "subgroup": "shout",
+   "common": true
   },
   {
    "en": "high-pitched strained cry",
@@ -3408,6 +4307,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -3416,6 +4316,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -3424,6 +4325,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -3432,6 +4334,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -3440,6 +4343,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -3448,6 +4352,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -3456,6 +4361,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -3464,6 +4370,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -3472,6 +4379,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -3480,7 +4388,8 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
-   "common": false
+   "subgroup": "shout",
+   "common": true
   },
   {
    "en": "higher-pitched",
@@ -3488,6 +4397,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "pitch",
    "common": false
   },
   {
@@ -3496,6 +4406,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "pitch",
    "common": false
   },
   {
@@ -3504,6 +4415,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "eager",
    "common": true
   },
   {
@@ -3512,6 +4424,7 @@
    "category": "sound",
    "tier": 3,
    "group": "vocal",
+   "subgroup": "hum",
    "common": false
   },
   {
@@ -3520,6 +4433,7 @@
    "category": "tone",
    "tier": 3,
    "group": "vocal",
+   "subgroup": "hum",
    "common": false
   },
   {
@@ -3528,6 +4442,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "fast",
    "common": true
   },
   {
@@ -3536,6 +4451,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "sorrow",
    "common": true
   },
   {
@@ -3544,6 +4460,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": true
   },
   {
@@ -3552,6 +4469,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": false
   },
   {
@@ -3560,7 +4478,8 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
-   "common": false
+   "subgroup": "soft",
+   "common": true
   },
   {
    "en": "hushed narrative tone",
@@ -3568,6 +4487,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "soft",
    "common": false
   },
   {
@@ -3576,6 +4496,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": false
   },
   {
@@ -3584,6 +4505,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "rough",
    "common": true
   },
   {
@@ -3592,6 +4514,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "annoyed",
    "common": true
   },
   {
@@ -3600,7 +4523,8 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
-   "common": false
+   "subgroup": "impressed",
+   "common": true
   },
   {
    "en": "incredulous",
@@ -3608,6 +4532,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "surprised",
    "common": true
   },
   {
@@ -3616,6 +4541,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "furious",
    "common": false
   },
   {
@@ -3624,6 +4550,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "affection",
    "common": false
   },
   {
@@ -3632,6 +4559,7 @@
    "category": "sound",
    "tier": 2,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -3640,6 +4568,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": true
   },
   {
@@ -3648,6 +4577,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "curious",
    "common": false
   },
   {
@@ -3656,6 +4586,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "determined",
    "common": false
   },
   {
@@ -3664,6 +4595,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "grave",
    "common": false
   },
   {
@@ -3672,6 +4604,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth",
    "common": false
   },
   {
@@ -3680,6 +4613,7 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
+   "subgroup": null,
    "common": true
   },
   {
@@ -3688,6 +4622,7 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
+   "subgroup": null,
    "common": false
   },
   {
@@ -3696,6 +4631,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "soft",
    "common": false
   },
   {
@@ -3704,6 +4640,7 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
+   "subgroup": null,
    "common": false
   },
   {
@@ -3712,6 +4649,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "curious",
    "common": false
   },
   {
@@ -3720,6 +4658,7 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
+   "subgroup": null,
    "common": false
   },
   {
@@ -3728,6 +4667,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "annoyed",
    "common": false
   },
   {
@@ -3736,7 +4676,8 @@
    "category": "sound",
    "tier": 1,
    "group": "mouth",
-   "common": false
+   "subgroup": null,
+   "common": true
   },
   {
    "en": "knowing",
@@ -3744,6 +4685,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "teasing",
    "common": false
   },
   {
@@ -3752,6 +4694,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "teasing",
    "common": false
   },
   {
@@ -3760,7 +4703,8 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
-   "common": false
+   "subgroup": null,
+   "common": true
   },
   {
    "en": "laugh",
@@ -3768,6 +4712,7 @@
    "category": "sound",
    "tier": 3,
    "group": "laugh",
+   "subgroup": "laugh",
    "common": true
   },
   {
@@ -3776,6 +4721,7 @@
    "category": "tone",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "laugh",
    "common": true
   },
   {
@@ -3784,6 +4730,7 @@
    "category": "tone",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "laugh",
    "common": true
   },
   {
@@ -3792,6 +4739,7 @@
    "category": "sound",
    "tier": 3,
    "group": "laugh",
+   "subgroup": "laugh",
    "common": false
   },
   {
@@ -3800,6 +4748,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "cheerful",
    "common": false
   },
   {
@@ -3808,6 +4757,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "chuckle",
    "common": false
   },
   {
@@ -3816,6 +4766,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -3824,6 +4775,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "cheerful",
    "common": true
   },
   {
@@ -3832,6 +4784,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "amused",
    "common": false
   },
   {
@@ -3840,6 +4793,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "teasing",
    "common": false
   },
   {
@@ -3848,6 +4802,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "slow",
    "common": false
   },
   {
@@ -3856,6 +4811,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -3864,6 +4820,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -3872,7 +4829,8 @@
    "category": "sound",
    "tier": 1,
    "group": "mouth",
-   "common": false
+   "subgroup": null,
+   "common": true
   },
   {
    "en": "lively",
@@ -3880,6 +4838,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": true
   },
   {
@@ -3888,6 +4847,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "slow",
    "common": false
   },
   {
@@ -3896,6 +4856,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -3904,6 +4865,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -3912,6 +4874,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -3920,7 +4883,8 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
-   "common": false
+   "subgroup": "exhale",
+   "common": true
   },
   {
    "en": "long breathy moan",
@@ -3928,7 +4892,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "breathy_moan",
+   "common": true
   },
   {
    "en": "long breathy sigh",
@@ -3936,6 +4901,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": true
   },
   {
@@ -3944,6 +4910,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -3952,6 +4919,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -3960,6 +4928,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "weary",
    "common": false
   },
   {
@@ -3968,6 +4937,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -3976,6 +4946,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -3984,6 +4955,7 @@
    "category": "pause",
    "tier": 1,
    "group": "pause",
+   "subgroup": null,
    "common": true
   },
   {
@@ -3992,6 +4964,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -4000,6 +4973,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -4008,6 +4982,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -4016,6 +4991,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -4024,6 +5000,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -4032,6 +5009,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -4040,6 +5018,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -4048,6 +5027,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -4056,6 +5036,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -4064,6 +5045,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "loud",
    "common": true
   },
   {
@@ -4072,6 +5054,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": true
   },
   {
@@ -4080,7 +5063,8 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
-   "common": false
+   "subgroup": "pitch",
+   "common": true
   },
   {
    "en": "lower pitch",
@@ -4088,6 +5072,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "pitch",
    "common": false
   },
   {
@@ -4096,6 +5081,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "pitch",
    "common": false
   },
   {
@@ -4104,6 +5090,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "manner",
    "common": true
   },
   {
@@ -4112,6 +5099,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": false
   },
   {
@@ -4120,6 +5108,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "calm",
    "common": false
   },
   {
@@ -4128,6 +5117,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": true
   },
   {
@@ -4136,6 +5126,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": false
   },
   {
@@ -4144,6 +5135,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "sorrow",
    "common": true
   },
   {
@@ -4152,6 +5144,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "defiant",
    "common": false
   },
   {
@@ -4160,6 +5153,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "amused",
    "common": false
   },
   {
@@ -4168,6 +5162,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "annoyed",
    "common": false
   },
   {
@@ -4176,6 +5171,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": false
   },
   {
@@ -4184,6 +5180,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "curious",
    "common": false
   },
   {
@@ -4192,6 +5189,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "disappointed",
    "common": false
   },
   {
@@ -4200,6 +5198,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "annoyed",
    "common": false
   },
   {
@@ -4208,6 +5207,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "impressed",
    "common": false
   },
   {
@@ -4216,6 +5216,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "confused",
    "common": false
   },
   {
@@ -4224,6 +5225,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "surprised",
    "common": false
   },
   {
@@ -4232,6 +5234,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": true
   },
   {
@@ -4240,7 +5243,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "moan",
+   "common": true
   },
   {
    "en": "moaned delivery",
@@ -4248,6 +5252,7 @@
    "category": "tone",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -4256,6 +5261,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -4264,6 +5270,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -4272,6 +5279,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "mocking",
    "common": true
   },
   {
@@ -4280,7 +5288,8 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
-   "common": false
+   "subgroup": "articulation",
+   "common": true
   },
   {
    "en": "muffled groan and wet mouth sounds",
@@ -4288,6 +5297,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -4296,7 +5306,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "moan",
+   "common": true
   },
   {
    "en": "muffled moan and wet mouth sounds",
@@ -4304,6 +5315,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -4312,6 +5324,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -4320,6 +5333,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -4328,6 +5342,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -4336,6 +5351,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -4344,6 +5360,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -4352,7 +5369,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth_voice",
+   "common": true
   },
   {
    "en": "mumbled",
@@ -4360,7 +5378,8 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
-   "common": false
+   "subgroup": "articulation",
+   "common": true
   },
   {
    "en": "murmured",
@@ -4368,6 +5387,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": true
   },
   {
@@ -4376,6 +5396,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -4384,6 +5405,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -4392,6 +5414,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -4400,6 +5423,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "thoughtful",
    "common": false
   },
   {
@@ -4408,6 +5432,7 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
+   "subgroup": null,
    "common": false
   },
   {
@@ -4416,6 +5441,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": false
   },
   {
@@ -4424,6 +5450,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": true
   },
   {
@@ -4432,7 +5459,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "moan",
+   "common": true
   },
   {
    "en": "nasal moan and gasp",
@@ -4440,6 +5468,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -4448,6 +5477,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": true
   },
   {
@@ -4456,6 +5486,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": true
   },
   {
@@ -4464,6 +5495,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "cold",
    "common": false
   },
   {
@@ -4472,6 +5504,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "wistful",
    "common": true
   },
   {
@@ -4480,6 +5513,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "thoughtful",
    "common": false
   },
   {
@@ -4488,6 +5522,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": false
   },
   {
@@ -4496,6 +5531,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "afraid",
    "common": false
   },
   {
@@ -4504,6 +5540,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": false
   },
   {
@@ -4512,6 +5549,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -4520,6 +5558,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "sorrow",
    "common": false
   },
   {
@@ -4528,6 +5567,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "afraid",
    "common": true
   },
   {
@@ -4536,6 +5576,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": true
   },
   {
@@ -4544,7 +5585,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "breath_moan",
+   "common": true
   },
   {
    "en": "panting and breathy sigh",
@@ -4552,6 +5594,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -4560,6 +5603,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -4568,6 +5612,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -4576,6 +5621,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -4584,6 +5630,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -4592,6 +5639,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -4600,6 +5648,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -4608,6 +5657,7 @@
    "category": "tone",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -4616,6 +5666,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -4624,6 +5675,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -4632,6 +5684,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -4640,6 +5693,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -4648,6 +5702,7 @@
    "category": "pause",
    "tier": 1,
    "group": "pause",
+   "subgroup": null,
    "common": true
   },
   {
@@ -4656,6 +5711,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "thoughtful",
    "common": true
   },
   {
@@ -4664,6 +5720,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "loud",
    "common": false
   },
   {
@@ -4672,6 +5729,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": true
   },
   {
@@ -4680,6 +5738,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -4688,6 +5747,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": false
   },
   {
@@ -4696,6 +5756,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mock",
    "common": false
   },
   {
@@ -4704,6 +5765,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mock",
    "common": false
   },
   {
@@ -4712,6 +5774,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": false
   },
   {
@@ -4720,6 +5783,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mock",
    "common": false
   },
   {
@@ -4728,6 +5792,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": false
   },
   {
@@ -4736,6 +5801,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": false
   },
   {
@@ -4744,6 +5810,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mock",
    "common": false
   },
   {
@@ -4752,6 +5819,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mock",
    "common": false
   },
   {
@@ -4760,6 +5828,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": false
   },
   {
@@ -4768,6 +5837,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mock",
    "common": false
   },
   {
@@ -4776,6 +5846,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "cute",
    "common": false
   },
   {
@@ -4784,7 +5855,8 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
-   "common": false
+   "subgroup": "mock",
+   "common": true
   },
   {
    "en": "playfully smug",
@@ -4792,6 +5864,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": false
   },
   {
@@ -4800,6 +5873,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": false
   },
   {
@@ -4808,6 +5882,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "teasing",
    "common": true
   },
   {
@@ -4816,6 +5891,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "cute",
    "common": false
   },
   {
@@ -4824,6 +5900,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "resigned",
    "common": true
   },
   {
@@ -4832,6 +5909,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "resigned",
    "common": false
   },
   {
@@ -4840,6 +5918,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "surprised",
    "common": true
   },
   {
@@ -4848,6 +5927,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "content",
    "common": false
   },
   {
@@ -4856,6 +5936,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "mocking",
    "common": false
   },
   {
@@ -4864,6 +5945,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "calm",
    "common": false
   },
   {
@@ -4872,6 +5954,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "manner",
    "common": true
   },
   {
@@ -4880,6 +5963,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "confused",
    "common": false
   },
   {
@@ -4888,6 +5972,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "cute",
    "common": true
   },
   {
@@ -4896,6 +5981,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "cute",
    "common": false
   },
   {
@@ -4904,6 +5990,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "questioning",
    "common": false
   },
   {
@@ -4912,6 +5999,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "slow",
    "common": false
   },
   {
@@ -4920,6 +6008,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -4928,6 +6017,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -4936,6 +6026,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -4944,6 +6035,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -4952,6 +6044,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -4960,6 +6053,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -4968,6 +6062,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -4976,6 +6071,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -4984,6 +6080,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -4992,6 +6089,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -5000,7 +6098,8 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
-   "common": false
+   "subgroup": "defiant",
+   "common": true
   },
   {
    "en": "proud",
@@ -5008,6 +6107,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "content",
    "common": false
   },
   {
@@ -5016,6 +6116,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "confused",
    "common": true
   },
   {
@@ -5024,7 +6125,8 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
-   "common": false
+   "subgroup": "strained",
+   "common": true
   },
   {
    "en": "questioning",
@@ -5032,6 +6134,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "questioning",
    "common": true
   },
   {
@@ -5040,6 +6143,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "questioning",
    "common": false
   },
   {
@@ -5048,6 +6152,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "breathing",
    "common": false
   },
   {
@@ -5056,6 +6161,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5064,6 +6170,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -5072,6 +6179,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5080,6 +6188,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5088,6 +6197,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -5096,6 +6206,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": true
   },
   {
@@ -5104,6 +6215,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5112,6 +6224,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": true
   },
   {
@@ -5120,6 +6233,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5128,6 +6242,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -5136,6 +6251,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5144,6 +6260,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -5152,6 +6269,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": true
   },
   {
@@ -5160,6 +6278,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "breathing",
    "common": false
   },
   {
@@ -5168,6 +6287,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5176,6 +6296,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "chuckle",
    "common": false
   },
   {
@@ -5184,6 +6305,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -5192,6 +6314,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -5200,6 +6323,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -5208,6 +6332,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -5216,6 +6341,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5224,6 +6350,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5232,6 +6359,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5240,6 +6368,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "realizing",
    "common": false
   },
   {
@@ -5248,6 +6377,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "confident",
    "common": false
   },
   {
@@ -5256,6 +6386,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "determined",
    "common": false
   },
   {
@@ -5264,6 +6395,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "realizing",
    "common": false
   },
   {
@@ -5272,6 +6404,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "thoughtful",
    "common": false
   },
   {
@@ -5280,6 +6413,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "content",
    "common": false
   },
   {
@@ -5288,6 +6422,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "resigned",
    "common": false
   },
   {
@@ -5296,6 +6431,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "determined",
    "common": false
   },
   {
@@ -5304,6 +6440,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "content",
    "common": false
   },
   {
@@ -5312,7 +6449,8 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
-   "common": false
+   "subgroup": "trembling",
+   "common": true
   },
   {
    "en": "ragged gasp",
@@ -5320,6 +6458,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -5328,6 +6467,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "fast",
    "common": true
   },
   {
@@ -5336,6 +6476,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -5344,6 +6485,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -5352,6 +6494,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -5360,6 +6503,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -5368,6 +6512,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -5376,6 +6521,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -5384,7 +6530,8 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
-   "common": false
+   "subgroup": "pant",
+   "common": true
   },
   {
    "en": "rapid panting and gasping",
@@ -5392,6 +6539,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -5400,6 +6548,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -5408,6 +6557,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -5416,6 +6566,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth",
    "common": false
   },
   {
@@ -5424,6 +6575,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "rough",
    "common": false
   },
   {
@@ -5432,6 +6584,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "realizing",
    "common": true
   },
   {
@@ -5440,6 +6593,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": true
   },
   {
@@ -5448,6 +6602,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "thoughtful",
    "common": false
   },
   {
@@ -5456,7 +6611,8 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
-   "common": false
+   "subgroup": "reflective",
+   "common": true
   },
   {
    "en": "reflective narrative tone",
@@ -5464,6 +6620,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "reflective",
    "common": false
   },
   {
@@ -5472,6 +6629,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "disappointed",
    "common": false
   },
   {
@@ -5480,6 +6638,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "calm",
    "common": true
   },
   {
@@ -5488,6 +6647,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "content",
    "common": true
   },
   {
@@ -5496,6 +6656,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "weary",
    "common": false
   },
   {
@@ -5504,6 +6665,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "hesitant",
    "common": false
   },
   {
@@ -5512,6 +6674,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "wistful",
    "common": false
   },
   {
@@ -5520,6 +6683,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "disappointed",
    "common": false
   },
   {
@@ -5528,6 +6692,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -5536,6 +6701,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -5544,6 +6710,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "resigned",
    "common": true
   },
   {
@@ -5552,6 +6719,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "determined",
    "common": false
   },
   {
@@ -5560,6 +6728,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "manner",
    "common": false
   },
   {
@@ -5568,6 +6737,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "calm",
    "common": false
   },
   {
@@ -5576,6 +6746,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "reflective",
    "common": false
   },
   {
@@ -5584,6 +6755,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "rhythm",
    "common": false
   },
   {
@@ -5592,6 +6764,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "pitch",
    "common": false
   },
   {
@@ -5600,6 +6773,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "fast",
    "common": false
   },
   {
@@ -5608,7 +6782,8 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
-   "common": false
+   "subgroup": "content",
+   "common": true
   },
   {
    "en": "scolding",
@@ -5616,6 +6791,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "scolding",
    "common": true
   },
   {
@@ -5624,6 +6800,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "furious",
    "common": false
   },
   {
@@ -5632,7 +6809,8 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
-   "common": false
+   "subgroup": null,
+   "common": true
   },
   {
    "en": "seductive",
@@ -5640,7 +6818,8 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
-   "common": false
+   "subgroup": null,
+   "common": true
   },
   {
    "en": "seductive tone",
@@ -5648,6 +6827,7 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
+   "subgroup": null,
    "common": false
   },
   {
@@ -5656,6 +6836,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "confident",
    "common": false
   },
   {
@@ -5664,6 +6845,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "hesitant",
    "common": false
   },
   {
@@ -5672,6 +6854,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "apologetic",
    "common": false
   },
   {
@@ -5680,6 +6863,7 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
+   "subgroup": null,
    "common": false
   },
   {
@@ -5688,6 +6872,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "calm",
    "common": false
   },
   {
@@ -5696,6 +6881,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "earnest",
    "common": true
   },
   {
@@ -5704,7 +6890,8 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
-   "common": false
+   "subgroup": "dramatic",
+   "common": true
   },
   {
    "en": "serious narrative tone",
@@ -5712,6 +6899,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "dramatic",
    "common": false
   },
   {
@@ -5720,6 +6908,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "earnest",
    "common": false
   },
   {
@@ -5728,6 +6917,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "trembling",
    "common": true
   },
   {
@@ -5736,7 +6926,8 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
-   "common": false
+   "subgroup": "breathing",
+   "common": true
   },
   {
    "en": "shaky breath intake",
@@ -5744,6 +6935,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5752,6 +6944,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -5760,6 +6953,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -5768,6 +6962,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -5776,6 +6971,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5784,6 +6980,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5792,7 +6989,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "trembling_moan",
+   "common": true
   },
   {
    "en": "shaky breathy sigh",
@@ -5800,6 +6998,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -5808,6 +7007,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -5816,6 +7016,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -5824,6 +7025,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -5832,6 +7034,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": true
   },
   {
@@ -5840,6 +7043,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -5848,6 +7052,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -5856,6 +7061,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -5864,6 +7070,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -5872,6 +7079,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -5880,6 +7088,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -5888,6 +7097,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -5896,6 +7106,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5904,6 +7115,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -5912,6 +7124,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": true
   },
   {
@@ -5920,7 +7133,8 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
-   "common": false
+   "subgroup": "sequence",
+   "common": true
   },
   {
    "en": "shaky intake of breath",
@@ -5928,6 +7142,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -5936,6 +7151,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -5944,6 +7160,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -5952,6 +7169,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -5960,6 +7178,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -5968,6 +7187,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -5976,6 +7196,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -5984,6 +7205,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -5992,6 +7214,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -6000,6 +7223,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -6008,6 +7232,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -6016,6 +7241,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "sob",
    "common": false
   },
   {
@@ -6024,6 +7250,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "tearful",
    "common": false
   },
   {
@@ -6032,7 +7259,8 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
-   "common": false
+   "subgroup": "loud",
+   "common": true
   },
   {
    "en": "sharp breath",
@@ -6040,6 +7268,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -6048,6 +7277,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -6056,6 +7286,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -6064,6 +7295,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -6072,6 +7304,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -6080,6 +7313,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -6088,6 +7322,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": true
   },
   {
@@ -6096,7 +7331,8 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
-   "common": false
+   "subgroup": "sequence",
+   "common": true
   },
   {
    "en": "sharp gasp and breathy moan",
@@ -6104,7 +7340,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "breath_moan",
+   "common": true
   },
   {
    "en": "sharp gasp and breathy sigh",
@@ -6112,6 +7349,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -6120,6 +7358,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -6128,6 +7367,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -6136,6 +7376,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -6144,6 +7385,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -6152,6 +7394,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -6160,6 +7403,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -6168,6 +7412,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -6176,6 +7421,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -6184,6 +7430,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -6192,6 +7439,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -6200,6 +7448,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": true
   },
   {
@@ -6208,6 +7457,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -6216,6 +7466,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -6224,6 +7475,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breath_moan",
    "common": false
   },
   {
@@ -6232,6 +7484,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -6240,6 +7493,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -6248,6 +7502,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -6256,6 +7511,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "shy",
    "common": true
   },
   {
@@ -6264,6 +7520,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "surprised",
    "common": true
   },
   {
@@ -6272,6 +7529,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "fast",
    "common": false
   },
   {
@@ -6280,6 +7538,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "breathing",
    "common": false
   },
   {
@@ -6288,6 +7547,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -6296,6 +7556,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "chuckle",
    "common": false
   },
   {
@@ -6304,6 +7565,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -6312,6 +7574,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -6320,6 +7583,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -6328,6 +7592,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -6336,6 +7601,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -6344,6 +7610,7 @@
    "category": "pause",
    "tier": 1,
    "group": "pause",
+   "subgroup": null,
    "common": false
   },
   {
@@ -6352,6 +7619,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -6360,6 +7628,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "vocalization",
    "common": false
   },
   {
@@ -6368,6 +7637,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -6376,7 +7646,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "high_moan",
+   "common": true
   },
   {
    "en": "short moan",
@@ -6384,6 +7655,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -6392,6 +7664,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -6400,6 +7673,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -6408,6 +7682,7 @@
    "category": "pause",
    "tier": 1,
    "group": "pause",
+   "subgroup": null,
    "common": true
   },
   {
@@ -6416,6 +7691,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "groan",
    "common": false
   },
   {
@@ -6424,6 +7700,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -6432,6 +7709,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -6440,6 +7718,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "furious",
    "common": true
   },
   {
@@ -6448,6 +7727,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "shy",
    "common": true
   },
   {
@@ -6456,6 +7736,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "shy",
    "common": false
   },
   {
@@ -6464,6 +7745,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": true
   },
   {
@@ -6472,6 +7754,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "weary",
    "common": true
   },
   {
@@ -6480,6 +7763,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -6488,6 +7772,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -6496,6 +7781,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -6504,6 +7790,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -6512,6 +7799,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "weary",
    "common": false
   },
   {
@@ -6520,6 +7808,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "friendly",
    "common": true
   },
   {
@@ -6528,6 +7817,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "rhythm",
    "common": true
   },
   {
@@ -6536,6 +7826,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "questioning",
    "common": true
   },
   {
@@ -6544,6 +7835,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "sleepy",
    "common": true
   },
   {
@@ -6552,6 +7844,7 @@
    "category": "pause",
    "tier": 2,
    "group": "pause",
+   "subgroup": null,
    "common": true
   },
   {
@@ -6560,6 +7853,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "shy",
    "common": false
   },
   {
@@ -6568,6 +7862,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "breathy",
    "common": false
   },
   {
@@ -6576,6 +7871,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "apologetic",
    "common": false
   },
   {
@@ -6584,6 +7880,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "annoyed",
    "common": false
   },
   {
@@ -6592,6 +7889,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "determined",
    "common": false
   },
   {
@@ -6600,6 +7898,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "flustered",
    "common": false
   },
   {
@@ -6608,6 +7907,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "hesitant",
    "common": false
   },
   {
@@ -6616,6 +7916,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "pitch",
    "common": false
   },
   {
@@ -6624,6 +7925,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "pitch",
    "common": false
   },
   {
@@ -6632,6 +7934,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": false
   },
   {
@@ -6640,6 +7943,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "pitch",
    "common": false
   },
   {
@@ -6648,6 +7952,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "pitch",
    "common": false
   },
   {
@@ -6656,6 +7961,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "shy",
    "common": false
   },
   {
@@ -6664,6 +7970,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": false
   },
   {
@@ -6672,6 +7979,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": false
   },
   {
@@ -6680,6 +7988,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "strained",
    "common": false
   },
   {
@@ -6688,6 +7997,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "teasing",
    "common": false
   },
   {
@@ -6696,6 +8006,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "trembling",
    "common": false
   },
   {
@@ -6704,6 +8015,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "disappointed",
    "common": false
   },
   {
@@ -6712,6 +8024,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "weary",
    "common": false
   },
   {
@@ -6720,6 +8033,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "wistful",
    "common": false
   },
   {
@@ -6728,6 +8042,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "wry",
    "common": false
   },
   {
@@ -6736,6 +8051,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "articulation",
    "common": false
   },
   {
@@ -6744,6 +8060,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -6752,6 +8069,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -6760,6 +8078,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "amused",
    "common": true
   },
   {
@@ -6768,6 +8087,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "amused",
    "common": false
   },
   {
@@ -6776,6 +8096,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": true
   },
   {
@@ -6784,6 +8105,7 @@
    "category": "sound",
    "tier": 2,
    "group": "cry",
+   "subgroup": "tearful",
    "common": false
   },
   {
@@ -6792,6 +8114,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "tearful",
    "common": true
   },
   {
@@ -6800,6 +8123,7 @@
    "category": "sound",
    "tier": 2,
    "group": "cry",
+   "subgroup": "sob",
    "common": true
   },
   {
@@ -6808,6 +8132,7 @@
    "category": "tone",
    "tier": 2,
    "group": "cry",
+   "subgroup": "sob",
    "common": false
   },
   {
@@ -6816,6 +8141,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "sob",
    "common": true
   },
   {
@@ -6824,6 +8150,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": true
   },
   {
@@ -6832,6 +8159,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -6840,6 +8168,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -6848,6 +8177,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "breathing",
    "common": false
   },
   {
@@ -6856,6 +8186,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -6864,6 +8195,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -6872,6 +8204,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -6880,6 +8213,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -6888,6 +8222,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "chuckle",
    "common": true
   },
   {
@@ -6896,6 +8231,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "chuckle",
    "common": false
   },
   {
@@ -6904,6 +8240,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -6912,6 +8249,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -6920,6 +8258,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -6928,6 +8267,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": true
   },
   {
@@ -6936,6 +8276,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -6944,6 +8285,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "hum",
    "common": false
   },
   {
@@ -6952,6 +8294,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -6960,6 +8303,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -6968,7 +8312,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "breathy_moan",
+   "common": true
   },
   {
    "en": "soft breathy moan and exhale",
@@ -6976,6 +8321,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -6984,6 +8330,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -6992,6 +8339,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7000,6 +8348,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7008,6 +8357,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7016,6 +8366,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7024,6 +8375,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7032,6 +8384,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -7040,6 +8393,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": true
   },
   {
@@ -7048,6 +8402,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -7056,6 +8411,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -7064,6 +8420,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -7072,6 +8429,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -7080,7 +8438,8 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
-   "common": false
+   "subgroup": "vocalization",
+   "common": true
   },
   {
    "en": "soft breathy vocalized sigh",
@@ -7088,6 +8447,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -7096,6 +8456,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -7104,6 +8465,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "chuckle",
    "common": true
   },
   {
@@ -7112,6 +8474,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "hum",
    "common": false
   },
   {
@@ -7120,6 +8483,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -7128,6 +8492,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -7136,6 +8501,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -7144,6 +8510,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -7152,6 +8519,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -7160,6 +8528,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": true
   },
   {
@@ -7168,6 +8537,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -7176,6 +8546,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": true
   },
   {
@@ -7184,6 +8555,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": true
   },
   {
@@ -7192,6 +8564,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "hum",
    "common": false
   },
   {
@@ -7200,6 +8573,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "vocalization",
    "common": false
   },
   {
@@ -7208,6 +8582,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "hum",
    "common": true
   },
   {
@@ -7216,6 +8591,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": true
   },
   {
@@ -7224,6 +8600,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": true
   },
   {
@@ -7232,6 +8609,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -7240,6 +8618,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -7248,7 +8627,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "moan",
+   "common": true
   },
   {
    "en": "soft moan and gasp",
@@ -7256,6 +8636,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7264,6 +8645,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "chuckle",
    "common": false
   },
   {
@@ -7272,6 +8654,7 @@
    "category": "sound",
    "tier": 1,
    "group": "laugh",
+   "subgroup": "giggle",
    "common": false
   },
   {
@@ -7280,6 +8663,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "hum",
    "common": false
   },
   {
@@ -7288,6 +8672,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -7296,6 +8681,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -7304,6 +8690,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -7312,6 +8699,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7320,6 +8708,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7328,6 +8717,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "hum",
    "common": false
   },
   {
@@ -7336,6 +8726,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -7344,7 +8735,8 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
-   "common": false
+   "subgroup": "pant",
+   "common": true
   },
   {
    "en": "soft panting breaths",
@@ -7352,6 +8744,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "pant",
    "common": false
   },
   {
@@ -7360,6 +8753,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "hum",
    "common": false
   },
   {
@@ -7368,6 +8762,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "breathing",
    "common": false
   },
   {
@@ -7376,6 +8771,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -7384,6 +8780,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "breathing",
    "common": false
   },
   {
@@ -7392,6 +8789,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -7400,6 +8798,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -7408,6 +8807,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -7416,6 +8816,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": true
   },
   {
@@ -7424,6 +8825,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -7432,6 +8834,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -7440,6 +8843,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -7448,6 +8852,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -7456,6 +8861,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -7464,7 +8870,8 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
-   "common": false
+   "subgroup": "hum",
+   "common": true
   },
   {
    "en": "soft trailing exhalation",
@@ -7472,6 +8879,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -7480,6 +8888,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -7488,6 +8897,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -7496,6 +8906,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -7504,6 +8915,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -7512,6 +8924,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -7520,6 +8933,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7528,6 +8942,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -7536,6 +8951,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -7544,6 +8960,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -7552,6 +8969,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -7560,6 +8978,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -7568,6 +8987,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -7576,6 +8996,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -7584,7 +9005,8 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
-   "common": false
+   "subgroup": "whimper",
+   "common": true
   },
   {
    "en": "soft whimpering moan",
@@ -7592,6 +9014,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -7600,6 +9023,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": false
   },
   {
@@ -7608,6 +9032,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "breathy",
    "common": false
   },
   {
@@ -7616,6 +9041,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "quiet",
    "common": true
   },
   {
@@ -7624,6 +9050,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "soft",
    "common": false
   },
   {
@@ -7632,6 +9059,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "soft",
    "common": false
   },
   {
@@ -7640,6 +9068,7 @@
    "category": "tone",
    "tier": 1,
    "group": "serious",
+   "subgroup": "grave",
    "common": true
   },
   {
@@ -7648,6 +9077,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "sorrow",
    "common": false
   },
   {
@@ -7656,6 +9086,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "dramatic",
    "common": false
   },
   {
@@ -7664,6 +9095,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "dramatic",
    "common": false
   },
   {
@@ -7672,6 +9104,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": true
   },
   {
@@ -7680,6 +9113,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "sorrow",
    "common": true
   },
   {
@@ -7688,6 +9122,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "loud",
    "common": false
   },
   {
@@ -7696,6 +9131,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "flustered",
    "common": true
   },
   {
@@ -7704,6 +9140,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "flustered",
    "common": false
   },
   {
@@ -7712,6 +9149,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "surprised",
    "common": true
   },
   {
@@ -7720,6 +9158,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": true
   },
   {
@@ -7728,6 +9167,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": false
   },
   {
@@ -7736,6 +9176,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "steady",
    "common": false
   },
   {
@@ -7744,6 +9185,7 @@
    "category": "tone",
    "tier": 1,
    "group": "angry",
+   "subgroup": "scolding",
    "common": true
   },
   {
@@ -7752,7 +9194,8 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
-   "common": false
+   "subgroup": "strained",
+   "common": true
   },
   {
    "en": "strained breathy groan",
@@ -7760,6 +9203,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "groan",
    "common": false
   },
   {
@@ -7768,6 +9212,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -7776,6 +9221,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7784,6 +9230,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -7792,6 +9239,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -7800,6 +9248,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -7808,6 +9257,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -7816,6 +9266,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -7824,6 +9275,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "groan",
    "common": false
   },
   {
@@ -7832,7 +9284,8 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
-   "common": false
+   "subgroup": "groan",
+   "common": true
   },
   {
    "en": "strained high-pitched cry",
@@ -7840,6 +9293,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -7848,6 +9302,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -7856,6 +9311,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7864,7 +9320,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "trembling_moan",
+   "common": true
   },
   {
    "en": "strained moan and gasp",
@@ -7872,6 +9329,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7880,6 +9338,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7888,6 +9347,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7896,6 +9356,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -7904,6 +9365,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7912,6 +9374,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -7920,6 +9383,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -7928,6 +9392,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "shout",
    "common": false
   },
   {
@@ -7936,6 +9401,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "tearful",
    "common": false
   },
   {
@@ -7944,7 +9410,8 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
-   "common": false
+   "subgroup": "vocalization",
+   "common": true
   },
   {
    "en": "strained vocalizations",
@@ -7952,6 +9419,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "vocalization",
    "common": false
   },
   {
@@ -7960,6 +9428,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -7968,6 +9437,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -7976,6 +9446,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -7984,6 +9455,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -7992,6 +9464,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -8000,6 +9473,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -8008,6 +9482,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "surprised",
    "common": false
   },
   {
@@ -8016,6 +9491,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "flustered",
    "common": false
   },
   {
@@ -8024,6 +9500,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "sorrow",
    "common": false
   },
   {
@@ -8032,6 +9509,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "dramatic",
    "common": false
   },
   {
@@ -8040,6 +9518,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "realizing",
    "common": true
   },
   {
@@ -8048,6 +9527,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "cute",
    "common": false
   },
   {
@@ -8056,6 +9536,7 @@
    "category": "tone",
    "tier": 1,
    "group": "intimate",
+   "subgroup": null,
    "common": false
   },
   {
@@ -8064,6 +9545,7 @@
    "category": "tone",
    "tier": 1,
    "group": "surprise",
+   "subgroup": "surprised",
    "common": true
   },
   {
@@ -8072,6 +9554,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "afraid",
    "common": false
   },
   {
@@ -8080,6 +9563,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "dramatic",
    "common": false
   },
   {
@@ -8088,6 +9572,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "questioning",
    "common": false
   },
   {
@@ -8096,6 +9581,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "slow",
    "common": false
   },
   {
@@ -8104,6 +9590,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -8112,6 +9599,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -8120,6 +9608,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -8128,6 +9617,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -8136,6 +9626,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -8144,6 +9635,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -8152,6 +9644,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -8160,6 +9653,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -8168,6 +9662,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -8176,6 +9671,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -8184,6 +9680,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -8192,7 +9689,8 @@
    "category": "sound",
    "tier": 3,
    "group": "mouth",
-   "common": false
+   "subgroup": null,
+   "common": true
   },
   {
    "en": "sweet",
@@ -8200,6 +9698,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "affection",
    "common": true
   },
   {
@@ -8208,6 +9707,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "affection",
    "common": false
   },
   {
@@ -8216,6 +9716,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "affection",
    "common": false
   },
   {
@@ -8224,6 +9725,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": false
   },
   {
@@ -8232,6 +9734,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "mocking",
    "common": false
   },
   {
@@ -8240,6 +9743,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cry",
+   "subgroup": "tearful",
    "common": true
   },
   {
@@ -8248,6 +9752,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "tearful",
    "common": false
   },
   {
@@ -8256,6 +9761,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "teasing",
    "common": true
   },
   {
@@ -8264,6 +9770,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "teasing",
    "common": false
   },
   {
@@ -8272,6 +9779,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "gentle",
    "common": true
   },
   {
@@ -8280,6 +9788,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "gentle",
    "common": false
   },
   {
@@ -8288,6 +9797,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": true
   },
   {
@@ -8296,6 +9806,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "dramatic",
    "common": false
   },
   {
@@ -8304,7 +9815,8 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
-   "common": false
+   "subgroup": "hesitant",
+   "common": true
   },
   {
    "en": "theatrical",
@@ -8312,6 +9824,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "mischievous",
    "common": false
   },
   {
@@ -8320,7 +9833,8 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
-   "common": false
+   "subgroup": "thoughtful",
+   "common": true
   },
   {
    "en": "throat clearing",
@@ -8328,6 +9842,7 @@
    "category": "sound",
    "tier": 2,
    "group": "vocal",
+   "subgroup": "throat",
    "common": false
   },
   {
@@ -8336,6 +9851,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "strained",
    "common": false
   },
   {
@@ -8344,6 +9860,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "shy",
    "common": true
   },
   {
@@ -8352,6 +9869,7 @@
    "category": "sound",
    "tier": 3,
    "group": "mouth",
+   "subgroup": null,
    "common": true
   },
   {
@@ -8360,6 +9878,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "grateful",
    "common": true
   },
   {
@@ -8368,6 +9887,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -8376,6 +9896,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -8384,6 +9905,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "breathy_moan",
    "common": false
   },
   {
@@ -8392,6 +9914,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -8400,6 +9923,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -8408,6 +9932,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -8416,6 +9941,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -8424,6 +9950,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sequence",
    "common": false
   },
   {
@@ -8432,6 +9959,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -8440,6 +9968,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -8448,6 +9977,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -8456,6 +9986,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan",
    "common": false
   },
   {
@@ -8464,6 +9995,7 @@
    "category": "tone",
    "tier": 1,
    "group": "pace",
+   "subgroup": "rhythm",
    "common": true
   },
   {
@@ -8472,6 +10004,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -8480,6 +10013,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "trembling",
    "common": true
   },
   {
@@ -8488,6 +10022,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "trembling",
    "common": false
   },
   {
@@ -8496,6 +10031,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "trembling",
    "common": false
   },
   {
@@ -8504,6 +10040,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -8512,6 +10049,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -8520,6 +10058,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -8528,6 +10067,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -8536,7 +10076,8 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
-   "common": false
+   "subgroup": "wail",
+   "common": true
   },
   {
    "en": "trembling exhale",
@@ -8544,6 +10085,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "exhale",
    "common": false
   },
   {
@@ -8552,6 +10094,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "gasp",
    "common": false
   },
   {
@@ -8560,6 +10103,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "inhale",
    "common": false
   },
   {
@@ -8568,7 +10112,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "trembling_moan",
+   "common": true
   },
   {
    "en": "trembling moan and gasp",
@@ -8576,6 +10121,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -8584,6 +10130,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": false
   },
   {
@@ -8592,6 +10139,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "trembling",
    "common": true
   },
   {
@@ -8600,7 +10148,8 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
-   "common": false
+   "subgroup": "whimper",
+   "common": true
   },
   {
    "en": "tremulous",
@@ -8608,6 +10157,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "trembling",
    "common": false
   },
   {
@@ -8616,6 +10166,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "cheerful",
    "common": false
   },
   {
@@ -8624,6 +10175,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "disappointed",
    "common": false
   },
   {
@@ -8632,6 +10184,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "hesitant",
    "common": false
   },
   {
@@ -8640,6 +10193,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": false
   },
   {
@@ -8648,6 +10202,7 @@
    "category": "tone",
    "tier": 1,
    "group": "calm",
+   "subgroup": "calm",
    "common": false
   },
   {
@@ -8656,6 +10211,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": true
   },
   {
@@ -8664,6 +10220,7 @@
    "category": "tone",
    "tier": 1,
    "group": "happy",
+   "subgroup": "lively",
    "common": true
   },
   {
@@ -8672,6 +10229,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": true
   },
   {
@@ -8680,6 +10238,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "sorrow",
    "common": false
   },
   {
@@ -8688,6 +10247,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "friendly",
    "common": true
   },
   {
@@ -8696,6 +10256,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": false
   },
   {
@@ -8704,6 +10265,7 @@
    "category": "tone",
    "tier": 1,
    "group": "narration",
+   "subgroup": "soft",
    "common": false
   },
   {
@@ -8712,6 +10274,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "friendly",
    "common": false
   },
   {
@@ -8720,6 +10283,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "friendly",
    "common": false
   },
   {
@@ -8728,6 +10292,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "care",
    "common": false
   },
   {
@@ -8736,6 +10301,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": false
   },
   {
@@ -8744,6 +10310,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "strained",
    "common": false
   },
   {
@@ -8752,6 +10319,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -8760,6 +10328,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -8768,6 +10337,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -8776,6 +10346,7 @@
    "category": "sound",
    "tier": 1,
    "group": "vocal",
+   "subgroup": "groan",
    "common": false
   },
   {
@@ -8784,6 +10355,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "wail",
    "common": false
   },
   {
@@ -8792,6 +10364,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "high_moan",
    "common": false
   },
   {
@@ -8800,6 +10373,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -8808,6 +10382,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "moan_breath",
    "common": false
   },
   {
@@ -8816,6 +10391,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -8824,6 +10400,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "trembling_moan",
    "common": false
   },
   {
@@ -8832,6 +10409,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "strained",
    "common": false
   },
   {
@@ -8840,6 +10418,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "weary",
    "common": true
   },
   {
@@ -8848,6 +10427,7 @@
    "category": "sound",
    "tier": 1,
    "group": "breath",
+   "subgroup": "sigh",
    "common": true
   },
   {
@@ -8856,6 +10436,7 @@
    "category": "tone",
    "tier": 1,
    "group": "warm",
+   "subgroup": "friendly",
    "common": false
   },
   {
@@ -8864,6 +10445,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "articulation",
    "common": false
   },
   {
@@ -8872,6 +10454,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -8880,6 +10463,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -8888,7 +10472,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "kiss",
+   "common": true
   },
   {
    "en": "wet kissing sound and breathy sigh",
@@ -8896,6 +10481,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -8904,7 +10490,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "kiss",
+   "common": true
   },
   {
    "en": "wet kissing sounds and breathy sigh",
@@ -8912,6 +10499,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -8920,6 +10508,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -8928,7 +10517,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "kiss",
+   "common": true
   },
   {
    "en": "wet lip sound",
@@ -8936,6 +10526,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -8944,6 +10535,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -8952,6 +10544,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -8960,6 +10553,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -8968,6 +10562,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -8976,6 +10571,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -8984,6 +10580,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -8992,7 +10589,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth",
+   "common": true
   },
   {
    "en": "wet mouth sound",
@@ -9000,7 +10598,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth",
+   "common": true
   },
   {
    "en": "wet mouth sound and breath",
@@ -9008,6 +10607,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9016,7 +10616,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth_breath",
+   "common": true
   },
   {
    "en": "wet mouth sound and breathy gasp",
@@ -9024,6 +10625,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9032,6 +10634,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9040,6 +10643,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9048,6 +10652,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9056,7 +10661,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth_breath",
+   "common": true
   },
   {
    "en": "wet mouth sound and breathy vocalization",
@@ -9064,6 +10670,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9072,7 +10679,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth_breath",
+   "common": true
   },
   {
    "en": "wet mouth sound and inhale",
@@ -9080,6 +10688,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9088,6 +10697,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9096,6 +10706,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9104,6 +10715,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9112,6 +10724,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9120,6 +10733,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9128,6 +10742,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9136,6 +10751,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9144,6 +10760,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9152,6 +10769,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9160,6 +10778,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9168,6 +10787,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9176,6 +10796,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9184,6 +10805,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9192,7 +10814,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth_voice",
+   "common": true
   },
   {
    "en": "wet mouth sound and soft inhale",
@@ -9200,6 +10823,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9208,6 +10832,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9216,7 +10841,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth",
+   "common": true
   },
   {
    "en": "wet mouth sounds and breath",
@@ -9224,6 +10850,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9232,6 +10859,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9240,6 +10868,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9248,6 +10877,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9256,6 +10886,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9264,6 +10895,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9272,6 +10904,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9280,7 +10913,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth_voice",
+   "common": true
   },
   {
    "en": "wet mouth sounds and breathy moans",
@@ -9288,6 +10922,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9296,6 +10931,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9304,6 +10940,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9312,6 +10949,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9320,6 +10958,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9328,6 +10967,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9336,6 +10976,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9344,6 +10985,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9352,6 +10994,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9360,6 +11003,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9368,6 +11012,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9376,6 +11021,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9384,6 +11030,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9392,7 +11039,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth_voice",
+   "common": true
   },
   {
    "en": "wet mouth sounds and muffled nasal vocalizations",
@@ -9400,6 +11048,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9408,6 +11057,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9416,6 +11066,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9424,6 +11075,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9432,6 +11084,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9440,6 +11093,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9448,7 +11102,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth_breath",
+   "common": true
   },
   {
    "en": "wet mouth sounds and sharp gasp",
@@ -9456,6 +11111,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9464,6 +11120,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9472,6 +11129,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9480,6 +11138,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9488,6 +11147,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9496,6 +11156,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9504,6 +11165,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9512,6 +11174,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9520,6 +11183,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9528,6 +11192,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9536,6 +11201,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9544,6 +11210,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9552,6 +11219,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9560,6 +11228,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9568,6 +11237,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9576,6 +11246,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9584,6 +11255,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9592,6 +11264,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9600,7 +11273,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "kiss",
+   "common": true
   },
   {
    "en": "wet sucking and gulping sounds",
@@ -9608,6 +11282,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9616,6 +11291,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9624,6 +11300,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9632,6 +11309,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9640,6 +11318,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9648,6 +11327,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9656,6 +11336,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9664,6 +11345,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9672,6 +11354,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9680,6 +11363,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9688,6 +11372,7 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
+   "subgroup": "kiss",
    "common": false
   },
   {
@@ -9696,6 +11381,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9704,6 +11390,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9712,6 +11399,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9720,6 +11408,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9728,7 +11417,8 @@
    "category": "sound",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "kiss",
+   "common": true
   },
   {
    "en": "wet sucking sounds and breathy gasp",
@@ -9736,6 +11426,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9744,6 +11435,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_breath",
    "common": false
   },
   {
@@ -9752,6 +11444,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth_voice",
    "common": false
   },
   {
@@ -9760,6 +11453,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth",
    "common": false
   },
   {
@@ -9768,6 +11462,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth",
    "common": false
   },
   {
@@ -9776,6 +11471,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -9784,6 +11480,7 @@
    "category": "sound",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -9792,7 +11489,8 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
-   "common": false
+   "subgroup": "trembling_moan",
+   "common": true
   },
   {
    "en": "whimpering tone",
@@ -9800,6 +11498,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cry",
+   "subgroup": "whimper",
    "common": false
   },
   {
@@ -9808,6 +11507,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "cute",
    "common": false
   },
   {
@@ -9816,6 +11516,7 @@
    "category": "tone",
    "tier": 1,
    "group": "playful",
+   "subgroup": "cute",
    "common": false
   },
   {
@@ -9824,6 +11525,7 @@
    "category": "tone",
    "tier": 2,
    "group": "voice",
+   "subgroup": "quiet",
    "common": true
   },
   {
@@ -9832,6 +11534,7 @@
    "category": "tone",
    "tier": 2,
    "group": "voice",
+   "subgroup": "quiet",
    "common": true
   },
   {
@@ -9840,6 +11543,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "breathy",
    "common": false
   },
   {
@@ -9848,6 +11552,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "wistful",
    "common": true
   },
   {
@@ -9856,6 +11561,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth",
    "common": false
   },
   {
@@ -9864,6 +11570,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth",
    "common": false
   },
   {
@@ -9872,6 +11579,7 @@
    "category": "tone",
    "tier": 1,
    "group": "voice",
+   "subgroup": "rough",
    "common": false
   },
   {
@@ -9880,7 +11588,8 @@
    "category": "tone",
    "tier": 1,
    "group": "adult",
-   "common": false
+   "subgroup": "mouth",
+   "common": true
   },
   {
    "en": "with wet tongue sounds",
@@ -9888,6 +11597,7 @@
    "category": "sound",
    "tier": 2,
    "group": "adult",
+   "subgroup": "mouth",
    "common": false
   },
   {
@@ -9896,6 +11606,7 @@
    "category": "tone",
    "tier": 1,
    "group": "curious",
+   "subgroup": "confused",
    "common": false
   },
   {
@@ -9904,6 +11615,7 @@
    "category": "tone",
    "tier": 1,
    "group": "fear",
+   "subgroup": "nervous",
    "common": true
   },
   {
@@ -9912,6 +11624,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "wry",
    "common": true
   },
   {
@@ -9920,7 +11633,8 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
-   "common": false
+   "subgroup": "wry",
+   "common": true
   },
   {
    "en": "wryly exasperated",
@@ -9928,6 +11642,7 @@
    "category": "tone",
    "tier": 1,
    "group": "cold",
+   "subgroup": "wry",
    "common": false
   },
   {
@@ -9936,6 +11651,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "resigned",
    "common": false
   },
   {
@@ -9944,6 +11660,7 @@
    "category": "sound",
    "tier": 3,
    "group": "breath",
+   "subgroup": "breathing",
    "common": true
   },
   {
@@ -9952,6 +11669,7 @@
    "category": "tone",
    "tier": 1,
    "group": "sad",
+   "subgroup": "wistful",
    "common": false
   },
   {
@@ -9960,6 +11678,7 @@
    "category": "tone",
    "tier": 1,
    "group": "shy",
+   "subgroup": "hesitant",
    "common": false
   }
  ]

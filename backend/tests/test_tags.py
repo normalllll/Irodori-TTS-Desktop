@@ -49,6 +49,22 @@ class DictionaryTests(unittest.TestCase):
         self.assertTrue(dictionary.is_event("shaky sobbing inhale"))
         self.assertFalse(dictionary.is_event("quietly contemplative"))
 
+    def test_every_phrase_is_offered_where_it_is_looked_for(self):
+        data = load_dictionary().data
+        for group in data["groups"]:
+            phrases = [phrase for phrase in data["phrases"] if phrase["group"] == group["id"]]
+            with self.subTest(group["id"]):
+                # A long group is divided; every part shows something before it is opened.
+                self.assertTrue(group["subgroups"] or len(phrases) < 15)
+                for subgroup in group["subgroups"] or [{"id": None}]:
+                    part = [p for p in phrases if p["subgroup"] == subgroup["id"]]
+                    self.assertTrue(any(phrase["common"] for phrase in part), subgroup["id"])
+                # Spellings of one name are offered together, so they are in one part.
+                places = {}
+                for phrase in phrases:
+                    first = places.setdefault(phrase["zh"], phrase["subgroup"])
+                    self.assertEqual(first, phrase["subgroup"], phrase["zh"])
+
     def test_a_malformed_dictionary_is_refused(self):
         def changed(edit):
             data = copy.deepcopy(CASES["dictionary"])
@@ -63,6 +79,12 @@ class DictionaryTests(unittest.TestCase):
             "category": lambda d: d["phrases"][0].update(category="music"),
             "tier": lambda d: d["phrases"][0].update(tier=True),
             "group": lambda d: d["phrases"][0].update(group="missing"),
+            "subgroup of no group": lambda d: d["phrases"][0].update(subgroup="soft"),
+            "missing subgroup": lambda d: d["phrases"][1].update(subgroup=None),
+            "unknown subgroup": lambda d: d["phrases"][1].update(subgroup="missing"),
+            "repeated subgroup": lambda d: d["groups"][0]["subgroups"].append(
+                dict(d["groups"][0]["subgroups"][0])
+            ),
             "common": lambda d: d["phrases"][0].update(common=1),
         }
         for name, edit in edits.items():

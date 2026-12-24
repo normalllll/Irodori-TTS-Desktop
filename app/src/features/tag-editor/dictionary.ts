@@ -10,10 +10,15 @@ export interface Scope {
   en: string
 }
 
-export interface Group {
+export interface Subgroup {
   id: string
   zh: string
   en: string
+}
+
+export interface Group extends Subgroup {
+  /** The parts of a long group; empty for a short one. */
+  subgroups: Subgroup[]
 }
 
 export interface Phrase {
@@ -22,6 +27,8 @@ export interface Phrase {
   category: Category
   tier: number
   group: string | null
+  /** The part of the group, when the group has parts. */
+  subgroup: string | null
   common: boolean
   /** A description of the training data that the panels do not offer; zh repeats en. */
   rare?: boolean
@@ -48,6 +55,7 @@ export function vocabularyPhrases(data: VocabularyData): Phrase[] {
     category: data.kinds[kind] as Category,
     tier,
     group: null,
+    subgroup: null,
     common: false,
     rare: true,
   }))
@@ -77,6 +85,11 @@ export class TagDictionary {
   private readonly byScope = new Map<string, Scope>()
 
   constructor(data: DictionaryData, vocabulary: Phrase[] = []) {
+    for (const phrase of data.phrases) {
+      const parts = data.groups.find((group) => group.id === phrase.group)?.subgroups ?? []
+      if (!parts.some((part) => part.id === phrase.subgroup) && (parts.length || phrase.subgroup))
+        throw new Error(`tag dictionary: ${phrase.en} has no place in ${phrase.group}`)
+    }
     this.scopes = data.scopes
     this.groups = data.groups
     this.phrases = data.phrases
@@ -140,4 +153,45 @@ export function scopeLabel(scope: Scope, language: UiLanguage): string {
 /** Common phrases first, then by tier, then alphabetically. */
 export function byUsefulness(a: Phrase, b: Phrase): number {
   return Number(b.common) - Number(a.common) || a.tier - b.tier || a.en.localeCompare(b.en)
+}
+
+/** A phrase the panels offer, with the other phrases of the same name behind it. */
+export interface PhraseEntry {
+  phrase: Phrase
+  others: Phrase[]
+}
+
+export interface PhraseSection {
+  /** The part of the group; undefined for a group without parts. */
+  part?: Subgroup
+  common: PhraseEntry[]
+  more: PhraseEntry[]
+}
+
+/** How many phrases a part shows of itself when none of them is a common one. */
+const SHOWN_WITHOUT_COMMON = 4
+
+/** What a panel shows of a group: its parts, each with the common phrases and the rest apart.
+ * Phrases with the same Chinese name mean the same; they are one entry. */
+export function sectionsOf(
+  id: string,
+  category: Category,
+  from: TagDictionary = dictionary,
+): PhraseSection[] {
+  const phrases = from.phrases
+    .filter((phrase) => phrase.group === id && phrase.category === category)
+    .sort(byUsefulness)
+  const parts: (Subgroup | undefined)[] = from.group(id)?.subgroups ?? []
+  return (parts.length ? parts : [undefined]).flatMap((part) => {
+    const named = new Map<string, Phrase[]>()
+    for (const phrase of phrases)
+      if (phrase.subgroup === (part?.id ?? null))
+        named.set(phrase.zh, [...(named.get(phrase.zh) ?? []), phrase])
+    const entries = [...named.values()].map(([phrase, ...others]) => ({ phrase: phrase!, others }))
+    if (!entries.length) return []
+    const shown =
+      entries.filter((entry) => entry.phrase.common).length ||
+      Math.min(entries.length, SHOWN_WITHOUT_COMMON)
+    return [{ part, common: entries.slice(0, shown), more: entries.slice(shown) }]
+  })
 }

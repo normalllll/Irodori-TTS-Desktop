@@ -77,15 +77,28 @@ def parse_dictionary(data, known: dict[str, str] | None = None) -> Dictionary:
             _text(scope, key, f"scopes[{index}]")
     if sorted(scope["tag"] for scope in scopes) != sorted(SCOPED_ANNOTATION_TAGS):
         raise ValueError(f"tag dictionary: scopes must be {sorted(SCOPED_ANNOTATION_TAGS)}")
-    groups = _entries(data, "groups", ("id", "zh", "en"))
+    groups = _entries(data, "groups", ("id", "zh", "en", "subgroups"))
     for index, group in enumerate(groups):
         for key in ("id", "zh", "en"):
             _text(group, key, f"groups[{index}]")
+        subgroups = _entries(group, "subgroups", ("id", "zh", "en"))
+        for subgroup in subgroups:
+            for key in ("id", "zh", "en"):
+                _text(subgroup, key, f"groups[{index}].subgroups")
+        if len({subgroup["id"] for subgroup in subgroups}) != len(subgroups):
+            raise ValueError(f"tag dictionary: groups[{index}] repeats a subgroup id")
     ids = [group["id"] for group in groups]
     if len(set(ids)) != len(ids):
         raise ValueError("tag dictionary: group ids must be unique")
+    # A phrase names a subgroup exactly when its group has any.
+    places = {
+        (group["id"], subgroup["id"])
+        for group in groups
+        for subgroup in group["subgroups"] or [{"id": None}]
+    } | {(None, None)}
     categories = dict(known or {})
-    phrases = _entries(data, "phrases", ("en", "zh", "category", "tier", "group", "common"))
+    keys = ("en", "zh", "category", "tier", "group", "subgroup", "common")
+    phrases = _entries(data, "phrases", keys)
     for index, phrase in enumerate(phrases):
         where = f"phrases[{index}]"
         _text(phrase, "zh", where)
@@ -96,6 +109,8 @@ def parse_dictionary(data, known: dict[str, str] | None = None) -> Dictionary:
             raise ValueError(f"tag dictionary: {where}.tier must be one of {TIERS}")
         if phrase["group"] is not None and phrase["group"] not in ids:
             raise ValueError(f"tag dictionary: {where}.group is not a listed group")
+        if (phrase["group"], phrase["subgroup"]) not in places:
+            raise ValueError(f"tag dictionary: {where}.subgroup is not one of its group")
         if not isinstance(phrase["common"], bool):
             raise ValueError(f"tag dictionary: {where}.common must be true or false")
         categories[text.lower()] = phrase["category"]
