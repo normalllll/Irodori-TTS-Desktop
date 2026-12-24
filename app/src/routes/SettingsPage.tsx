@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { DiagnosticsCard } from '@/features/settings/DiagnosticsCard'
 import { EnvironmentCard } from '@/features/settings/EnvironmentCard'
 import { GeneralCard } from '@/features/settings/GeneralCard'
+import { GenerationCard } from '@/features/settings/GenerationCard'
 import { ModelFilesCard } from '@/features/settings/ModelFilesCard'
 import { StorageCard } from '@/features/settings/StorageCard'
 import { TranscriptionCard } from '@/features/settings/TranscriptionCard'
@@ -20,6 +21,7 @@ export function SettingsPage() {
           </div>
           <div className="flex min-w-0 flex-col gap-8">
             <EnvironmentCard />
+            <GenerationCard />
             <TranscriptionCard />
             <StorageCard />
           </div>

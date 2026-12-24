@@ -48,5 +48,9 @@
   "window_minimize": "Minimize",
   "window_restore": "Restore down",
   "status_starting": "Starting",
-  "status_stopped": "Backend not running"
+  "status_stopped": "Backend not running",
+  "model_loaded": "The model is loaded",
+  "unload_model": "Unload model",
+  "unloading_model": "Unloading",
+  "unload_failed": "Could not unload the model"
 }

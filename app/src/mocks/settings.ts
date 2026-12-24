@@ -18,8 +18,13 @@ const settings: Settings = {
   api_port: 7863,
   project_root: 'projects',
   asr: mockAsrChoice,
+  export_line_names: false,
+  unload_after_minutes: 0,
   ui: {},
 }
+
+/** Whether exported files are named after their line. */
+export const mockExportsLines = () => settings.export_line_names
 
 /** The PyTorch site the backend reports: the stored choice, else the Aliyun mirror for the
  * Chinese interface and the official site for any other. */

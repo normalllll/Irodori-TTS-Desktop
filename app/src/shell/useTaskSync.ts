@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { computeKey, computeStateOf } from '@/api/compute'
 import { resourceKeys } from '@/api/resources'
 import { listTasks, settingsKeys } from '@/api/settings'
 import type { TaskEvent } from '@/api/types'
@@ -55,6 +56,8 @@ export function useTaskSync(): void {
     const restore = async () => {
       if (loading || useBackendStore.getState().status !== 'ready') return
       loading = true
+      // Whether a model is loaded may have changed while no event arrived.
+      void queryClient.invalidateQueries({ queryKey: computeKey })
       try {
         const tasks = await listTasks()
         useDownloadStore.setState((state) => seedFromTasks(state, tasks))
@@ -68,6 +71,11 @@ export function useTaskSync(): void {
     }
 
     const stopEvents = onTaskEvent((event) => {
+      const compute = computeStateOf(event)
+      if (compute) {
+        queryClient.setQueryData(computeKey, compute)
+        return
+      }
       applyDownloadEvent(event)
       if (!FINAL_EVENTS.has(event.event)) return
       finished.add(event.task_id)

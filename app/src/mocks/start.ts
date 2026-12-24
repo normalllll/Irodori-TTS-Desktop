@@ -118,6 +118,7 @@ const ASR: Pick<AsrResponse, 'addons' | 'backends'> = {
     size: 3_000_000_000,
     models_ready: false,
     ready: false,
+    frees: 0,
     recommended: recommended as boolean,
     hint: '',
   })),
@@ -129,6 +130,7 @@ function asrResponse(): AsrResponse {
     ...backend,
     size: entry(backend.key).size,
     models_ready: installed.has(backend.key),
+    frees: installed.has(backend.key) ? entry(backend.key).size : 0,
     ready: installed.has(backend.key),
   }))
   const { main, check } = mockAsrChoice
@@ -361,6 +363,7 @@ function resources(): ResourcesResponse {
             revision: '47376ee24834d7a05a48ebabfe3cde29b3c5e214',
             has_standard: installed.has('speech'),
             variants: installed.has('variant:v5-small:low_vram') ? ['low_vram'] : [],
+            bytes: installed.has('variant:v5-small:low_vram') ? 6_182_871_938 : 4_754_690_844,
           },
         ]
       : [],
@@ -451,6 +454,21 @@ export const startHandlers: HttpHandler[] = [
   http.get(
     mockUrl('/v1/asr'),
     guard(() => HttpResponse.json(asrResponse())),
+  ),
+  http.delete(
+    mockUrl('/v1/asr/models/:key'),
+    guard((_, params) => {
+      installed.delete(params.key!)
+      return HttpResponse.json(asrResponse())
+    }),
+  ),
+  http.delete(
+    mockUrl('/v1/resources/bases/:id'),
+    guard(() => {
+      installed.delete('speech')
+      installed.delete('variant:v5-small:low_vram')
+      return HttpResponse.json(resources())
+    }),
   ),
   http.post(
     mockUrl('/v1/resources/downloads'),

@@ -12,6 +12,7 @@ import type { TaskEvent } from '@/api/types'
 import { useTaskStore } from '@/stores/tasks'
 import { mockWav } from './audio'
 import { mockUrl, refusal } from './http'
+import { mockExportsLines } from './settings'
 import { mockComputeReady } from './start'
 
 /*
@@ -188,9 +189,16 @@ export function resetGenerateMock(): void {
   clearInterval(task?.timer)
   task = null
   tasks = 0
-  loaded = false
+  setLoaded(false)
   parameters = seedParameters()
   history = seedHistory()
+}
+
+/** Tells of the compute process as the backend does: without a task. */
+function setLoaded(value: boolean): void {
+  if (loaded === value) return
+  loaded = value
+  emitTaskEvent({ task_id: '', kind: 'compute', event: 'model_state', loaded })
 }
 
 function emit(current: MockTask, event: string, fields: Record<string, unknown> = {}): void {
@@ -227,7 +235,7 @@ function run(
         return
       }
       if (step === 0) {
-        loaded = true
+        setLoaded(true)
         emit(current, 'running', { step, total })
       }
       step += 1
@@ -311,7 +319,40 @@ const guarded =
 
 const voiceOf = (request: Request) => new URL(request.url).searchParams.get('voice_id') ?? 'default'
 
+/** Mock file names: the voice, the opening of the line when that is on, and when it was made. */
+function exportName(record: HistoryRecord): string {
+  const voice = typeof record.voice === 'string' ? record.voice : 'v5 Small'
+  const line = record.request.text.replace(/\[[^\]]*\]|<[^>]*>/g, '').slice(0, 20)
+  const time = record.created
+    .slice(0, 19)
+    .replace(/\D/g, '')
+    .replace(/^(.{8})/, '$1-')
+  return [voice.slice(0, 20), mockExportsLines() && line, time].filter(Boolean).join('_') + '.wav'
+}
+
 export const generateHandlers: HttpHandler[] = [
+  http.get(
+    mockUrl('/v1/compute'),
+    guarded(() => json({ model_loaded: loaded })),
+  ),
+
+  http.post(
+    mockUrl('/v1/compute/unload'),
+    guarded(() => {
+      if (task) return error(409, 'api.busy')
+      setLoaded(false)
+      return json({ model_loaded: false })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/history/:id/export-name'),
+    guarded(({ params }) => {
+      const record = history.find((item) => item.id === params.id)
+      return record ? json({ name: exportName(record) }) : error(404, 'api.unknown_audio')
+    }),
+  ),
+
   http.get(
     mockUrl('/v1/generation/parameters'),
     guarded(({ request }) => json(parameters.get(voiceOf(request)) ?? DEFAULTS)),
@@ -429,7 +470,8 @@ export const generateHandlers: HttpHandler[] = [
     mockUrl('/v1/history/export'),
     guarded(async ({ request }) => {
       const body = (await request.json()) as { record_ids: string[]; folder: string }
-      return json({ files: body.record_ids.map((id) => `${body.folder}\\${id}.wav`) })
+      const chosen = history.filter((item) => body.record_ids.includes(item.id))
+      return json({ files: chosen.map((item) => `${body.folder}\\${exportName(item)}`) })
     }),
   ),
 

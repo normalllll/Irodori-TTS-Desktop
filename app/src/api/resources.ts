@@ -61,6 +61,14 @@ export const verifyResources = () => api.post<Schema<'TaskStarted'>>('/v1/resour
 
 export const repairResources = () => api.post<Schema<'TaskStarted'>>('/v1/resources/repair')
 
+/** Deletes an installed base model's files. */
+export const deleteBase = (id: string) =>
+  api.del<Schema<'Accepted'>>(`/v1/resources/bases/${encodeURIComponent(id)}`)
+
+/** Deletes a transcription model, and its add-on when nothing else needs it. */
+export const deleteAsrModel = (key: string) =>
+  api.del<Schema<'Accepted'>>(`/v1/asr/models/${encodeURIComponent(key)}`)
+
 /** Imports model files on this computer: a base model, or the files of a model the app
  * downloads, as a folder, an archive or one file. */
 export const importModelFiles = (source: string) =>

@@ -2,7 +2,7 @@ import { ArrowDownload16Filled, FolderOpen16Regular } from '@fluentui/react-icon
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { showApiError } from '@/api/messages'
-import { repairResources, verifyResources } from '@/api/resources'
+import { deleteBase, repairResources, verifyResources } from '@/api/resources'
 import { useSettings, type SettingsResponse } from '@/api/settings'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm'
@@ -15,6 +15,7 @@ import {
   PytorchSourceSelect,
   useDownloadSource,
 } from './DownloadSource'
+import { InstalledFiles } from './InstalledFiles'
 import { Card, PathText, Row } from './parts'
 
 /** Where models are downloaded from; a custom source needs its address before it counts. */
@@ -76,21 +77,21 @@ export function ModelFilesCard() {
         )
       }
     >
-      <Row label={t('page_settings.version')}>
-        <ul className="m-0 flex list-none flex-col items-end gap-0.5 p-0 text-[13px]">
-          {resources?.bases.map((base) => (
-            <li key={base.id} className="text-right break-all">
-              <span className="font-bold">{base.name}</span>{' '}
-              <span className="text-muted select-text" title={base.revision ?? undefined}>
-                {base.revision ? base.revision.slice(0, 12) : t('page_settings.imported')}
-              </span>
-            </li>
-          ))}
-          {resources?.bases.length === 0 && (
-            <li className="text-muted">{t('page_settings.not_installed')}</li>
-          )}
-        </ul>
-      </Row>
+      {resources && resources.bases.length > 0 ? (
+        <InstalledFiles
+          label={t('page_settings.version')}
+          files={resources.bases.map((base) => ({
+            key: base.id,
+            name: base.name,
+            note: base.revision ? base.revision.slice(0, 12) : t('page_settings.imported'),
+            bytes: base.bytes,
+            consequence: t('page_settings.delete_base_consequence'),
+            remove: () => deleteBase(base.id),
+          }))}
+        />
+      ) : (
+        <p className="m-0 text-[13px] text-muted">{t('page_settings.not_installed')}</p>
+      )}
       <Row
         label={t('page_settings.cache')}
         hint={environment && <PathText>{environment.cache_root}</PathText>}

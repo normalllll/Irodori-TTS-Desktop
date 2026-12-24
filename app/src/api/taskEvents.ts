@@ -61,8 +61,11 @@ export function onTaskEvent(listener: Listener): () => void {
 
 /** Called by the backend link for each event it receives. */
 export function emitTaskEvent(event: TaskEvent): void {
-  followed.set(event.task_id, follow(followed.get(event.task_id) ?? NOTHING, event))
-  if (followed.size > REMEMBERED) followed.delete(followed.keys().next().value as string)
+  // An event without a task tells of the backend itself.
+  if (event.task_id) {
+    followed.set(event.task_id, follow(followed.get(event.task_id) ?? NOTHING, event))
+    if (followed.size > REMEMBERED) followed.delete(followed.keys().next().value as string)
+  }
   for (const listener of listeners) listener(event)
 }
 

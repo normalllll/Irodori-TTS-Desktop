@@ -17,7 +17,8 @@ import { formatProgress } from '@/features/start/format'
 import { DOWNLOAD_KINDS } from '@/features/start/logic'
 import { useTaskDetail } from '@/features/start/useTaskDetail'
 import { useBackendStore } from '@/stores/backend'
-import { laneTasks, useTaskStore, type RunningTask } from '@/stores/tasks'
+import { laneOf, laneTasks, useTaskStore, type RunningTask } from '@/stores/tasks'
+import { LoadedModel } from './LoadedModel'
 import { destinationOf, percentOf } from './statusState'
 import { taskKindKey } from './taskKind'
 
@@ -120,6 +121,7 @@ function Idle() {
         </span>
         {card && <span className="text-fg-3">{card}</span>}
         {base && <span className="text-fg-3">{base}</span>}
+        <LoadedModel />
       </div>
     </Popover>
   )
@@ -250,6 +252,8 @@ function Running({ task }: { task: RunningTask }) {
             </MenuItem>
           </Menu>
         </div>
+        {/* Compute work beside it needs the model. */}
+        {laneOf(task.kind) === 'download' && <LoadedModel />}
       </div>
     </Popover>
   )

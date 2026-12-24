@@ -48,5 +48,9 @@
   "window_minimize": "最小化",
   "window_restore": "向下还原",
   "status_starting": "正在启动",
-  "status_stopped": "后台服务未运行"
+  "status_stopped": "后台服务未运行",
+  "model_loaded": "模型已加载",
+  "unload_model": "卸载模型",
+  "unloading_model": "正在卸载",
+  "unload_failed": "无法卸载模型"
 }
