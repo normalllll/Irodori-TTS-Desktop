@@ -8,7 +8,7 @@ import type {
   UnlistedProject,
 } from '@/api/projects'
 import type { Run, TrainValues } from '@/api/training'
-import type { Voice } from '@/api/models'
+import type { Voice } from '@/api/voices'
 import { emitTaskEvent } from '@/api/taskEvents'
 import type { TaskEvent } from '@/api/types'
 import { useTaskStore } from '@/stores/tasks'
@@ -823,7 +823,7 @@ export const modelsHandlers: HttpHandler[] = [
     guarded(() => mockPicture()),
   ),
   ...avatarHandlers('project', '/v1/projects'),
-  ...avatarHandlers('voice', '/v1/models'),
+  ...avatarHandlers('voice', '/v1/voices'),
 
   http.get(
     mockUrl('/v1/projects'),
@@ -1385,12 +1385,12 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.get(
-    mockUrl('/v1/models'),
+    mockUrl('/v1/voices'),
     guarded(() => json({ voices: [...trainedVoices(), ...voices] })),
   ),
 
   http.get(
-    mockUrl('/v1/models/:id'),
+    mockUrl('/v1/voices/:id'),
     guarded(({ params }) => {
       const voice = [...trainedVoices(), ...voices].find((item) => item.id === params.id)
       return voice ? json(voice) : error(404, 'api.unknown_voice')
@@ -1398,7 +1398,7 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.patch(
-    mockUrl('/v1/models/:id'),
+    mockUrl('/v1/voices/:id'),
     guarded(async ({ params, request }) => {
       const voice = voices.find((item) => item.id === params.id)
       if (!voice) return error(404, 'api.unknown_voice')
@@ -1408,7 +1408,7 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.delete(
-    mockUrl('/v1/models/:id'),
+    mockUrl('/v1/voices/:id'),
     guarded(({ params }) => {
       const before = voices.length
       voices = voices.filter((item) => item.id !== params.id)
@@ -1417,12 +1417,12 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.post(
-    mockUrl('/v1/models/:id/export'),
+    mockUrl('/v1/voices/:id/export'),
     guarded(() => json({ ok: true })),
   ),
 
   http.post(
-    mockUrl('/v1/models/:id/sample'),
+    mockUrl('/v1/voices/:id/sample'),
     guarded(({ params }) => {
       if (!mockComputeReady()) return error(400, 'pytorch.needed')
       const voice = voices.find((item) => item.id === params.id)
@@ -1451,7 +1451,7 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.get(
-    mockUrl('/v1/models/:id/preview'),
+    mockUrl('/v1/voices/:id/preview'),
     guarded(({ params }) =>
       [...trainedVoices(), ...voices].some((item) => item.id === params.id)
         ? wav(3, 330)
@@ -1460,7 +1460,7 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.post(
-    mockUrl('/v1/models/import/candidates'),
+    mockUrl('/v1/voices/import/candidates'),
     guarded(() =>
       json({
         candidates: [
@@ -1477,7 +1477,7 @@ export const modelsHandlers: HttpHandler[] = [
   ),
 
   http.post(
-    mockUrl('/v1/models/import'),
+    mockUrl('/v1/voices/import'),
     guarded(async ({ request }) => {
       const { folder } = (await request.json()) as { folder?: string | null }
       const voice: Voice = {

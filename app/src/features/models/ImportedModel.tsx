@@ -11,7 +11,7 @@ import {
   voiceKeys,
   voicePreviewPath,
   type Voice,
-} from '@/api/models'
+} from '@/api/voices'
 import { useTaskEvents } from '@/api/taskEvents'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'

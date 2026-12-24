@@ -434,7 +434,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v1/models': {
+  '/v1/voices': {
     parameters: {
       query?: never
       header?: never
@@ -442,7 +442,7 @@ export interface paths {
       cookie?: never
     }
     /** List Voices */
-    get: operations['list_voices_v1_models_get']
+    get: operations['list_voices_v1_voices_get']
     put?: never
     post?: never
     delete?: never
@@ -451,7 +451,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v1/models/{voice_id}': {
+  '/v1/voices/{voice_id}': {
     parameters: {
       query?: never
       header?: never
@@ -459,24 +459,24 @@ export interface paths {
       cookie?: never
     }
     /** Get Voice */
-    get: operations['get_voice_v1_models__voice_id__get']
+    get: operations['get_voice_v1_voices__voice_id__get']
     put?: never
     post?: never
     /**
      * Delete
      * @description Delete an imported voice's files. A trained voice goes with its run.
      */
-    delete: operations['delete_v1_models__voice_id__delete']
+    delete: operations['delete_v1_voices__voice_id__delete']
     options?: never
     head?: never
     /**
      * Rename
      * @description Rename an imported voice (a trained one takes its run's name).
      */
-    patch: operations['rename_v1_models__voice_id__patch']
+    patch: operations['rename_v1_voices__voice_id__patch']
     trace?: never
   }
-  '/v1/models/{voice_id}/export': {
+  '/v1/voices/{voice_id}/export': {
     parameters: {
       query?: never
       header?: never
@@ -489,14 +489,14 @@ export interface paths {
      * Export
      * @description Package the voice's adapter and settings as a .irovoice file.
      */
-    post: operations['export_v1_models__voice_id__export_post']
+    post: operations['export_v1_voices__voice_id__export_post']
     delete?: never
     options?: never
     head?: never
     patch?: never
     trace?: never
   }
-  '/v1/models/import/candidates': {
+  '/v1/voices/import/candidates': {
     parameters: {
       query?: never
       header?: never
@@ -509,14 +509,14 @@ export interface paths {
      * Candidates
      * @description The voices a package or folder holds, and why any of them cannot be used here.
      */
-    post: operations['candidates_v1_models_import_candidates_post']
+    post: operations['candidates_v1_voices_import_candidates_post']
     delete?: never
     options?: never
     head?: never
     patch?: never
     trace?: never
   }
-  '/v1/models/import': {
+  '/v1/voices/import': {
     parameters: {
       query?: never
       header?: never
@@ -529,14 +529,14 @@ export interface paths {
      * Import One
      * @description Import one voice of a package (`folder` names which, when it holds several).
      */
-    post: operations['import_one_v1_models_import_post']
+    post: operations['import_one_v1_voices_import_post']
     delete?: never
     options?: never
     head?: never
     patch?: never
     trace?: never
   }
-  '/v1/models/{voice_id}/sample': {
+  '/v1/voices/{voice_id}/sample': {
     parameters: {
       query?: never
       header?: never
@@ -549,14 +549,14 @@ export interface paths {
      * Sample
      * @description A new sample of an imported voice, kept in its folder.
      */
-    post: operations['sample_v1_models__voice_id__sample_post']
+    post: operations['sample_v1_voices__voice_id__sample_post']
     delete?: never
     options?: never
     head?: never
     patch?: never
     trace?: never
   }
-  '/v1/models/{voice_id}/preview': {
+  '/v1/voices/{voice_id}/preview': {
     parameters: {
       query?: never
       header?: never
@@ -567,7 +567,7 @@ export interface paths {
      * Preview
      * @description The voice's sample audio.
      */
-    get: operations['preview_v1_models__voice_id__preview_get']
+    get: operations['preview_v1_voices__voice_id__preview_get']
     put?: never
     post?: never
     delete?: never
@@ -576,7 +576,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/v1/models/{voice_id}/avatar': {
+  '/v1/voices/{voice_id}/avatar': {
     parameters: {
       query?: never
       header?: never
@@ -587,15 +587,15 @@ export interface paths {
      * Voice Avatar
      * @description The model's picture; a trained model's is its project's.
      */
-    get: operations['voice_avatar_v1_models__voice_id__avatar_get']
+    get: operations['voice_avatar_v1_voices__voice_id__avatar_get']
     /**
      * Set Voice Avatar
      * @description An imported model's picture; a trained model takes its project's.
      */
-    put: operations['set_voice_avatar_v1_models__voice_id__avatar_put']
+    put: operations['set_voice_avatar_v1_voices__voice_id__avatar_put']
     post?: never
     /** Remove Voice Avatar */
-    delete: operations['remove_voice_avatar_v1_models__voice_id__avatar_delete']
+    delete: operations['remove_voice_avatar_v1_voices__voice_id__avatar_delete']
     options?: never
     head?: never
     patch?: never
@@ -1552,23 +1552,6 @@ export interface paths {
     }
     /** Status */
     get: operations['status_v1_status_get']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/v1/voices': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** Voices */
-    get: operations['voices_v1_voices_get']
     put?: never
     post?: never
     delete?: never
@@ -3192,22 +3175,6 @@ export interface components {
       /** Voices */
       voices: components['schemas']['Voice'][]
     }
-    /** VoiceSummary */
-    VoiceSummary: {
-      /** Id */
-      id: string | null
-      /** Name */
-      name: string
-      /** Base */
-      base: string | null
-      /** Ready */
-      ready: boolean
-    }
-    /** VoicesResponse */
-    VoicesResponse: {
-      /** Voices */
-      voices: components['schemas']['VoiceSummary'][]
-    }
     /** ExportRequest */
     irodori_tts__server__routes__diagnostics__ExportRequest: {
       /** Destination */
@@ -3947,7 +3914,7 @@ export interface operations {
       }
     }
   }
-  list_voices_v1_models_get: {
+  list_voices_v1_voices_get: {
     parameters: {
       query?: never
       header?: never
@@ -3967,7 +3934,7 @@ export interface operations {
       }
     }
   }
-  get_voice_v1_models__voice_id__get: {
+  get_voice_v1_voices__voice_id__get: {
     parameters: {
       query?: never
       header?: never
@@ -3998,7 +3965,7 @@ export interface operations {
       }
     }
   }
-  delete_v1_models__voice_id__delete: {
+  delete_v1_voices__voice_id__delete: {
     parameters: {
       query?: never
       header?: never
@@ -4029,7 +3996,7 @@ export interface operations {
       }
     }
   }
-  rename_v1_models__voice_id__patch: {
+  rename_v1_voices__voice_id__patch: {
     parameters: {
       query?: never
       header?: never
@@ -4064,7 +4031,7 @@ export interface operations {
       }
     }
   }
-  export_v1_models__voice_id__export_post: {
+  export_v1_voices__voice_id__export_post: {
     parameters: {
       query?: never
       header?: never
@@ -4099,7 +4066,7 @@ export interface operations {
       }
     }
   }
-  candidates_v1_models_import_candidates_post: {
+  candidates_v1_voices_import_candidates_post: {
     parameters: {
       query?: never
       header?: never
@@ -4132,7 +4099,7 @@ export interface operations {
       }
     }
   }
-  import_one_v1_models_import_post: {
+  import_one_v1_voices_import_post: {
     parameters: {
       query?: never
       header?: never
@@ -4165,7 +4132,7 @@ export interface operations {
       }
     }
   }
-  sample_v1_models__voice_id__sample_post: {
+  sample_v1_voices__voice_id__sample_post: {
     parameters: {
       query?: never
       header?: never
@@ -4196,7 +4163,7 @@ export interface operations {
       }
     }
   }
-  preview_v1_models__voice_id__preview_get: {
+  preview_v1_voices__voice_id__preview_get: {
     parameters: {
       query?: never
       header?: never
@@ -4227,7 +4194,7 @@ export interface operations {
       }
     }
   }
-  voice_avatar_v1_models__voice_id__avatar_get: {
+  voice_avatar_v1_voices__voice_id__avatar_get: {
     parameters: {
       query?: never
       header?: never
@@ -4258,7 +4225,7 @@ export interface operations {
       }
     }
   }
-  set_voice_avatar_v1_models__voice_id__avatar_put: {
+  set_voice_avatar_v1_voices__voice_id__avatar_put: {
     parameters: {
       query?: never
       header?: never
@@ -4293,7 +4260,7 @@ export interface operations {
       }
     }
   }
-  remove_voice_avatar_v1_models__voice_id__avatar_delete: {
+  remove_voice_avatar_v1_voices__voice_id__avatar_delete: {
     parameters: {
       query?: never
       header?: never
@@ -6164,26 +6131,6 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['StatusResponse']
-        }
-      }
-    }
-  }
-  voices_v1_voices_get: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['VoicesResponse']
         }
       }
     }

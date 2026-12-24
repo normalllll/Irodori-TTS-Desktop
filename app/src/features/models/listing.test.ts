@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Voice } from '@/api/models'
+import type { Voice } from '@/api/voices'
 import type { ProjectSummary, TaskView } from '@/api/projects'
 import { matchesSearch, sortProjects, sortVoices } from './listing'
 

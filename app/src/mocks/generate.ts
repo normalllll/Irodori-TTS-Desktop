@@ -15,7 +15,7 @@ import { mockUrl, refusal } from './http'
 import { mockComputeReady } from './start'
 
 /*
- * The routes of the Generate page. The voices of `GET /v1/models` come from the mock of the
+ * The routes of the Generate page. The voices of `GET /v1/voices` come from the mock of the
  * models page, so the ids here name its voices.
  */
 

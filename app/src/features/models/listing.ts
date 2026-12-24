@@ -1,4 +1,4 @@
-import type { Voice } from '@/api/models'
+import type { Voice } from '@/api/voices'
 import type { ProjectSummary, TaskView } from '@/api/projects'
 import { projectState, projectTask, type ProjectState, type TrainedModel } from './state'
 

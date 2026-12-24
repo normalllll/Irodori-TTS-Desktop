@@ -87,7 +87,7 @@ export function batchBody(voiceId: string, settings: GenerationSettings, items: 
 
 export const generationApi = {
   voices: async (signal?: AbortSignal) =>
-    (await api.get<Schema<'VoiceList'>>('/v1/models', signal)).voices,
+    (await api.get<Schema<'VoiceList'>>('/v1/voices', signal)).voices,
   parameters: (voiceId: string, signal?: AbortSignal) =>
     api.get<GenerationSettings>(parametersPath(voiceId), signal),
   saveParameters: (voiceId: string, settings: GenerationSettings) =>

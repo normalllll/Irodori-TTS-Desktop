@@ -1,5 +1,5 @@
 import { isMessageKey } from '@/api/messages'
-import type { Voice } from '@/api/models'
+import type { Voice } from '@/api/voices'
 import type { TaskEvent } from '@/api/types'
 import type { Material, MaterialIssue, Project, ProjectSummary, TaskView } from '@/api/projects'
 import type { Run, TrainValues } from '@/api/training'

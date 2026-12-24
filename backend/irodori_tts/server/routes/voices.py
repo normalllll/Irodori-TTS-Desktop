@@ -21,7 +21,7 @@ from ..errors import ApiError
 from ..state import ServerState
 from .projects import AvatarState, SetAvatar, avatar_response
 
-router = APIRouter(tags=["models"])
+router = APIRouter(tags=["voices"])
 
 
 class Voice(Record):
@@ -59,12 +59,12 @@ def voice_view(voice: dict) -> dict:
     return view
 
 
-@router.get("/v1/models", response_model=VoiceList)
+@router.get("/v1/voices", response_model=VoiceList)
 def list_voices(state: State):
     return {"voices": [voice_view(voice) for voice in state.voice_entries().values()]}
 
 
-@router.get("/v1/models/{voice_id}", response_model=Voice)
+@router.get("/v1/voices/{voice_id}", response_model=Voice)
 def get_voice(state: State, voice_id: str):
     return voice_view(state.voice(voice_id))
 
@@ -80,7 +80,7 @@ class RenameVoice(BaseModel):
     name: str = Field(min_length=1, max_length=200)
 
 
-@router.patch("/v1/models/{voice_id}", response_model=Voice)
+@router.patch("/v1/voices/{voice_id}", response_model=Voice)
 def rename(state: State, voice_id: str, body: RenameVoice):
     """Rename an imported voice (a trained one takes its run's name)."""
     voice = imported(state, voice_id)
@@ -94,7 +94,7 @@ class ExportVoice(BaseModel):
     destination: str
 
 
-@router.post("/v1/models/{voice_id}/export", response_model=Accepted)
+@router.post("/v1/voices/{voice_id}/export", response_model=Accepted)
 def export(state: State, voice_id: str, body: ExportVoice):
     """Package the voice's adapter and settings as a .irovoice file."""
     voice = state.voice(voice_id)
@@ -124,7 +124,7 @@ class CandidateList(BaseModel):
     candidates: list[Candidate]
 
 
-@router.post("/v1/models/import/candidates", response_model=CandidateList)
+@router.post("/v1/voices/import/candidates", response_model=CandidateList)
 def candidates(state: State, body: ImportSource):
     """The voices a package or folder holds, and why any of them cannot be used here."""
     found = voice_candidates(Path(body.source), state.root / "voices", state.bases())
@@ -136,14 +136,14 @@ class ImportVoice(BaseModel):
     folder: str | None = None
 
 
-@router.post("/v1/models/import", response_model=Voice)
+@router.post("/v1/voices/import", response_model=Voice)
 def import_one(state: State, body: ImportVoice):
     """Import one voice of a package (`folder` names which, when it holds several)."""
     folder = import_voice(Path(body.source), state.root / "voices", body.folder, state.bases())
     return voice_view(state.voice(Path(folder).name))
 
 
-@router.delete("/v1/models/{voice_id}", response_model=Accepted)
+@router.delete("/v1/voices/{voice_id}", response_model=Accepted)
 async def delete(state: State, voice_id: str):
     """Delete an imported voice's files. A trained voice goes with its run."""
     voice = imported(state, voice_id)
@@ -162,7 +162,7 @@ async def delete(state: State, voice_id: str):
     return {}
 
 
-@router.post("/v1/models/{voice_id}/sample", response_model=TaskStarted)
+@router.post("/v1/voices/{voice_id}/sample", response_model=TaskStarted)
 def sample(state: State, voice_id: str):
     """A new sample of an imported voice, kept in its folder."""
     voice = imported(state, voice_id)
@@ -172,7 +172,7 @@ def sample(state: State, voice_id: str):
 
 
 @router.get(
-    "/v1/models/{voice_id}/preview",
+    "/v1/voices/{voice_id}/preview",
     response_class=FileResponse,
     responses={200: {"content": {"audio/wav": {}}}},
 )
@@ -186,7 +186,7 @@ def preview(state: State, voice_id: str):
 
 
 @router.get(
-    "/v1/models/{voice_id}/avatar",
+    "/v1/voices/{voice_id}/avatar",
     response_class=FileResponse,
     responses={200: {"content": {"image/png": {}}}},
 )
@@ -195,7 +195,7 @@ def voice_avatar(state: State, voice_id: str):
     return avatar_response(Path(state.voice(voice_id)["avatar_folder"]))
 
 
-@router.put("/v1/models/{voice_id}/avatar", response_model=AvatarState)
+@router.put("/v1/voices/{voice_id}/avatar", response_model=AvatarState)
 def set_voice_avatar(state: State, voice_id: str, body: SetAvatar):
     """An imported model's picture; a trained model takes its project's."""
     folder = Path(imported(state, voice_id)["folder"])
@@ -203,7 +203,7 @@ def set_voice_avatar(state: State, voice_id: str, body: SetAvatar):
     return {"avatar": avatar_version(folder)}
 
 
-@router.delete("/v1/models/{voice_id}/avatar", response_model=AvatarState)
+@router.delete("/v1/voices/{voice_id}/avatar", response_model=AvatarState)
 def remove_voice_avatar(state: State, voice_id: str):
     remove_avatar(Path(imported(state, voice_id)["folder"]))
     return {"avatar": None}

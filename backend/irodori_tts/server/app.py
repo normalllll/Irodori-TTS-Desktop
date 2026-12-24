@@ -21,6 +21,7 @@ from irodori_tts.desktop.messages import BusinessError, english, t
 from . import errors
 from .errors import ApiError, busy_key
 from .routes import ROUTERS
+from .routes.external import external_only
 from .routes.external import router as external_router
 from .state import ServerState
 from .tasks import TasksHeld
@@ -202,4 +203,5 @@ def create_external_app(state: ServerState, port: int = EXTERNAL_PORT) -> FastAP
         return failure(500, str(exc))
 
     app.include_router(external_router)
+    app.include_router(external_only)
     return app

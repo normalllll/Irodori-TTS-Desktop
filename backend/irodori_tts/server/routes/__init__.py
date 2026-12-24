@@ -4,19 +4,19 @@ from . import (
     diagnostics,
     environment,
     generation,
-    models,
     projects,
     resources,
     tags,
     tasks,
     training,
+    voices,
 )
 
 ROUTERS = [
     tasks.router,
     environment.router,
     resources.router,
-    models.router,
+    voices.router,
     projects.router,
     training.router,
     generation.router,

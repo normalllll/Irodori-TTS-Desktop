@@ -1,7 +1,7 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import { api } from '@/api/client'
 import { avatarPath, type AvatarOwner } from '@/api/avatars'
-import type { Voice } from '@/api/models'
+import type { Voice } from '@/api/voices'
 import type { ProjectSummary } from '@/api/projects'
 
 /** What an avatar shows: its owner's picture when it has one, else a letter on a colour picked

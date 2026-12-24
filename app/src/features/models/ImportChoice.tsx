@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { isMessage, translateMessage } from '@/api/messages'
-import type { ImportCandidate } from '@/api/models'
+import type { ImportCandidate } from '@/api/voices'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/components/ui/cn'
 

@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isMessage, showApiError, translateMessage } from '@/api/messages'
-import { voiceKeys } from '@/api/models'
+import { voiceKeys } from '@/api/voices'
 import {
   ignoreUnlisted,
   openProjectFolder,

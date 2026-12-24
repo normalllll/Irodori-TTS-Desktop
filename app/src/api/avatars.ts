@@ -9,7 +9,7 @@ export type AvatarCrop = Omit<Schema<'SetAvatar'>, 'path'>
 
 function ownerPath(owner: AvatarOwner): string {
   const id = encodeURIComponent(owner.id)
-  return owner.kind === 'project' ? `/v1/projects/${id}/avatar` : `/v1/models/${id}/avatar`
+  return owner.kind === 'project' ? `/v1/projects/${id}/avatar` : `/v1/voices/${id}/avatar`
 }
 
 export const avatarPath = ownerPath

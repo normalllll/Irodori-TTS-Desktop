@@ -32,6 +32,9 @@ from ..state import ServerState
 from ..tasks import ACTIVE
 
 router = APIRouter(tags=["external"])
+# Paths the app's own API gives another shape under the same name: only the external app has
+# these.
+external_only = APIRouter(tags=["external"])
 RECORD_ID = r"[A-Za-z0-9_-]+"
 
 Number = StrictInt | StrictFloat
@@ -169,7 +172,7 @@ def default_base_name(state: ServerState) -> str | None:
     return next((base.name for base in bases if base.id == base_id), None)
 
 
-@router.get("/v1/voices", response_model=VoicesResponse)
+@external_only.get("/v1/voices", response_model=VoicesResponse)
 def voices(state: State, request: Request):
     bases = {base.id: base.name for base in state.bases()}
     default_name = (

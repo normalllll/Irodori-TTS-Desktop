@@ -11,7 +11,7 @@ export type Voice = Schema<'Voice'> & {
 
 export type ImportCandidate = Schema<'Candidate'>
 
-const voice = (id: string) => `/v1/models/${encodeURIComponent(id)}`
+const voice = (id: string) => `/v1/voices/${encodeURIComponent(id)}`
 
 export const voiceKeys = {
   all: ['voices'] as const,
@@ -20,7 +20,7 @@ export const voiceKeys = {
 export const voiceListQuery = () =>
   queryOptions({
     queryKey: voiceKeys.all,
-    queryFn: ({ signal }) => api.get<{ voices: Voice[] }>('/v1/models', signal),
+    queryFn: ({ signal }) => api.get<{ voices: Voice[] }>('/v1/voices', signal),
     select: (data) => data.voices,
   })
 
@@ -40,7 +40,7 @@ export const sampleVoice = (id: string) => api.post<Schema<'TaskStarted'>>(`${vo
 
 /** The models a package or folder holds, and why any cannot be used here. */
 export const importCandidates = (source: string) =>
-  api.post<Schema<'CandidateList'>>('/v1/models/import/candidates', { source })
+  api.post<Schema<'CandidateList'>>('/v1/voices/import/candidates', { source })
 
 export const importVoice = (source: string, folder?: string | null) =>
-  api.post<Voice>('/v1/models/import', { source, folder: folder ?? null })
+  api.post<Voice>('/v1/voices/import', { source, folder: folder ?? null })

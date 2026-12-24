@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { Voice } from '@/api/models'
+import type { Voice } from '@/api/voices'
 import type { Material, Project } from '@/api/projects'
 import type { TaskEvent } from '@/api/types'
 import { toValues } from './NewRunForm'

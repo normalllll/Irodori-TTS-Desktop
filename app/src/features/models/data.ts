@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { showApiError } from '@/api/messages'
-import { voiceKeys, voiceListQuery } from '@/api/models'
+import { voiceKeys, voiceListQuery } from '@/api/voices'
 import {
   initializeProject,
   projectKeys,

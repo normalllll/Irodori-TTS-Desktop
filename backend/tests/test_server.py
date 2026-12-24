@@ -766,7 +766,7 @@ class TrainingTests(ServerCase):
         self.assertEqual(runs[0]["base_id"], "v5-small")
         listed = self.get(f"/v1/projects/{self.pid}/runs/run-1/checkpoints").json()["checkpoints"]
         self.assertEqual([entry["step"] for entry in listed], [4, 2])
-        voices = self.get("/v1/models").json()["voices"]
+        voices = self.get("/v1/voices").json()["voices"]
         self.assertEqual(
             [(v["id"], v["source"], v["step"]) for v in voices], [("run-1", "trained", 4)]
         )
@@ -821,27 +821,27 @@ class TrainingTests(ServerCase):
         self.client.put(
             f"/v1/projects/{self.pid}/avatar", json={"path": str(source), **box}, headers=AUTH
         )
-        voices = {v["id"]: v for v in self.get("/v1/models").json()["voices"]}
+        voices = {v["id"]: v for v in self.get("/v1/voices").json()["voices"]}
         self.assertTrue(voices["run-1"]["avatar"])
-        self.assertEqual(self.get("/v1/models/run-1/avatar").status_code, 200)
+        self.assertEqual(self.get("/v1/voices/run-1/avatar").status_code, 200)
         # Only an imported model has a picture of its own to change.
         refused = self.client.put(
-            "/v1/models/run-1/avatar", json={"path": str(source), **box}, headers=AUTH
+            "/v1/voices/run-1/avatar", json={"path": str(source), **box}, headers=AUTH
         )
         self.assertEqual(refused.status_code, 409)
         package = Path(self.temp.name) / "voice.irovoice"
-        self.post("/v1/models/run-1/export", {"destination": str(package)})
+        self.post("/v1/voices/run-1/export", {"destination": str(package)})
         with zipfile.ZipFile(package) as archive:
             self.assertIn("avatar.png", archive.namelist())
-        imported = self.post("/v1/models/import", {"source": str(package)}).json()
+        imported = self.post("/v1/voices/import", {"source": str(package)}).json()
         self.assertTrue(imported["avatar"])
-        self.client.delete(f"/v1/models/{imported['id']}/avatar", headers=AUTH)
-        self.assertIsNone(self.get(f"/v1/models/{imported['id']}").json()["avatar"])
+        self.client.delete(f"/v1/voices/{imported['id']}/avatar", headers=AUTH)
+        self.assertIsNone(self.get(f"/v1/voices/{imported['id']}").json()["avatar"])
         kept = self.post(
             f"/v1/projects/{self.pid}/runs/run-1/register",
             {"checkpoint": str(self.older), "name": "Kept"},
         ).json()["voice_id"]
-        self.assertTrue(self.get(f"/v1/models/{kept}").json()["avatar"])
+        self.assertTrue(self.get(f"/v1/voices/{kept}").json()["avatar"])
 
     def test_register_a_checkpoint_as_a_voice_and_delete_the_run(self):
         answer = self.post(
@@ -850,20 +850,20 @@ class TrainingTests(ServerCase):
         )
         self.assertEqual(answer.status_code, 200, answer.json())
         voice_id = answer.json()["voice_id"]
-        voices = {v["id"]: v for v in self.get("/v1/models").json()["voices"]}
+        voices = {v["id"]: v for v in self.get("/v1/voices").json()["voices"]}
         self.assertEqual(voices[voice_id]["source"], "imported")
         self.assertIsNone(voices[voice_id]["avatar"])
         renamed = self.client.patch(
-            f"/v1/models/{voice_id}", json={"name": "Renamed"}, headers=AUTH
+            f"/v1/voices/{voice_id}", json={"name": "Renamed"}, headers=AUTH
         )
         self.assertEqual(renamed.json()["name"], "Renamed")
         deleted = self.client.delete(f"/v1/projects/{self.pid}/runs/run-1", headers=AUTH)
         self.assertEqual(deleted.status_code, 200)
         self.assertFalse(self.run_root.exists())
         self.assertEqual(
-            self.client.delete(f"/v1/models/{voice_id}", headers=AUTH).status_code, 200
+            self.client.delete(f"/v1/voices/{voice_id}", headers=AUTH).status_code, 200
         )
-        self.assertEqual(self.get("/v1/models").json()["voices"], [])
+        self.assertEqual(self.get("/v1/voices").json()["voices"], [])
 
 
 class GenerationTests(ServerCase):
@@ -1024,13 +1024,13 @@ class FollowUpTests(ServerCase):
         voice.mkdir(parents=True)
         write_json(voice / "voice.json", {"name": "Kept"})
         running = self.state.tasks.start({"kind": "generate"})
-        answer = self.client.delete("/v1/models/kept", headers=AUTH)
+        answer = self.client.delete("/v1/voices/kept", headers=AUTH)
         self.assertEqual(answer.status_code, 409)
         self.assertEqual(answer.json()["error"]["key"], "api.busy")
         self.assertEqual(answer.json()["task_id"], running["id"])
         self.assertTrue(voice.is_dir())
         self.finish_current()
-        self.assertEqual(self.client.delete("/v1/models/kept", headers=AUTH).status_code, 200)
+        self.assertEqual(self.client.delete("/v1/voices/kept", headers=AUTH).status_code, 200)
         self.assertFalse(voice.exists())
 
     def test_training_after_preprocessing_waits_for_a_held_project(self):
@@ -1158,7 +1158,7 @@ class TaskRouteTests(ServerCase):
         self.assertEqual(self.get(f"/v1/tasks/{task['id']}/log").json(), {"text": ""})
 
     def test_a_retried_sample_finds_a_recording_that_moved_since(self):
-        root = create_project(self.data / "projects", "千世")
+        root = create_project(self.root / "projects", "千世")
         (root / "recordings/a.wav").write_bytes(b"audio")
         project = load_project(root)
         project["materials"] = [{"id": "0" * 32, "path": "recordings/a.wav"}]
@@ -1268,6 +1268,39 @@ class ExternalPortTests(ServerCase):
         self.client.patch("/v1/settings", json={"api_enabled": False}, headers=AUTH)
         with self.assertRaises(OSError):
             urllib.request.urlopen(f"{base}/v1/status", timeout=3)
+
+
+class RouteTests(unittest.TestCase):
+    def test_the_two_apis_give_the_voices_each_in_its_own_shape(self):
+        from irodori_tts.server.app import create_external_app
+
+        with tempfile.TemporaryDirectory() as folder:
+            state = ServerState(Path(folder))
+            schemas = {
+                name: app.openapi()["paths"]["/v1/voices"]["get"]["responses"]["200"]["content"]
+                for name, app in {
+                    "own": create_app(state, TOKEN, poll=False),
+                    "external": create_external_app(state),
+                }.items()
+            }
+        names = {
+            name: content["application/json"]["schema"]["$ref"].rpartition("/")[2]
+            for name, content in schemas.items()
+        }
+        self.assertEqual(names, {"own": "VoiceList", "external": "VoicesResponse"})
+
+    def test_no_path_is_answered_by_two_routes(self):
+        from irodori_tts.server.app import create_external_app
+
+        with tempfile.TemporaryDirectory() as folder:
+            state = ServerState(Path(folder))
+            for app in (create_app(state, TOKEN, poll=False), create_external_app(state)):
+                seen = [
+                    (method, route.path)
+                    for route in app.routes
+                    for method in getattr(route, "methods", None) or ()
+                ]
+                self.assertEqual(len(seen), len(set(seen)))
 
 
 class StartupTests(unittest.TestCase):
