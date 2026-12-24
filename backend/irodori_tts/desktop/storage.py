@@ -41,6 +41,7 @@ def stamp() -> str:
 RECORDINGS = "recordings"
 PREPROCESSED = "preprocessed"
 CACHE = "cache"
+LOCK = ".project.lock"
 
 
 def folder_name(text: str, limit: int = 40) -> str:
@@ -137,8 +138,8 @@ def tree_size(directory: Path) -> int:
 
 
 def remove_tree(root: Path, directory: Path) -> None:
-    """Delete a directory inside root after checking every entry; files still held open are
-    retried for RELEASE_SECONDS, then reported."""
+    """Delete a directory (or a file) inside root after checking every entry; files still held
+    open are retried for RELEASE_SECONDS, then reported."""
     target = removable(root, directory.relative_to(root))
     if not target.exists():
         return
@@ -148,7 +149,13 @@ def remove_tree(root: Path, directory: Path) -> None:
     failed = []
     while True:
         failed.clear()
-        shutil.rmtree(target, onerror=lambda _function, path, _error: failed.append(path))
+        if target.is_dir():
+            shutil.rmtree(target, onerror=lambda _function, path, _error: failed.append(path))
+        else:
+            try:
+                target.unlink(missing_ok=True)
+            except OSError:
+                failed.append(target)
         if not failed or not target.exists() or time.monotonic() > deadline:
             break
         time.sleep(0.1)
@@ -160,6 +167,27 @@ def remove_tree(root: Path, directory: Path) -> None:
                 p1=fmt(failed[0], "", -1),
             )
         )
+
+
+def delete_project(root: Path) -> None:
+    """Delete a project's folder, holding its lock so that no other process works on it. The
+    lock is a file in the folder, which Windows does not delete while it is held: it goes last,
+    after project.json, without which there is nothing left to use. When something cannot be
+    deleted project.json stays, and the project can be deleted again. Refused, with nothing
+    deleted, while other projects are inside the folder."""
+    lock, record = root / LOCK, root / "project.json"
+    with project_lock(root):
+        for child in root.rglob("*"):
+            within(root, child.relative_to(root))
+        others = [path.parent for path in root.rglob("project.json") if path != record]
+        if others:
+            names = ", ".join(sorted(path.relative_to(root).as_posix() for path in others))
+            raise BusinessError(t("storage.other_projects_inside", names=fmt(names, "", -1)))
+        for child in root.iterdir():
+            if child not in {lock, record}:
+                remove_tree(root, child)
+        remove_tree(root, record)
+    remove_tree(root.parent, root)
 
 
 def clean_project(root: Path, relative: str) -> None:
@@ -176,7 +204,7 @@ def clean_project(root: Path, relative: str) -> None:
 def project_lock(root: Path):
     """OS releases the lock on process death; lock metadata is never the authority."""
     root.mkdir(parents=True, exist_ok=True)
-    path = root / ".project.lock"
+    path = root / LOCK
     with path.open("a+b") as stream:
         stream.seek(0)
         if path.stat().st_size == 0:

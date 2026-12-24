@@ -22,7 +22,7 @@ from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
-from irodori_tts.desktop import asr, messages, model_files
+from irodori_tts.desktop import asr, messages, model_files, storage
 from irodori_tts.desktop.base_models import base_record
 from irodori_tts.desktop.materials import text_replaceable
 from irodori_tts.desktop.storage import (
@@ -709,6 +709,114 @@ class ProjectListTests(ServerCase):
         listing = self.listing()
         self.assertEqual(listing["unavailable"], [])
         self.assertEqual({p["id"] for p in listing["projects"]}, {lora_model["id"], other["id"]})
+
+    def delete(self, project):
+        return self.client.delete(f"/v1/projects/{project['id']}?files=true", headers=AUTH)
+
+    def test_deleting_a_project_with_its_files_leaves_nothing(self):
+        lora_model, other = self.create("LoraModel"), self.create("Other")
+        root = Path(lora_model["root"])
+        (root / "recordings/a.wav").write_bytes(b"audio")
+        (root / "cache/latents").mkdir(parents=True)
+        (root / "note.txt").write_text("x", encoding="utf-8")
+        beside = root.parent / "LoraModel 2"
+        beside.mkdir()
+        answer = self.delete(lora_model)
+        self.assertEqual(answer.status_code, 200, answer.text)
+        self.assertFalse(root.exists())
+        # Only its own folder.
+        self.assertTrue(beside.is_dir())
+        self.assertTrue((Path(other["root"]) / "project.json").is_file())
+        listing = self.listing()
+        self.assertEqual([item["id"] for item in listing["projects"]], [other["id"]])
+        self.assertEqual((listing["unavailable"], listing["unlisted"]), ([], []))
+
+    def test_a_project_with_other_projects_inside_is_not_deleted(self):
+        outer, listed, unlisted = (self.create(name) for name in ("Outer", "Listed", "Unlisted"))
+        root = Path(outer["root"])
+        (root / "recordings/a.wav").write_bytes(b"audio")
+        for project, place in ((listed, "Listed"), (unlisted, "runs/deep/Unlisted")):
+            (root / place).parent.mkdir(exist_ok=True)
+            Path(project["root"]).rename(root / place)
+            (root / place / "recordings/b.wav").write_bytes(b"more")
+        self.post("/v1/projects/open", {"folder": str(root / "Listed")})
+        (root / "backup/broken").mkdir(parents=True)
+        (root / "backup/broken/project.json").write_text("{", encoding="utf-8")
+
+        def files():
+            found = (p for p in root.rglob("*") if p.is_file() and p.name != ".project.lock")
+            return {p: p.read_bytes() for p in found}
+
+        before = files()
+        answer = self.delete(outer)
+        self.assertEqual(answer.status_code, 400)
+        self.assertEqual(answer.json()["error"]["key"], "storage.other_projects_inside")
+        for place in ("Listed", "runs/deep/Unlisted", "backup/broken"):
+            self.assertIn(place, answer.text)
+        self.assertEqual(files(), before)
+        self.assertIn(outer["id"], [item["id"] for item in self.listing()["projects"]])
+        # Taking it off the list stays possible.
+        answer = self.client.delete(f"/v1/projects/{outer['id']}", headers=AUTH)
+        self.assertEqual(answer.status_code, 200)
+        self.assertEqual(files(), before)
+
+    def test_a_project_in_use_is_not_deleted(self):
+        lora_model = self.create("LoraModel")
+        root = Path(lora_model["root"])
+        (root / "recordings/a.wav").write_bytes(b"audio")
+        # Another process works on it: it holds the lock.
+        with managed_process(
+            [
+                sys.executable,
+                "-c",
+                "import sys, time; from pathlib import Path\n"
+                "from irodori_tts.desktop.storage import project_lock\n"
+                "with project_lock(Path(sys.argv[1])): print('held', flush=True); time.sleep(60)",
+                str(root),
+            ],
+            stdout=subprocess.PIPE,
+            text=True,
+            cwd=REPO,
+        ) as process:
+            self.assertEqual(process.stdout.readline().strip(), "held")
+            answer = self.delete(lora_model)
+        self.assertEqual(answer.status_code, 400)
+        self.assertEqual(
+            answer.json()["error"]["key"], "storage.a_project_task_is_running_wait_for"
+        )
+        self.assertTrue((root / "recordings/a.wav").is_file())
+        self.assertEqual([p["id"] for p in self.listing()["projects"]], [lora_model["id"]])
+
+    def test_the_lock_is_held_while_a_project_is_deleted(self):
+        lora_model = self.create("LoraModel")
+        root = Path(lora_model["root"])
+        refused = []
+        remove = storage.remove_tree
+
+        def look(parent, directory):
+            if directory != root:
+                with self.assertRaises(ValueError), storage.project_lock(root):
+                    pass
+                refused.append(directory.name)
+            remove(parent, directory)
+
+        with patch.object(storage, "remove_tree", look):
+            self.assertEqual(self.delete(lora_model).status_code, 200)
+        self.assertEqual(refused[-1], "project.json")
+        self.assertFalse(root.exists())
+
+    @unittest.skipUnless(os.name == "nt", "an open file only stops a delete on Windows")
+    def test_a_project_with_a_file_in_use_can_be_deleted_again(self):
+        lora_model = self.create("LoraModel")
+        root = Path(lora_model["root"])
+        held = root / "recordings/a.wav"
+        held.write_bytes(b"audio")
+        with patch.object(storage, "RELEASE_SECONDS", 0.1), held.open("rb"):
+            answer = self.delete(lora_model)
+        self.assertEqual(answer.json()["error"]["key"], "storage.some_files_could_not_be_deleted")
+        self.assertEqual([p["id"] for p in self.listing()["projects"]], [lora_model["id"]])
+        self.assertEqual(self.delete(lora_model).status_code, 200)
+        self.assertFalse(root.exists())
 
     def test_a_missing_project_can_be_taken_off_the_list(self):
         lora_model = self.create("LoraModel")

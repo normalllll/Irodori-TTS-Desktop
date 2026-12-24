@@ -10,6 +10,7 @@
   "refusing_to_delete_the_root": "Refusing to delete the folder itself: {p1}",
   "settings_could_not_be_read": "Settings could not be read and were reset to defaults. The old file was kept as {p1} ({reason}).",
   "some_files_could_not_be_deleted": "{count} item(s) could not be deleted (in use or read-only), for example {p1}. Close any program using them and delete again.",
+  "other_projects_inside": "Nothing was deleted, because this project's folder also holds other projects, in: {names}. Move these folders to another place, then delete again. “Remove from list” keeps all files.",
   "symbolic_links_and_directory_junctions_are_not": "Symbolic links and directory junctions are not allowed: {p1}",
   "unsupported_project_format_open_it_with_a": "Unsupported project format. Open it with a compatible application version.",
   "project_damaged": "This project's project.json is damaged and cannot be read ({place}). Restore the file from a backup, then open this page again. The recordings in the project folder are untouched, and other projects are not affected.",

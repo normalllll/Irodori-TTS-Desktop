@@ -44,9 +44,9 @@ from irodori_tts.desktop.splitting import MAX_SEGMENT
 from irodori_tts.desktop.storage import (
     PREPROCESSED,
     create_project,
+    delete_project,
     load_project,
     project_lock,
-    remove_tree,
     save_project,
     within,
 )
@@ -332,13 +332,16 @@ def rename(state: State, project_id: str, body: RenameProject):
 
 @router.delete("/v1/projects/{project_id}", response_model=Accepted)
 def delete(state: State, project_id: str, files: bool = False):
-    """Take a project off the list; with `files`, delete its folder too."""
+    """Take a project off the list; with `files`, delete its folder too. A project whose
+    files cannot all be deleted stays on the list, to be deleted again."""
     root = project_root(state, project_id)
     editable(state, root)
-    state.store.forget(root)
-    if files:
-        with project_lock(root):
-            remove_tree(root.parent, root)
+    try:
+        if files:
+            delete_project(root)
+    finally:
+        if not files or not (root / "project.json").exists():
+            state.store.forget(root)
     return {}
 
 

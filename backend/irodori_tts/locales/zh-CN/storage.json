@@ -10,6 +10,7 @@
   "refusing_to_delete_the_root": "拒绝删除整个目录：{p1}",
   "settings_could_not_be_read": "设置文件无法读取，已恢复默认设置。原文件已保留为 {p1}（{reason}）。",
   "some_files_could_not_be_deleted": "有 {count} 项无法删除（正被占用或只读），例如 {p1}。请关闭占用它们的程序后再删除一次。",
+  "other_projects_inside": "没有删除任何内容，因为这个项目的文件夹里还有其他项目，位于：{names}。请先把这些文件夹移到别处，再删除一次。“从列表移除”会保留全部文件。",
   "symbolic_links_and_directory_junctions_are_not": "不允许符号链接或目录联接：{p1}",
   "unsupported_project_format_open_it_with_a": "不支持这个项目的格式，请使用兼容版本的应用打开。",
   "project_damaged": "这个项目的 project.json 已损坏，无法读取（{place}）。请用备份恢复这个文件，然后重新打开此页面。项目文件夹中的录音没有改动，其他项目不受影响。",
