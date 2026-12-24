@@ -15,12 +15,14 @@ to set up yourself.
   at the start or a sigh or a soft laugh in the middle. The editor shows them as labels, offers
   them when you type `[`, lists them by group in an insert panel and flags mistakes at once.
 - **Several takes and batches**: generate a few versions of a line to choose from, or many lines
-  at once from pasted text or a CSV file. The history can be filtered and its settings reused.
+  at once from pasted text or a CSV file. The history can be filtered by text or voice, exported
+  many at a time, and its settings reused.
 - **Train your own voice**: import a folder of recordings; the app writes each recording's text,
   points out the ones that may be wrong for you to check, and recommends training settings for
   your recordings and graphics card. Follow the progress, stop and resume at any time, and
   compare samples of the versions saved along the way.
 - **Export and share**: audio, trained voices and whole projects; import voices others exported.
+  Models can be put into categories of your own.
 - English and Simplified Chinese interface, light and dark themes.
 
 ## What you need
@@ -55,7 +57,7 @@ The first start opens **Getting started**. It checks the computer and downloads 
 environment (PyTorch with CUDA), the base model and the recommended transcription models, in
 the background and resuming where a download stopped. If downloads are slow, choose another
 source on the same page (Hugging Face, the hf-mirror mirror or ModelScope; for PyTorch, the
-official site or mirrors in China). Offline, **Import from files** and **Import wheels…** take
+official site or mirrors in China). Offline, **Import from files** and **Import wheels** take
 models and wheel files downloaded elsewhere.
 
 Then:
@@ -86,12 +88,25 @@ cut at pauses. A long recording imported with a CSV or TXT transcript is cut too
 finds which part of the transcript each piece holds, the text stays as written, and a piece that
 does not match is marked for review.
 
+Choose the model that writes and, if you like, a second one that checks it, in **Settings** or
+where you import. Any one of them is enough: without a second one, texts that may be wrong are
+not pointed out. Nothing is downloaded before you agree to it, and texts you corrected are only
+replaced when you say so.
+
 | Model | Download / video memory | Best for |
 |---|---|---|
 | whisper-large-v3 (default) | 3.1 GB / about 8 GB | The most accurate readings; real voices and everyday speech |
 | Qwen3-ASR-1.7B (default cross-check) | 4.7 GB / about 5 GB | Standard kanji and kana; a second opinion |
 | anime-whisper | 3.0 GB / about 4 GB | Game and anime voices; writes many words in kana |
 | Fun-ASR-Nano | 2.0 GB / about 4 GB | The smallest; more mistakes on game voices |
+
+## Video memory and disk space
+
+The model stays loaded after a generation so the next one starts at once. Click the status at the
+top right to unload it, or have **Settings** unload it when idle. Base models and transcription
+models you no longer need are deleted in **Settings**, which says what each frees.
+
+Exported files are named after the voice and the time. **Settings** can add the start of the line.
 
 ## Where your data is
 
@@ -101,6 +116,11 @@ installed, they are the `data` and `resources` folders of the installation folde
 uninstalls and updates. To back up or move everything, copy both folders whole. **Settings**
 shows how much space each takes, and can export a diagnostics package (environment, task records
 and error logs; no recordings, texts or models) when something goes wrong.
+
+A project from an older version is brought to the current folder layout when it is first opened:
+recordings get their file names back (`recordings/`). Its description from before stays beside it
+as `project.v1.json`. A project that cannot be updated, or whose folder is gone, is listed with
+the reason; the others work on.
 
 ## For agents and scripts
 

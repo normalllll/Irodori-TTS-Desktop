@@ -8,7 +8,8 @@
 - `backend/`: the Python backend. `irodori_tts/server` is the FastAPI service the frontend calls
   (HTTP, plus task events over a WebSocket); generation, transcription, preprocessing and
   training run in worker processes (`irodori_tts/desktop/worker.py`). The data, task and model
-  logic lives in `irodori_tts/desktop`.
+  logic lives in `irodori_tts/desktop`; speech recognition is the package `asr` in it. What the
+  page calls a model is a `voice` in the code and in the routes.
 - `backend/third_party/Irodori-TTS`: [our fork](https://github.com/normalllll/Irodori-TTS) of
   the original project, a pinned submodule. Change computation code there, as commits that
   could each be a pull request to the original project, in its commit style. Do not copy its
@@ -117,6 +118,21 @@ and as templates with something after the namespace (`` `page_models.step_${step
 them that way. Texts of a page go into the `page_*` namespace of that page. Records on disk keep
 the keys they were written with: when you rename one a record may hold, add it to
 `backend/irodori_tts/desktop/moved_messages.py`.
+
+Do not write an ellipsis in interface texts, in either language: it reads as text that was cut
+off. `bun run lint` refuses it in the locale files and in texts written in the code; the files
+that may hold one, for Japanese lines, are listed in `app/scripts/check-locales.ts`.
+
+## Project folders
+
+`PROJECT_VERSION` in `backend/irodori_tts/desktop/storage.py` is the version of a project's
+folder layout. An older project is upgraded by `project_upgrade.py` when it is first read,
+and so is a project in an imported archive. The upgrade writes its plan first, only renames
+files, can be taken up again after any interruption, and replaces `project.json` last, keeping
+the old one as `project.v1.json`. Paths that older runs and tasks recorded are resolved when
+they are read, so those files are not rewritten. A project another task is using is upgraded later.
+
+Names of recordings and exported files all come from `file_names.py`.
 
 ## Models and add-ons
 
