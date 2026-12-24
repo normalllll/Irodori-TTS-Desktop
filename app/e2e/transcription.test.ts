@@ -68,6 +68,31 @@ describe('transcription', () => {
     await page.close()
   }, 60_000)
 
+  it('asks only for the add-on of a model whose files are there', async () => {
+    const { page, errors, sent } = await open(recordings('p-new'), 'addon')
+    await page.getByRole('main').getByRole('button', { name: 'Import recordings' }).last().click()
+    const dialog = page.getByRole('alertdialog')
+    await dialog.getByText('Fun-ASR-Nano add-on (58 MB)').waitFor()
+    expect(await dialog.innerText()).not.toMatch(/GB|Whisper/)
+    await shot(page, 'addon')
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    expect(sent('/transcribe').map(({ body }) => body.download)).toEqual([false])
+    await page.getByRole('link', { name: 'Settings' }).click()
+    const card = page.getByRole('region', { name: 'ASR models' })
+    await card
+      .getByRole('combobox', { name: 'Speech recognition (ASR) model' })
+      .getByText('Fun-ASR-Nano')
+      .waitFor()
+    await card.getByText('Fun-ASR-Nano still needs its add-on (58 MB).', { exact: false }).waitFor()
+    await page.getByRole('link', { name: 'Start' }).click()
+    const row = page.getByRole('listitem').filter({ hasText: 'Fun-ASR-Nano' })
+    await row.getByText('Add-on missing · 58 MB').waitFor()
+    await page.getByRole('button', { name: 'Download 58 MB' }).waitFor()
+    await expectNothingCut(page)
+    expect(errors).toEqual([])
+    await page.close()
+  }, 60_000)
+
   it('keeps transcripts people edited unless it is told to replace them', async () => {
     const { page, errors, sent } = await open(recordings('p-yui'))
     const again = async () => {

@@ -263,6 +263,18 @@ class ResourceTests(ServerCase):
         self.assertEqual(busy.json()["error"]["key"], "api.busy_downloading")
         self.assertIn("task_id", busy.json())
 
+    def test_a_model_without_its_add_on_is_not_installed_yet(self):
+        def listed():
+            items = self.get("/v1/resources").json()["downloads"]
+            item = next(item for item in items if item["backend"] == "fun-asr-nano")
+            return item["installed"], item["missing_size"]
+
+        with patch.object(model_files, "cached_snapshot", return_value=self.root):
+            with patch_asr("missing_addons", return_value=["funasr"]):
+                self.assertEqual(listed(), (False, asr.ADDONS["funasr"].size))
+            with patch_asr("missing_addons", return_value=[]):
+                self.assertEqual(listed(), (True, 0))
+
     def test_speech_recognition_and_model_packs(self):
         listing = self.get("/v1/asr").json()
         self.assertTrue(listing["backends"])
@@ -948,6 +960,35 @@ class TranscriptionModelTests(ServerCase):
         self.assertEqual(self.used(), ("whisper-large-v3", "qwen3-asr"))
         self.assertEqual(self.used(check="none"), ("whisper-large-v3", None))
         self.assertEqual(self.used(main="qwen3-asr"), ("qwen3-asr", None))
+
+    def test_a_model_that_only_lacks_its_add_on_asks_for_the_add_on_alone(self):
+        def lacking(backends):
+            return ["funasr"] if any(b.addon == "funasr" for b in backends) else []
+
+        self.ready = {"fun-asr-nano"}
+        size = asr.ADDONS["funasr"].size
+        title = {"key": "asr.addon_title", "params": {"name": "Fun-ASR-Nano"}}
+        needed = [{"key": "funasr", "title": title, "size": size}]
+        with patch_asr("missing_addons", side_effect=lacking):
+            view = self.get("/v1/asr").json()
+            self.assertEqual((view["main"], view["use_main"]), ("fun-asr-nano", None))
+            backend = next(item for item in view["backends"] if item["key"] == "fun-asr-nano")
+            self.assertEqual((backend["models_ready"], backend["ready"]), (True, False))
+            self.assertEqual(backend["missing"], needed)
+            refused = self.transcribe()
+            self.assertEqual(refused.status_code, 409)
+            self.assertEqual(refused.json()["needs_download"], needed)
+            payload = self.payload(self.transcribe(download=True).json()["task_id"])
+            self.finish_current()
+            self.assertEqual((payload["kind"], payload["keys"]), ("addon", ["funasr"]))
+            self.assertEqual(payload["then"]["kind"], "transcribe")
+            self.assertEqual(payload["then"]["main"], "fun-asr-nano")
+            # Choosing the defaults by hand keeps them.
+            chosen = {"asr": {"main": "whisper-large-v3", "check": "qwen3-asr"}}
+            self.client.patch("/v1/settings", json=chosen, headers=AUTH)
+            self.assertEqual(self.get("/v1/asr").json()["main"], "whisper-large-v3")
+            needs = self.transcribe().json()["needs_download"]
+            self.assertEqual([item["key"] for item in needs], ["whisper-large-v3"])
 
     def test_the_saved_choice_is_the_one_used_and_reported(self):
         self.ready = {"whisper-large-v3", "anime-whisper"}

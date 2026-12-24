@@ -309,7 +309,7 @@
   "waiting_for_loss": "Waiting for the first loss value",
   "importing_recordings": "Importing recordings",
   "importing_recordings_hint": "They appear here once transcribed.",
-  "download_title": "Download the ASR models first?",
+  "download_title": "Download these first?",
   "download_item": "{name} ({size})",
   "download_total": "{size} in total",
   "download_confirm": "Download",
@@ -324,7 +324,7 @@
   "model_vram": "about {size} GB VRAM",
   "model_installed": "downloaded",
   "model_missing": "not downloaded",
-  "model_waiting": "{wanted} is not downloaded; {used} is used instead.",
+  "model_waiting": "{wanted} is not available yet; {used} is used instead.",
   "no_transcription_model": "No ASR model is downloaded yet. Importing recordings asks before it downloads one.",
   "state_downloading": "Downloading models",
   "downloading_title": "Downloading ASR models",
@@ -418,5 +418,7 @@
   "adopt_confirm": "Use transcripts",
   "adopted_count": "Texts replaced: {count}",
   "adopt_one": "Use",
-  "model_actions": "LoRA model actions"
+  "model_actions": "LoRA model actions",
+  "model_addon_missing": "add-on missing",
+  "addon_needed": "{name} still needs its add-on ({size}). Importing recordings asks before it downloads it."
 }

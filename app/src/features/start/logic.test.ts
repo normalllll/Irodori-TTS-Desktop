@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { AsrResponse, EnvironmentResponse, ResourcesResponse } from '@/api/resources'
-import { chosenDownloads, modelState, overallProgress, summarize } from './logic'
+import { addonNeeded, chosenDownloads, modelState, overallProgress, summarize } from './logic'
 
 type Item = ResourcesResponse['downloads'][number]
 
@@ -85,6 +85,24 @@ describe('what the main button downloads', () => {
       state: 'ready',
       open: 0,
       primary: 'create',
+    })
+  })
+
+  it('suggests only the model whose add-on is all that is missing', () => {
+    const fun = item('fun', { tier: 'optional', backend: 'fun', base: null, missing_size: 58 })
+    const lacking = {
+      main: 'fun',
+      check: 'whisper',
+      backends: [
+        { key: 'whisper', vram: 5 },
+        { key: 'fun', title: 'Fun', vram: 3, models_ready: true, missing: [{ size: 58 }] },
+      ],
+    } as unknown as AsrResponse
+    expect(addonNeeded(lacking)).toEqual({ key: 'fun', title: 'Fun', bytes: 58 })
+    expect(addonNeeded(asr)).toBeNull()
+    expect(summary([speech(true), whisper(), fun], { asr: lacking })).toMatchObject({
+      keys: ['fun'],
+      neededBytes: 58,
     })
   })
 

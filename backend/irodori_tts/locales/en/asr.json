@@ -10,7 +10,7 @@
   "installing_addon": "Installing add-on {name}",
   "installing_addon_line": "Installing add-on {name}: {line}",
   "model_missing": "The files of {name} are not downloaded.",
-  "needs_download": "These ASR models are not downloaded: {names}. Confirm the download first, or choose a model that is installed.",
+  "needs_download": "These are not downloaded: {names}. Confirm the download first, or choose a model that is installed.",
   "no_installer": "No package installer was found (uv or pip). Install uv, or use a build that includes it.",
   "only_edited_recordings": "All chosen recordings have text edited or reviewed by hand, so none was transcribed again.",
   "out_of_memory": "{name} does not fit in the free VRAM even with one clip at a time. Close other programs that use the graphics card, or choose a smaller ASR model.",
@@ -21,5 +21,6 @@
   "split": "Split recordings over 12 s, removing silence and noise",
   "transcribing": "{name}: {step} / {total}",
   "unknown_backend": "Unknown ASR model: {name}",
-  "wait_for_the_running_task": "Wait for the running task to finish first."
+  "wait_for_the_running_task": "Wait for the running task to finish first.",
+  "addon_title": "{name} add-on"
 }

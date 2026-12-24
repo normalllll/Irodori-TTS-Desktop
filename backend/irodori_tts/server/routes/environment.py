@@ -216,6 +216,7 @@ async def patch_settings(state: State, body: SettingsPatch):
         main, check = changes["asr"]["main"], changes["asr"]["check"]
         if main not in asr.BACKEND_BY_KEY or check not in (*asr.BACKEND_KEYS, asr.NO_CHECK):
             raise ApiError(422, t("api.invalid_field", field="asr"))
+        changes["asr"]["chosen"] = True
     state.store.settings.update(changes)
     state.store.save()
     if changes.get("language"):

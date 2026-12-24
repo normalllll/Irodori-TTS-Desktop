@@ -476,9 +476,11 @@ def transcription_payload(
     backends = asr.selection(main, check)
     missing = asr.missing_downloads(backends)
     if missing and not download:
-        names = ", ".join(dict.fromkeys(item["title"] for item in missing))
+        names = ", ".join(dict.fromkeys(str(item["title"]) for item in missing))
         raise ApiError(
-            409, t("asr.needs_download", names=fmt(names, "", -1)), needs_download=missing
+            409,
+            t("asr.needs_download", names=fmt(names, "", -1)),
+            needs_download=json_value(missing),
         )
     payload = {
         "kind": "transcribe",

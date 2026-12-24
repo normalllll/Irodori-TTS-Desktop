@@ -1,4 +1,6 @@
 {
+  "addon_missing": "缺附加组件 · {size}",
+  "addon_needed": "{name} 还缺附加组件（{size}）：导入没有文本的录音前需要先下载。",
   "background_note": "下载在后台进行，期间可以使用其他页面。中断的下载会从断点继续。",
   "checking": "正在检测",
   "computer": "系统检查",

@@ -50,9 +50,22 @@ export function fits(
   return memoryGb === null || memoryGb === undefined || need === null || need <= memoryGb
 }
 
+/** The transcription model in use when only its add-on is missing, and the bytes of that. */
+export function addonNeeded(
+  asr: AsrResponse | undefined,
+): { key: string; title: string; bytes: number } | null {
+  const main = asr?.backends.find((backend) => backend.key === asr.main)
+  if (!main || !main.models_ready || main.ready) return null
+  return {
+    key: main.key,
+    title: main.title,
+    bytes: main.missing.reduce((sum, item) => sum + item.size, 0),
+  }
+}
+
 /** Transcription models to suggest to someone who has none: the recommended and configured ones
- * that fit the card, at least two of them when others can stand in. One that is installed is
- * enough to work with, so nothing more is asked for then. */
+ * that fit the card, at least two of them when others can stand in. One that is installed, or
+ * lacks only its add-on, is enough to work with, so nothing more is asked for then. */
 function recommendedKeys(
   downloads: DownloadView[],
   asr: AsrResponse | undefined,
@@ -60,6 +73,8 @@ function recommendedKeys(
 ): Set<string> {
   const backends = downloads.filter((item) => item.backend)
   if (backends.some((item) => item.installed)) return new Set()
+  const addon = addonNeeded(asr)
+  if (addon) return new Set([addon.key])
   const wanted = backends.filter(
     (item) => item.tier === 'recommended' || item.key === asr?.main || item.key === asr?.check,
   )

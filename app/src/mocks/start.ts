@@ -11,11 +11,19 @@ import { mockUrl, refusal } from './http'
  * Picked with `?scenario=` on the address the app is opened at:
  * `training` (default) has models missing and the simulated training running; the others are
  * idle apart from what they describe: `missing` (the compute environment too), `downloading`,
- * `failed`, `ready` and `long` (very long paths and names).
+ * `failed`, `ready`, `addon` (a transcription model that only lacks its add-on) and `long` (very
+ * long paths and names).
  */
-export type Scenario = 'training' | 'missing' | 'downloading' | 'failed' | 'ready' | 'long'
-
-const SCENARIOS: Scenario[] = ['training', 'missing', 'downloading', 'failed', 'ready', 'long']
+const SCENARIOS = [
+  'training',
+  'missing',
+  'downloading',
+  'failed',
+  'ready',
+  'addon',
+  'long',
+] as const
+export type Scenario = (typeof SCENARIOS)[number]
 
 function fromAddress(): Scenario {
   const wanted = new URLSearchParams(globalThis.location?.search).get('scenario')
@@ -104,12 +112,31 @@ const CATALOGUE: Entry[] = [
   },
 ]
 
+/** Listed only in the `addon` scenario, where its files are there and its add-on is not. */
+const FUN_ASR = 'fun-asr-nano'
+const FUN_ASR_ENTRY: Entry = {
+  key: FUN_ASR,
+  title: 'Fun-ASR-Nano',
+  tier: 'optional',
+  reason: { key: 'asr.hint_fun_asr_nano' },
+  backend: FUN_ASR,
+  base: null,
+  variant: null,
+  size: 1_989_673_380,
+}
+const FUN_ASR_ADDON = {
+  key: 'funasr',
+  title: base('asr.addon_title', { name: FUN_ASR_ENTRY.title }),
+  size: 57_671_680,
+}
+
 const ASR: Pick<AsrResponse, 'addons' | 'backends'> = {
   addons: [],
   backends: [
     ['whisper-large-v3', 'Whisper large-v3', 5.0, true],
     ['qwen3-asr', 'Qwen3-ASR 1.7B', 5.5, true],
     ['anime-whisper', 'Anime Whisper', 4.5, false],
+    [FUN_ASR, 'Fun-ASR-Nano', 3.5, false],
   ].map(([key, title, vram, recommended]) => ({
     key: key as string,
     title: title as string,
@@ -118,6 +145,7 @@ const ASR: Pick<AsrResponse, 'addons' | 'backends'> = {
     size: 3_000_000_000,
     models_ready: false,
     ready: false,
+    missing: [],
     frees: 0,
     removes_addon: key === 'qwen3-asr',
     recommended: recommended as boolean,
@@ -127,14 +155,24 @@ const ASR: Pick<AsrResponse, 'addons' | 'backends'> = {
 
 /** The transcription models with the saved choice as far as it is installed. */
 function asrResponse(): AsrResponse {
-  const backends = ASR.backends.map((backend) => ({
-    ...backend,
-    size: entry(backend.key).size,
-    models_ready: installed.has(backend.key),
-    frees: installed.has(backend.key) ? entry(backend.key).size : 0,
-    ready: installed.has(backend.key),
-  }))
-  const { main, check } = mockAsrChoice
+  const listed = ASR.backends.filter((backend) => catalogue().some((e) => e.key === backend.key))
+  const backends = listed.map((backend) => {
+    const { key, title } = backend
+    const { size } = entry(key)
+    const models = installed.has(key) || lacksAddon(key)
+    const missing = lacksAddon(key) ? [FUN_ASR_ADDON] : models ? [] : [{ key, title, size }]
+    return {
+      ...backend,
+      size,
+      models_ready: models,
+      frees: models ? size : 0,
+      ready: installed.has(key),
+      missing,
+    }
+  })
+  const { check } = mockAsrChoice
+  const main =
+    lacksAddon(FUN_ASR) && mockAsrChoice.main === 'whisper-large-v3' ? FUN_ASR : mockAsrChoice.main
   const ready = (key: string) => installed.has(key)
   const first = backends.find((backend) => backend.ready)?.key ?? null
   const useMain = ready(main) ? main : ready(check) ? check : first
@@ -150,7 +188,7 @@ export function mockTranscription() {
   const asr = asrResponse()
   const main = asr.backends.find((backend) => backend.key === asr.main)!
   return {
-    needed: asr.use_main ? [] : [{ key: main.key, title: main.title, size: main.size }],
+    needed: asr.use_main ? [] : main.missing,
     check: asr.use_check !== 'none',
   }
 }
@@ -180,8 +218,15 @@ let sequence = 0
 let timer: ReturnType<typeof setInterval> | undefined
 let announced = false
 
-const entry = (key: string) => CATALOGUE.find((item) => item.key === key)!
-const megabytes = (key: string) => Math.round(entry(key).size / 1e6)
+const catalogue = () => (scenario === 'addon' ? [...CATALOGUE, FUN_ASR_ENTRY] : CATALOGUE)
+const lacksAddon = (key: string) =>
+  scenario === 'addon' && key === FUN_ASR && !installed.has(FUN_ASR)
+const entry = (key: string) => catalogue().find((item) => item.key === key)!
+/** The bytes still to download. */
+const remaining = (key: string) =>
+  installed.has(key) ? 0 : lacksAddon(key) ? FUN_ASR_ADDON.size : entry(key).size
+const megabytes = (key: string) =>
+  Math.round((lacksAddon(key) ? FUN_ASR_ADDON.size : entry(key).size) / 1e6)
 
 /** Puts the mock back to the start of `next`. */
 export function resetStartMock(next: Scenario = 'training'): void {
@@ -194,7 +239,7 @@ export function resetStartMock(next: Scenario = 'training'): void {
   installed = new Set(
     next === 'ready'
       ? [COMPUTE, 'speech', 'variant:v5-small:low_vram', 'whisper-large-v3', 'qwen3-asr']
-      : next === 'failed'
+      : next === 'failed' || next === 'addon'
         ? [COMPUTE, 'speech']
         : next === 'missing'
           ? []
@@ -269,7 +314,7 @@ function follow(): void {
   }
   if (download?.status === 'running' && !timer) {
     // As if it had been started from the page, so the models after this one are queued.
-    beginDownload(Object.fromEntries(download.keys.map((key) => [key, entry(key).size])))
+    beginDownload(Object.fromEntries(download.keys.map((key) => [key, remaining(key)])))
     publish(progress(download))
     timer = setInterval(tick, TICK_MS)
   }
@@ -331,14 +376,14 @@ function records(): TaskView[] {
 
 function resources(): ResourcesResponse {
   const long = scenario === 'long'
-  const downloads = CATALOGUE.map((item) => ({
+  const downloads = catalogue().map((item) => ({
     ...item,
     title:
       long && item.backend
         ? `${item.title as string} · fine-tuned for very long recorded Japanese dialogue, revision 2026-11`
         : (item.title as string),
     installed: installed.has(item.key),
-    missing_size: installed.has(item.key) ? 0 : item.size,
+    missing_size: remaining(item.key),
   }))
   const speech = CATALOGUE.some(
     (item) => item.tier === 'speech' && item.key !== COMPUTE && installed.has(item.key),

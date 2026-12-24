@@ -1862,6 +1862,8 @@ export interface components {
       models_ready: boolean
       /** Ready */
       ready: boolean
+      /** Missing */
+      missing: components['schemas']['NeededDownload'][]
       /** Frees */
       frees: number
       /** Removes Addon */
@@ -2642,6 +2644,19 @@ export interface components {
       members: {
         [key: string]: string
       }
+    }
+    /** NeededDownload */
+    NeededDownload: {
+      /** Key */
+      key: string
+      /** Title */
+      title:
+        | string
+        | {
+            [key: string]: unknown
+          }
+      /** Size */
+      size: number
     }
     /** PackExportRequest */
     PackExportRequest: {

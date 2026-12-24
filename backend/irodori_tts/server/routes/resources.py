@@ -120,7 +120,7 @@ def resources(state: State):
                 "variant": item.variant,
                 "size": item.size,
                 "missing_size": item.missing_size(),
-                "installed": item.installed(),
+                "installed": item.ready(),
             }
             for item in items
         ],
@@ -252,6 +252,12 @@ class AddonView(BaseModel):
     replaces: bool
 
 
+class NeededDownload(BaseModel):
+    key: str
+    title: str | dict
+    size: int
+
+
 class AsrBackendView(BaseModel):
     key: str
     title: str
@@ -261,6 +267,8 @@ class AsrBackendView(BaseModel):
     models_ready: bool
     # Its models are downloaded and its add-on installed.
     ready: bool
+    # What it still needs before it can be used.
+    missing: list[NeededDownload]
     # What deleting it frees, with an add-on nothing else needs then.
     frees: int
     # Whether that add-on, a whole folder, goes with it.
@@ -308,6 +316,7 @@ def speech_recognition(state: State):
                 "size": backend.size,
                 "models_ready": not asr.missing_models([backend]),
                 "ready": asr.installed(backend),
+                "missing": json_value(asr.missing_downloads([backend])),
                 "frees": asr.removal_size(backend),
                 "removes_addon": asr.spare_addon(backend) is not None,
                 "recommended": backend.recommended,

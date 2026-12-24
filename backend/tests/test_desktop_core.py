@@ -1978,7 +1978,8 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         shipped = {package["name"] for package in lock["package"]}
         self.assertEqual(needed - carried - shipped, set())
 
-    def test_saved_choices_fall_back_and_the_check_differs_from_the_main(self):
+    @patch.object(asr.catalog, "missing_models", side_effect=list)
+    def test_saved_choices_fall_back_and_the_check_differs_from_the_main(self, _missing):
         self.assertEqual(asr.choice({}), ("whisper-large-v3", "qwen3-asr"))
         self.assertEqual(asr.choice({"asr": {"main": "nope", "check": 3}}), asr.choice({}))
         self.assertEqual(
@@ -1988,6 +1989,35 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertEqual([b.key for b in asr.selection("anime-whisper", "none")], ["anime-whisper"])
         with self.assertRaises(ValueError):
             asr.selection("qwen3-asr", "qwen3-asr")
+
+    def test_an_unchosen_default_gives_way_to_a_model_that_is_there(self):
+        files, addons = set(), set()
+
+        def models(backends):
+            return [backend.key for backend in backends if backend.key not in files]
+
+        def missing(backends):
+            return [b.addon for b in backends if b.addon and b.addon not in addons]
+
+        defaults = {"asr": {"main": asr.DEFAULT_MAIN, "check": asr.DEFAULT_CHECK}}
+        chosen = {"asr": {**defaults["asr"], "chosen": True}}
+        other = {"asr": {"main": "anime-whisper", "check": "none"}}
+        with (
+            patch.object(asr.catalog, "missing_models", side_effect=models),
+            patch.object(asr.catalog, "missing_addons", side_effect=missing),
+        ):
+            self.assertEqual(asr.choice(defaults), ("whisper-large-v3", "qwen3-asr"))
+            # Only the add-on is missing.
+            files.add("fun-asr-nano")
+            self.assertEqual(asr.choice(defaults), ("fun-asr-nano", "qwen3-asr"))
+            self.assertEqual(asr.usable_choice(defaults), (None, "none"))
+            self.assertEqual(asr.choice(chosen), ("whisper-large-v3", "qwen3-asr"))
+            self.assertEqual(asr.choice(other), ("anime-whisper", "none"))
+            # One that is ready goes before it, and the default before both.
+            files.add("anime-whisper")
+            self.assertEqual(asr.choice(defaults)[0], "anime-whisper")
+            files.add("whisper-large-v3")
+            self.assertEqual(asr.choice(defaults)[0], "whisper-large-v3")
 
     def test_addon_environment_layers_over_the_application_and_wins(self):
         addons = self.base / "addons"

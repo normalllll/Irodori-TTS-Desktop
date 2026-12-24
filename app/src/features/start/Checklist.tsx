@@ -5,7 +5,7 @@ import { showApiError, translateMessage } from '@/api/messages'
 import { detectEnvironment, resourceKeys, type DownloadView } from '@/api/resources'
 import { CheckRow, type CheckRowProps, type CheckState } from './CheckRow'
 import { formatProgress, formatSize } from './format'
-import { asMessage, cardNeed, COMPUTE_KEY, modelState, type ModelState } from './logic'
+import { addonNeeded, asMessage, cardNeed, COMPUTE_KEY, modelState, type ModelState } from './logic'
 import { useSettings, type SettingsResponse } from '@/api/settings'
 import {
   DownloadSourceAddress,
@@ -156,7 +156,9 @@ function ModelRow({ item, downloads }: { item: DownloadView; downloads: Download
     failed,
     paused: new Set(Object.keys(downloads.paused)),
   })
-  const size = formatSize(item.size)
+  // What is still to download, which can be less than the whole model.
+  const size = formatSize(item.installed ? item.size : Math.min(item.size, item.missing_size))
+  const backend = asr.data?.backends.find((candidate) => candidate.key === item.backend)
   const value =
     state === 'installed'
       ? t('page_start.downloaded', { size })
@@ -168,7 +170,9 @@ function ModelRow({ item, downloads }: { item: DownloadView; downloads: Download
             ? t('page_start.paused', { size })
             : state === 'too-large'
               ? t('page_start.too_large', { size, need: cardNeed(item, asr.data) })
-              : size
+              : backend?.models_ready
+                ? t('page_start.addon_missing', { size })
+                : size
 
   const action =
     state === 'failed' || state === 'paused' || state === 'missing' || state === 'too-large'
@@ -253,6 +257,7 @@ function Models({ downloads }: { downloads: Downloads }) {
   const { t } = useTranslation()
   const items = downloads.resources.data?.downloads ?? []
   const transcription = items.some((item) => item.backend && item.installed)
+  const addon = addonNeeded(downloads.asr.data)
   const settings = useSettings().data?.settings
   return (
     <Panel title={t('page_start.models')} meta={t('page_start.models_meta')}>
@@ -273,7 +278,9 @@ function Models({ downloads }: { downloads: Downloads }) {
       })}
       {items.length > 0 && !transcription && (
         <p className="m-0 mt-2 text-xs leading-relaxed break-words text-muted">
-          {t('page_start.no_transcription')}
+          {addon
+            ? t('page_start.addon_needed', { name: addon.title, size: formatSize(addon.bytes) })
+            : t('page_start.no_transcription')}
         </p>
       )}
     </Panel>

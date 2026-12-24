@@ -7,8 +7,9 @@ import { Popover } from '@/components/ui/popover'
 import { Select } from '@/components/ui/select'
 import { useSaveSettings } from '@/features/settings/useSaveSettings'
 import { formatSize } from '@/features/start/format'
+import { addonNeeded } from '@/features/start/logic'
 import { useDownloads } from '@/features/start/useDownloads'
-import { confirmDownload, NO_CHECK } from './transcription'
+import { confirmDownload, NO_CHECK, type NeededDownload } from './transcription'
 
 type Backend = AsrResponse['backends'][number]
 
@@ -26,9 +27,7 @@ function useTranscriptionModels() {
     const backend = asr?.backends.find((item) => item.key === picked)
     const missing = backend && !backend.ready ? backend : undefined
     if (missing) {
-      const agreed = await confirmDownload(t, [
-        { key: missing.key, title: missing.title, size: missing.size },
-      ])
+      const agreed = await confirmDownload(t, missing.missing as NeededDownload[])
       if (!agreed) return
     }
     if (await save({ asr: { main, check: check === main ? NO_CHECK : check } })) {
@@ -50,13 +49,21 @@ export function TranscriptionModelFields() {
     [
       formatSize(item.size),
       t('page_models.model_vram', { size: item.vram }),
-      t(item.ready ? 'page_models.model_installed' : 'page_models.model_missing'),
+      t(
+        item.ready
+          ? 'page_models.model_installed'
+          : item.models_ready
+            ? 'page_models.model_addon_missing'
+            : 'page_models.model_missing',
+      ),
     ].join(' · ')
   const options = asr.backends.map((item) => ({
     value: item.key,
     label: item.title,
     detail: detail(item),
   }))
+  // Nothing is installed, but only the add-on of this model is missing.
+  const addon = asr.use_main === null && addonNeeded(asr)
   const waiting = asr.use_main !== null && asr.main !== asr.use_main
   return (
     <div className="flex flex-col gap-3">
@@ -77,7 +84,12 @@ export function TranscriptionModelFields() {
       />
       <p className="m-0 text-xs leading-relaxed text-balance text-muted">
         {asr.use_main === null
-          ? t('page_models.no_transcription_model')
+          ? addon
+            ? t('page_models.addon_needed', {
+                name: addon.title,
+                size: formatSize(addon.bytes).replace(' ', '\u00a0'),
+              })
+            : t('page_models.no_transcription_model')
           : waiting
             ? t('page_models.model_waiting', { wanted: title(asr.main), used: title(main) })
             : t(

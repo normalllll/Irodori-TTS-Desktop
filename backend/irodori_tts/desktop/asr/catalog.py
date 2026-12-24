@@ -160,13 +160,21 @@ def backend_for(key: str) -> Backend:
 
 
 def choice(settings: Mapping | None) -> tuple[str, str]:
-    """(main, check) from the saved settings; an unknown value falls back to the default."""
+    """(main, check) from the saved settings; an unknown value falls back to the default. Until
+    the user chooses, a default that is not installed gives way to a model that is, or else to
+    one whose files are there and that only lacks its add-on."""
     saved = (settings or {}).get("asr")
     saved = saved if isinstance(saved, dict) else {}
     main = saved.get("main")
     check = saved.get("check")
     main = main if main in BACKEND_BY_KEY else DEFAULT_MAIN
     check = check if check in BACKEND_BY_KEY or check == NO_CHECK else DEFAULT_CHECK
+    # The defaults are written to every settings file, so they alone are no choice.
+    chosen = saved.get("chosen") or (main, check) != (DEFAULT_MAIN, DEFAULT_CHECK)
+    if not chosen and not installed(BACKEND_BY_KEY[main]):
+        present = [backend for backend in BACKENDS if not missing_models([backend])]
+        usable = [backend for backend in present if installed(backend)]
+        main = next((backend.key for backend in usable or present), main)
     return main, NO_CHECK if check == main else check
 
 
@@ -206,9 +214,11 @@ def missing_downloads(backends: Iterable[Backend]) -> list[dict]:
         for backend in backends
         if missing_models([backend])
     ]
-    addons = [
-        {"key": key, "title": key, "size": ADDONS[key].size} for key in missing_addons(backends)
-    ]
+    addons = []
+    for key in missing_addons(backends):
+        needing = next(backend for backend in backends if backend.addon == key)
+        title = t("asr.addon_title", name=fmt(needing.title, "", -1))
+        addons.append({"key": key, "title": title, "size": ADDONS[key].size})
     return models + addons
 
 

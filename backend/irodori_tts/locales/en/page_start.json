@@ -1,4 +1,6 @@
 {
+  "addon_missing": "Add-on missing · {size}",
+  "addon_needed": "{name} still needs its add-on ({size}) to import recordings without transcripts.",
   "background_note": "Downloads continue in the background, so you can use other pages meanwhile. An interrupted download resumes where it stopped.",
   "checking": "Checking",
   "computer": "This computer",

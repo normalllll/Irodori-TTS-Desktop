@@ -293,7 +293,7 @@
   "waiting_for_loss": "正在等待第一个 loss 值",
   "importing_recordings": "正在导入录音",
   "importing_recordings_hint": "转写完成后会显示在这里。",
-  "download_title": "先下载语音识别（ASR）模型？",
+  "download_title": "先下载以下内容？",
   "download_item": "{name}（{size}）",
   "download_total": "共 {size}",
   "download_confirm": "下载",
@@ -308,7 +308,7 @@
   "model_vram": "显存约 {size} GB",
   "model_installed": "已下载",
   "model_missing": "未下载",
-  "model_waiting": "{wanted} 尚未下载，当前使用 {used}。",
+  "model_waiting": "{wanted} 尚不可用，当前使用 {used}。",
   "no_transcription_model": "尚未下载 ASR 模型。导入录音时会先确认，再下载。",
   "state_downloading": "正在下载模型",
   "downloading_title": "正在下载 ASR 模型",
@@ -388,5 +388,7 @@
   "adopt_confirm": "采用",
   "adopted_count": "已替换文本：{count} 条",
   "adopt_one": "采用",
-  "model_actions": "LoRA 模型操作"
+  "model_actions": "LoRA 模型操作",
+  "model_addon_missing": "缺附加组件",
+  "addon_needed": "{name} 还缺附加组件（{size}）。导入录音时会先确认，再下载。"
 }

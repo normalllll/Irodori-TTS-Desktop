@@ -98,9 +98,17 @@ class Download:
             cached_snapshot(model) is not None for model in self.models
         )
 
+    def missing_addons(self) -> list[str]:
+        return asr.missing_addons([asr.backend_for(self.backend)]) if self.backend else []
+
+    def ready(self) -> bool:
+        """Whether it can be used: its files are there, and the add-on it needs."""
+        return self.installed() and not self.missing_addons()
+
     def missing_size(self) -> int:
         pinned = sum(model.size for model in self.models if cached_snapshot(model) is None)
-        return pinned + (0 if self.base_installed() else self.base_size)
+        addons = sum(asr.ADDONS[key].size for key in self.missing_addons())
+        return pinned + addons + (0 if self.base_installed() else self.base_size)
 
 
 SPEECH = "speech"

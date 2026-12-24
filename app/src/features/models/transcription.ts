@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 import { create } from 'zustand'
 import { ApiError } from '@/api/client'
-import { translateMessage } from '@/api/messages'
+import { translateMessage, type Message } from '@/api/messages'
 import type { TaskEvent } from '@/api/types'
 import { confirm } from '@/components/ui/confirm'
 import { formatSize } from '@/features/start/format'
@@ -13,7 +13,7 @@ export const NO_CHECK = 'none'
 /** A model or add-on a transcription would have to download first. */
 export interface NeededDownload {
   key: string
-  title: string
+  title: Message
   size: number
 }
 
@@ -36,7 +36,10 @@ export function confirmDownload(
 ): Promise<boolean> {
   const total = needed.reduce((sum, item) => sum + item.size, 0)
   const lines = needed.map((item) =>
-    t('page_models.download_item', { name: item.title, size: formatSize(item.size) }),
+    t('page_models.download_item', {
+      name: translateMessage(t, item.title),
+      size: formatSize(item.size),
+    }),
   )
   if (needed.length > 1) lines.push(t('page_models.download_total', { size: formatSize(total) }))
   if (hint) lines.push('', hint)
