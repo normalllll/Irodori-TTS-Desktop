@@ -40,6 +40,7 @@ import {
   LORA_MODEL_PROBLEM_TEXT,
   loraModelProblem,
   type ProjectState,
+  type Tone,
   type TrainedModel,
 } from './state'
 import { ToneText } from './ui'
@@ -69,12 +70,13 @@ export function projectStateText(t: TFunction, state: ProjectState): string {
   }
 }
 
+/** The steps come first: a long name after them may be cut off. */
 export function loraModelStateText(t: TFunction, loraModel: LoraModel): string {
   const step = loraModel.step ? t('page_models.steps_value', { step: loraModel.step }) : null
   const source = loraModel.project_name
     ? t('page_models.saved_from', { name: loraModel.project_name })
     : t('page_models.model_pack')
-  return step ? `${source} · ${step}` : source
+  return step ? `${step} · ${source}` : source
 }
 
 interface ListProps {
@@ -87,14 +89,40 @@ interface ListProps {
   loading?: boolean
 }
 
-/** The status line of an imported model: where it came from, or why it cannot be used. */
-function ModelLine({ loraModel }: { loraModel: LoraModel }) {
+/** The status line of an entry: its text, all of it on hover, and the dot that colours it. */
+function StatusLine({ text, tone }: { text: string; tone?: Tone }) {
+  return (
+    <span className="text-[11.5px] font-semibold" title={text}>
+      {tone ? (
+        <ToneText tone={tone}>{text}</ToneText>
+      ) : (
+        <span className="block truncate text-muted">{text}</span>
+      )}
+    </span>
+  )
+}
+
+/** An imported model: its line says where it came from, or why it cannot be used. */
+function LoraModelItem({
+  loraModel,
+  active,
+  onSelect,
+}: {
+  loraModel: LoraModel
+  active: boolean
+  onSelect: () => void
+}) {
   const { t } = useTranslation()
   const problem = loraModelProblem(loraModel)
-  return problem ? (
-    <ToneText tone="warn">{t(LORA_MODEL_PROBLEM_TEXT[problem])}</ToneText>
-  ) : (
-    <span className="block truncate text-muted">{loraModelStateText(t, loraModel)}</span>
+  return (
+    <Item
+      avatar={loraModelAvatar(loraModel)}
+      muted
+      active={active}
+      onSelect={onSelect}
+      status={problem ? t(LORA_MODEL_PROBLEM_TEXT[problem]) : loraModelStateText(t, loraModel)}
+      tone={problem ? 'warn' : undefined}
+    />
   )
 }
 
@@ -116,20 +144,23 @@ function ProjectItem({
       avatar={projectAvatar(project)}
       active={active}
       onSelect={onSelect}
-      line={<ToneText tone={PROJECT_STATE_TONE[state.kind]}>{projectStateText(t, state)}</ToneText>}
+      status={projectStateText(t, state)}
+      tone={PROJECT_STATE_TONE[state.kind]}
     />
   )
 }
 
 function Item({
   avatar,
-  line,
+  status,
+  tone,
   active,
   muted,
   onSelect,
 }: {
   avatar: AvatarSource
-  line: ReactNode
+  status: string
+  tone?: Tone
   active: boolean
   muted?: boolean
   onSelect: () => void
@@ -152,7 +183,7 @@ function Item({
         >
           {avatar.name}
         </span>
-        <span className="text-[11.5px] font-semibold">{line}</span>
+        <StatusLine text={status} tone={tone} />
       </span>
     </button>
   )
@@ -181,9 +212,7 @@ function UnavailableItem({ project }: { project: UnavailableProject }) {
             <span className="truncate text-[13.5px] font-bold text-muted" title={project.name}>
               {project.name}
             </span>
-            <span className="text-[11.5px] font-semibold">
-              <ToneText tone="warn">{t(unavailableText(project))}</ToneText>
-            </span>
+            <StatusLine text={t(unavailableText(project))} tone="warn" />
           </span>
         </button>
       }
@@ -451,7 +480,7 @@ export function ModelList({
   return (
     <aside
       aria-label={t('page_models.list_label')}
-      className="flex w-[222px] min-h-0 shrink-0 flex-col gap-1 pt-1"
+      className="flex w-[236px] min-h-0 shrink-0 flex-col gap-1 pt-1"
     >
       <div className="flex items-center gap-2 pr-1 pb-2 pl-1.5">
         <h1 className="m-0 min-w-0 flex-1 truncate font-display text-[21px] leading-9 font-extrabold">
@@ -500,13 +529,11 @@ export function ModelList({
                 case 'lora_model': {
                   const { loraModel } = entry
                   return (
-                    <Item
+                    <LoraModelItem
                       key={loraModel.id}
-                      avatar={loraModelAvatar(loraModel)}
-                      muted
+                      loraModel={loraModel}
                       active={selected === `lora:${loraModel.id}`}
                       onSelect={() => onSelect(`lora:${loraModel.id}`)}
-                      line={<ModelLine loraModel={loraModel} />}
                     />
                   )
                 }

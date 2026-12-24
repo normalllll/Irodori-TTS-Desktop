@@ -194,6 +194,35 @@ describe('the list of models', () => {
     await page.close()
   }, 60_000)
 
+  // In a smaller window the list is a menu of names.
+  for (const size of ['design', 'laptop'] as const) {
+    it(`shows the state of each entry at the ${size} size, in full on hover`, async () => {
+      const { page, errors } = await open(recordings('p-yui'), 'ready', {}, SIZES[size])
+      const line = (text: string | RegExp) => page.getByTitle(text, { exact: true }).first()
+      await line('Ready · 86 recordings').waitFor()
+      for (const text of ['Untrained · 12 recordings', 'Ready · 86 recordings', /^Trained · \d/]) {
+        const cut = await line(text)
+          .locator('.truncate')
+          .evaluate((element) => element.scrollWidth > element.clientWidth)
+        expect(cut).toBe(false)
+      }
+      // What a LoRA model comes from may be cut off, its steps never are.
+      const packaged = line(/^\d+ steps · LoRA model package$/)
+      await packaged.scrollIntoViewIfNeeded()
+      const seen = await packaged.locator('.truncate').evaluate((element) => {
+        const range = document.createRange()
+        const text = element.firstChild!
+        range.setStart(text, 0)
+        range.setEnd(text, text.textContent!.indexOf(' steps') + ' steps'.length)
+        return range.getBoundingClientRect().right <= element.getBoundingClientRect().right
+      })
+      expect(seen).toBe(true)
+      await shot(page, `states-${size}`)
+      expect(errors).toEqual([])
+      await page.close()
+    }, 60_000)
+  }
+
   it('lets the user choose which models of a package to import', async () => {
     const { page, errors, sent } = await open(recordings('p-yui'), 'ready', {}, SIZES.design)
     await page.getByRole('button', { name: 'New', exact: true }).click()
