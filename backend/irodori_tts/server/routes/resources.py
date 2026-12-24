@@ -256,13 +256,20 @@ class AsrBackendView(BaseModel):
     vram: float
     size: int
     models_ready: bool
+    # Its models are downloaded and its add-on installed.
+    ready: bool
     recommended: bool
     hint: str | dict
 
 
 class AsrResponse(BaseModel):
+    # The saved choice; `check` may be "none".
     main: str
     check: str
+    # What a transcription uses now: the saved choice as far as it is installed. Null when no
+    # model is.
+    use_main: str | None
+    use_check: str
     addons: list[AddonView]
     backends: list[AsrBackendView]
 
@@ -270,7 +277,10 @@ class AsrResponse(BaseModel):
 @router.get("/v1/asr", response_model=AsrResponse)
 def speech_recognition(state: State):
     main, check = asr.choice(state.store.settings)
+    use_main, use_check = asr.usable_choice(state.store.settings)
     return {
+        "use_main": use_main,
+        "use_check": use_check,
         "main": main,
         "check": check,
         "addons": [
@@ -290,6 +300,7 @@ def speech_recognition(state: State):
                 "vram": backend.vram,
                 "size": backend.size,
                 "models_ready": not asr.missing_models([backend]),
+                "ready": asr.installed(backend),
                 "recommended": backend.recommended,
                 "hint": json_value(backend.hint),
             }

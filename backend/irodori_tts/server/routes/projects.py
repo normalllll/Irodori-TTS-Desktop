@@ -31,9 +31,11 @@ from irodori_tts.desktop.materials import (
     project_peaks,
     remove_materials,
     set_voice_captions,
+    text_edited,
+    text_protected,
     transcript_template,
 )
-from irodori_tts.desktop.messages import BusinessError, t
+from irodori_tts.desktop.messages import BusinessError, fmt, t
 from irodori_tts.desktop.splitting import MAX_SEGMENT
 from irodori_tts.desktop.storage import (
     create_project,
@@ -66,6 +68,10 @@ class Material(Record):
     not_japanese: bool = False
     # The audio's content hash; its waveform outline is drawn from it.
     sha256: str | None = None
+    # A person wrote, changed or checked the text; null when that was never recorded.
+    edited: bool | None = None
+    # Transcribing it again would, or might, replace a person's words.
+    protected: bool = False
     # Listed by a transcription that is still running: the text is not final (or not there).
     transcribing: bool = False
 
@@ -101,8 +107,31 @@ class Project(Record):
     avatar: str | None = None
 
 
+class UnavailableProject(BaseModel):
+    """A listed project that cannot be opened."""
+
+    # The place in the list it is addressed by.
+    location: str
+    root: str
+    id: str | None
+    name: str
+    # "missing": its folder is not there; "unreadable": it is, and `error` says what is wrong.
+    reason: str
+    error: str | dict | None = None
+
+
+class UnlistedProject(BaseModel):
+    """A project in the project folder that is not on the list."""
+
+    id: str
+    name: str
+    root: str
+
+
 class ProjectList(BaseModel):
     projects: list[ProjectSummary]
+    unavailable: list[UnavailableProject]
+    unlisted: list[UnlistedProject]
 
 
 def is_busy(state: ServerState, root: Path) -> bool:
@@ -151,6 +180,8 @@ def project_view(state: ServerState, root: Path, project: dict | None = None) ->
             "style_captions": item.get("style_captions") or [],
             "needs_review": needs_review(item),
             "not_japanese": not_japanese(item),
+            "edited": text_edited(item),
+            "protected": text_protected(item),
             # A mark left by a transcription that no longer runs means nothing.
             "transcribing": busy and bool(item.get("transcribing")),
         }
@@ -170,7 +201,51 @@ def editable(state: ServerState, root: Path) -> None:
 
 @router.get("/v1/projects", response_model=ProjectList)
 def list_projects(state: State):
-    return {"projects": [summary(state, root, project) for root, project in state.store.projects()]}
+    return {
+        "projects": [summary(state, root, project) for root, project in state.store.projects()],
+        "unavailable": json_value(state.store.unavailable_projects()),
+        "unlisted": state.store.unlisted_projects(),
+    }
+
+
+class RelocateProject(BaseModel):
+    """`location` as the list of unavailable projects names it, and where the project is now."""
+
+    location: str
+    folder: str
+
+
+@router.post("/v1/projects/unavailable/relocate", response_model=Project)
+def relocate(state: State, body: RelocateProject):
+    """Point the list at the folder a project was moved to. Refused when that folder holds
+    another project."""
+    folder = Path(body.folder)
+    if not (folder / "project.json").is_file():
+        raise BusinessError(t("api.no_projects_found"))
+    project = state.store.relocate(body.location, folder)
+    return project_view(state, folder.resolve(), project)
+
+
+class ProjectLocation(BaseModel):
+    location: str
+
+
+@router.post("/v1/projects/unavailable/remove", response_model=Accepted)
+def remove_unavailable(state: State, body: ProjectLocation):
+    """Take a project that cannot be opened off the list; nothing on disk is touched."""
+    state.store.drop(body.location)
+    return {}
+
+
+class ProjectIds(BaseModel):
+    ids: list[str]
+
+
+@router.post("/v1/projects/unlisted/ignore", response_model=Accepted)
+def ignore_unlisted(state: State, body: ProjectIds):
+    """Leave these projects unlisted and do not mention them again."""
+    state.store.ignore_projects(body.ids)
+    return {}
 
 
 class CreateProject(BaseModel):
@@ -281,6 +356,8 @@ class ImportRecordings(BaseModel):
     folder: str
     csv: str | None = None
     split: bool = False
+    # Cutting needs a transcription model: allows downloading one when none is installed.
+    download: bool = False
 
 
 class ImportResult(Project):
@@ -296,9 +373,12 @@ def import_recordings(state: State, project_id: str, body: ImportRecordings):
     editable(state, root)
     folder = Path(body.folder)
     long = long_recordings(folder) if body.split else []
+    # The recognizer only locates the boundaries, so any model will do, and there is nothing
+    # to cross-check.
+    cutting = {"check": asr.NO_CHECK, "download": body.download}
     if long:
         # Refused before anything is imported, so the recordings never stay uncut.
-        state.check_start(transcription_payload(state, root, {"folder": str(folder)}))
+        state.check_start(transcription_payload(state, root, {"folder": str(folder)}, **cutting))
     items = import_materials(root, folder, Path(body.csv) if body.csv else None)
     task = None
     if long:
@@ -309,8 +389,7 @@ def import_recordings(state: State, project_id: str, body: ImportRecordings):
             if item.get("source") in sources
         }
         fields = {"folder": str(folder), "split": True, "only": sorted(sources), "given": given}
-        # The recognizer only locates the boundaries; there is nothing to cross-check.
-        task = state.start(transcription_payload(state, root, fields, check=False))
+        task = state.start(transcription_payload(state, root, fields, **cutting))
     view = project_view(state, root)
     ids = {item["id"] for item in items}
     view["imported"] = [item for item in view["materials"] if item["id"] in ids]
@@ -334,21 +413,32 @@ def long_recordings(folder: Path) -> list[Path]:
 
 
 def transcription_payload(
-    state: ServerState, root: Path, fields: dict, *, main=None, check=None
+    state: ServerState, root: Path, fields: dict, *, main=None, check=None, download=False
 ) -> dict:
-    """A transcription task for the project, after the add-on and models it needs. `check`
-    False runs no cross-check."""
-    saved_main, saved_check = asr.choice(state.store.settings)
-    main = main or saved_main
-    check = None if check is False else check or saved_check
+    """A transcription task for the project. Models that are not named are the saved ones as
+    far as they are installed. What is still missing is downloaded first when `download` says
+    the user agreed to it; otherwise the request is refused with the list."""
+    usable_main, usable_check = asr.usable_choice(state.store.settings)
+    if main is None:
+        main = usable_main or asr.choice(state.store.settings)[0]
+        if main == check:
+            check = None
+    if check is None:
+        check = usable_check if usable_check != main else asr.NO_CHECK
     backends = asr.selection(main, check)
+    missing = asr.missing_downloads(backends)
+    if missing and not download:
+        names = ", ".join(dict.fromkeys(item["title"] for item in missing))
+        raise ApiError(
+            409, t("asr.needs_download", names=fmt(names, "", -1)), needs_download=missing
+        )
     payload = {
         "kind": "transcribe",
         "project": str(root),
         "folder": None,
         "materials": None,
         "main": main,
-        "check": check,
+        "check": None if check == asr.NO_CHECK else check,
         "split": False,
         "addons": asr.required_addons(backends),
         **fields,
@@ -473,13 +563,19 @@ def template():
 
 
 class TranscribeRequest(BaseModel):
-    """Transcribe the audio of a folder into new recordings, or `materials` again."""
+    """Transcribe the audio of a folder into new recordings, or `materials` again. The models
+    are the saved choice as far as it is installed, unless named here."""
 
     folder: str | None = None
     materials: list[str] | None = None
     main: str | None = None
+    # "none" runs no cross-check.
     check: str | None = None
     split: bool = False
+    # The user agreed to download the models and add-ons that are missing.
+    download: bool = False
+    # Also replace transcripts a person wrote or checked, or that may be.
+    replace_edited: bool = False
 
 
 @router.post("/v1/projects/{project_id}/transcribe", response_model=TaskStarted)
@@ -487,12 +583,24 @@ def transcribe(state: State, project_id: str, body: TranscribeRequest):
     root = project_root(state, project_id)
     if not body.folder and not body.materials:
         raise BusinessError(t("training_page.select_a_recording_first"))
+    materials = body.materials
+    if materials and not body.replace_edited:
+        wanted = set(materials)
+        materials = [
+            item["id"]
+            for item in load_project(root)["materials"]
+            if item["id"] in wanted and not text_protected(item)
+        ]
+        if not materials:
+            raise ApiError(409, t("asr.only_edited_recordings"))
     fields = {
         "folder": body.folder,
-        "materials": body.materials,
+        "materials": materials,
         "split": body.split if body.folder else False,
     }
-    payload = transcription_payload(state, root, fields, main=body.main, check=body.check)
+    payload = transcription_payload(
+        state, root, fields, main=body.main, check=body.check, download=body.download
+    )
     return started(state.start(payload))
 
 

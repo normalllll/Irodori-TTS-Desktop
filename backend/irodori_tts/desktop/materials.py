@@ -219,6 +219,18 @@ def needs_review(item: dict) -> bool:
     return bool((item.get("asr") or {}).get("needs_review"))
 
 
+def text_edited(item: dict) -> bool | None:
+    """Whether a person wrote, changed or checked the transcript. False when it is what speech
+    recognition last wrote, None when an older version of the app did not record it."""
+    value = item.get("edited")
+    return value if isinstance(value, bool) else None
+
+
+def text_protected(item: dict) -> bool:
+    """Transcribing the recording again would, or might, replace a person's words."""
+    return bool(clean_field(item.get("text"))) and text_edited(item) is not False
+
+
 def not_japanese(item: dict) -> bool:
     """The transcription heard a language other than Japanese, and nobody has looked yet."""
     language = (item.get("asr") or {}).get("language")
@@ -349,6 +361,8 @@ def import_materials(root: Path, folder: Path, csv_path: Path | None = None) -> 
                 "error": error,
                 "sha256": checksum,
             }
+            if text:
+                item["edited"] = True
             problem = material_problem(item)
             wanted = not existing or existing["included"] or existing.get("auto_excluded")
             item["included"] = bool(wanted) and problem is None
@@ -569,6 +583,7 @@ def import_transcribed(root: Path, entries: list[dict], replaced=()) -> list[dic
                 "error": error,
                 "sha256": digest(destination),
                 "asr": entry["asr"],
+                "edited": bool(entry.get("edited")),
             }
             if entry.get("segment"):
                 item["segment"] = entry["segment"]
@@ -614,14 +629,21 @@ def remove_materials(root: Path, item_ids) -> int:
 
 
 def mark_reviewed(root: Path, item_ids: list[str]) -> int:
-    """Clear the needs-review flag without changing anything else; returns how many it cleared."""
+    """Record that a person read these transcripts and found them right: they no longer need
+    review and are not replaced unasked. Returns how many this changed."""
+    wanted = set(item_ids)
     with project_lock(root):
         project = load_project(root)
         cleared = 0
         for item in project["materials"]:
-            if item["id"] in item_ids and needs_review(item):
+            if item["id"] not in wanted or not clean_field(item.get("text")):
+                continue
+            if not needs_review(item) and text_edited(item):
+                continue
+            item["edited"] = True
+            if needs_review(item):
                 item["asr"] = {**item["asr"], "needs_review": False}
-                cleared += 1
+            cleared += 1
         if cleared:
             # Review state is not training data: the revision (and so the initialization) stays.
             save_project(root, project)
@@ -659,7 +681,12 @@ def edit_material(
             item["sha256"] = digest(destination)
             changed = True
         item["duration"], item["error"] = inspect_audio(within(root, item["path"]))
-        cleared = needs_review(item) and (reviewed or clean_field(item.get("text")) != text)
+        rewritten = clean_field(item.get("text")) != text
+        cleared = needs_review(item) and (reviewed or rewritten)
+        # Read or changed by a person; choosing whether to train on it says nothing about it.
+        marked = (reviewed or rewritten) and bool(text) and text_edited(item) is not True
+        if marked:
+            item["edited"] = True
         if cleared:
             item["asr"] = {**item["asr"], "needs_review": False}
         automatic = item.get("auto_excluded") and item["included"] == included
@@ -674,7 +701,7 @@ def edit_material(
             changed = True
         if changed:
             project["revision"] += 1
-        if changed or cleared:
+        if changed or cleared or marked:
             save_project(root, project)
     if replaced:
         remember_peaks(root, project, [item])

@@ -248,6 +248,38 @@ def choice(settings: Mapping | None) -> tuple[str, str]:
     return main, NO_CHECK if check == main else check
 
 
+def installed(backend: Backend) -> bool:
+    """Whether a run can use it now: its models are downloaded and its add-on installed."""
+    return not missing_models([backend]) and not missing_addons([backend])
+
+
+def usable_choice(settings: Mapping | None) -> tuple[str | None, str]:
+    """(main, check) as a run uses them when nothing else is asked for: the saved choice as far
+    as it is downloaded. A main model that is missing gives way to one that is there, a check
+    that is missing is left out. (None, NO_CHECK) when no model is installed."""
+    main, check = choice(settings)
+    ready = [backend.key for backend in BACKENDS if installed(backend)]
+    if not ready:
+        return None, NO_CHECK
+    if main not in ready:
+        main = check if check in ready else ready[0]
+    return main, check if check in ready and check != main else NO_CHECK
+
+
+def missing_downloads(backends: Iterable[Backend]) -> list[dict]:
+    """What a run on these backends would have to download first, with its size."""
+    backends = list(backends)
+    models = [
+        {"key": backend.key, "title": backend.title, "size": backend.size}
+        for backend in backends
+        if missing_models([backend])
+    ]
+    addons = [
+        {"key": key, "title": key, "size": ADDONS[key].size} for key in missing_addons(backends)
+    ]
+    return models + addons
+
+
 def selection(main: str, check: str | None) -> list[Backend]:
     """The backends a run uses, main first; the check must be a different one."""
     backends = [backend_for(main)]
@@ -1031,6 +1063,8 @@ def prepare_units(
         raise BusinessError(t("materials.no_supported_recordings_in_the_selected_folder"))
     units: list[dict] = []
     stats = {"files": len(candidates), "split_files": 0, "segments": 0, "skipped": 0}
+    # Files with nothing left to transcribe: the project has all of them already.
+    present: list[str] = []
     # A file that cannot be read is left out instead of stopping the whole import.
     unreadable: list[str] = []
     replaced: list[str] = []
@@ -1095,6 +1129,7 @@ def prepare_units(
             if item.get("source") == source
             and json.dumps(item.get("segment"), sort_keys=True) not in cuts_now
         ]
+        before = len(units)
         for piece, (segment, audio, moved, length, name) in enumerate(pieces):
             existing = known.get((source, json.dumps(segment, sort_keys=True)))
             if existing and (
@@ -1119,9 +1154,12 @@ def prepare_units(
                     **({"given": given[source], "piece": piece} if source in given else {}),
                 }
             )
+        if pieces and len(units) == before:
+            present.append(relative)
     if problem is not None and not units and not stats["skipped"]:
         raise problem
     stats["unreadable"] = unreadable
+    stats["present"] = present
     stats["replaced"] = replaced
     return units, stats
 
@@ -1257,6 +1295,8 @@ def divide_given(units: list[dict], entries: list[dict]) -> None:
                 "needs_review": entry["asr"].get("needs_review", False) or not trusted,
             }
             entry["text"] = piece
+            # The words are the ones the file came with, not the recognizer's.
+            entry["edited"] = True
             entry["style_captions"] = given.get("style_captions") or []
 
 

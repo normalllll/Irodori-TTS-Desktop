@@ -619,6 +619,67 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/projects/unavailable/relocate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Relocate
+     * @description Point the list at the folder a project was moved to. Refused when that folder holds
+     *     another project.
+     */
+    post: operations['relocate_v1_projects_unavailable_relocate_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/projects/unavailable/remove': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Remove Unavailable
+     * @description Take a project that cannot be opened off the list; nothing on disk is touched.
+     */
+    post: operations['remove_unavailable_v1_projects_unavailable_remove_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/projects/unlisted/ignore': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Ignore Unlisted
+     * @description Leave these projects unlisted and do not mention them again.
+     */
+    post: operations['ignore_unlisted_v1_projects_unlisted_ignore_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/projects/import': {
     parameters: {
       query?: never
@@ -1657,6 +1718,8 @@ export interface components {
       size: number
       /** Models Ready */
       models_ready: boolean
+      /** Ready */
+      ready: boolean
       /** Recommended */
       recommended: boolean
       /** Hint */
@@ -1679,6 +1742,10 @@ export interface components {
       main: string
       /** Check */
       check: string
+      /** Use Main */
+      use_main: string | null
+      /** Use Check */
+      use_check: string
       /** Addons */
       addons: components['schemas']['AddonView'][]
       /** Backends */
@@ -2178,6 +2245,11 @@ export interface components {
        * @default false
        */
       split: boolean
+      /**
+       * Download
+       * @default false
+       */
+      download: boolean
     }
     /** ImportResult */
     ImportResult: {
@@ -2298,6 +2370,13 @@ export interface components {
       not_japanese: boolean
       /** Sha256 */
       sha256?: string | null
+      /** Edited */
+      edited?: boolean | null
+      /**
+       * Protected
+       * @default false
+       */
+      protected: boolean
       /**
        * Transcribing
        * @default false
@@ -2401,10 +2480,24 @@ export interface components {
     } & {
       [key: string]: unknown
     }
+    /** ProjectIds */
+    ProjectIds: {
+      /** Ids */
+      ids: string[]
+    }
     /** ProjectList */
     ProjectList: {
       /** Projects */
       projects: components['schemas']['ProjectSummary'][]
+      /** Unavailable */
+      unavailable: components['schemas']['UnavailableProject'][]
+      /** Unlisted */
+      unlisted: components['schemas']['UnlistedProject'][]
+    }
+    /** ProjectLocation */
+    ProjectLocation: {
+      /** Location */
+      location: string
     }
     /** ProjectSummary */
     ProjectSummary: {
@@ -2524,6 +2617,16 @@ export interface components {
     RegisteredVoice: {
       /** Voice Id */
       voice_id: string
+    }
+    /**
+     * RelocateProject
+     * @description `location` as the list of unavailable projects names it, and where the project is now.
+     */
+    RelocateProject: {
+      /** Location */
+      location: string
+      /** Folder */
+      folder: string
     }
     /** Removed */
     Removed: {
@@ -2956,7 +3059,8 @@ export interface components {
     }
     /**
      * TranscribeRequest
-     * @description Transcribe the audio of a folder into new recordings, or `materials` again.
+     * @description Transcribe the audio of a folder into new recordings, or `materials` again. The models
+     *     are the saved choice as far as it is installed, unless named here.
      */
     TranscribeRequest: {
       /** Folder */
@@ -2972,6 +3076,51 @@ export interface components {
        * @default false
        */
       split: boolean
+      /**
+       * Download
+       * @default false
+       */
+      download: boolean
+      /**
+       * Replace Edited
+       * @default false
+       */
+      replace_edited: boolean
+    }
+    /**
+     * UnavailableProject
+     * @description A listed project that cannot be opened.
+     */
+    UnavailableProject: {
+      /** Location */
+      location: string
+      /** Root */
+      root: string
+      /** Id */
+      id: string | null
+      /** Name */
+      name: string
+      /** Reason */
+      reason: string
+      /** Error */
+      error?:
+        | string
+        | {
+            [key: string]: unknown
+          }
+        | null
+    }
+    /**
+     * UnlistedProject
+     * @description A project in the project folder that is not on the list.
+     */
+    UnlistedProject: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+      /** Root */
+      root: string
     }
     /** ValidationError */
     ValidationError: {
@@ -4215,6 +4364,105 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Project']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  relocate_v1_projects_unavailable_relocate_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RelocateProject']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Project']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_unavailable_v1_projects_unavailable_remove_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProjectLocation']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Accepted']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  ignore_unlisted_v1_projects_unlisted_ignore_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProjectIds']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Accepted']
         }
       }
       /** @description Validation Error */

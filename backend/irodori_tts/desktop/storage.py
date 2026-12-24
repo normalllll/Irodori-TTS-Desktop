@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from irodori_tts.desktop.messages import BusinessError, fmt, t
+from irodori_tts.desktop.messages import BusinessError, error_message, fmt, t
 
 from . import ASR_DEFAULT_CHECK, ASR_DEFAULT_MAIN, PROJECT_VERSION
 from .messages import persist, restore
@@ -290,6 +290,11 @@ def default_settings() -> dict:
         "api_enabled": False,
         "api_port": 7863,
         "project_root": "projects",
+        # The ID and name of every listed project, by its location in "projects": what is
+        # known of one whose folder is gone.
+        "project_records": {},
+        # IDs of projects the user took off the list or does not want to be told about.
+        "ignored_projects": [],
         "ui": {},
         "presets": {},
         # The guided tour ran (or was skipped) once; Settings can start it again.
@@ -345,6 +350,9 @@ class AppStore:
             self.settings["theme"] = "system"
         self.settings["projects"] = [
             value for value in self.settings["projects"] if isinstance(value, str) and value
+        ]
+        self.settings["ignored_projects"] = [
+            value for value in self.settings["ignored_projects"] if isinstance(value, str)
         ]
         self.saved = self._serialized() if loaded else None
 
@@ -402,7 +410,10 @@ class AppStore:
         # A migrated project retains its business ID and replaces its old location.
         for previous in self.settings["projects"]:
             location = self.locate(previous)
-            if location is not None:
+            if location is None:
+                if self._record(previous).get("id") == project["id"]:
+                    continue
+            else:
                 if location.resolve() == resolved:
                     continue
                 try:
@@ -411,13 +422,116 @@ class AppStore:
                 except (OSError, ValueError, KeyError):
                     pass
             kept.append(previous)
-        self.settings["projects"] = [self.portable(resolved), *kept]
+        stored = self.portable(resolved)
+        self.settings["projects"] = [stored, *kept]
+        self._remember(stored, project)
+        self.settings["ignored_projects"] = [
+            value for value in self.settings["ignored_projects"] if value != project["id"]
+        ]
         self.save()
         return project
+
+    def _record(self, stored: str) -> dict:
+        value = self.settings["project_records"].get(stored)
+        return value if isinstance(value, dict) else {}
+
+    def _remember(self, stored: str, project: dict) -> bool:
+        """Keep what is known of the project at a listed location; whether that is news."""
+        record = {"id": project["id"], "name": project["name"]}
+        records = self.settings["project_records"]
+        listed = set(self.settings["projects"])
+        if records.get(stored) == record and set(records) <= listed:
+            return False
+        self.settings["project_records"] = {
+            **{key: value for key, value in records.items() if key in listed},
+            stored: record,
+        }
+        return True
+
+    def ignore_projects(self, ids) -> None:
+        """Do not offer these projects to be listed again."""
+        known = self.settings["ignored_projects"]
+        self.settings["ignored_projects"] = list(dict.fromkeys([*known, *ids]))
+        self.save()
+
+    def unavailable_projects(self) -> list[dict]:
+        """Listed projects that cannot be opened: their folder is gone or moved ("missing"), or
+        it is there and cannot be read ("unreadable", with the error)."""
+        found = []
+        for value in self.settings["projects"]:
+            location = self.locate(value)
+            record = self._record(value)
+            entry = {
+                "location": value,
+                "root": str(location or self.locate(value, must_exist=False)),
+                "id": record.get("id"),
+                "name": record.get("name") or Path(value).name,
+                "reason": "missing",
+                "error": None,
+            }
+            if location is None or not (location / "project.json").is_file():
+                found.append(entry)
+                continue
+            try:
+                load_project(location)
+            except (OSError, ValueError, KeyError) as exc:
+                found.append({**entry, "reason": "unreadable", "error": error_message(exc)})
+        return found
+
+    def relocate(self, stored: str, folder: Path) -> dict:
+        """Point a listed project at the folder it was moved to, which must hold the same
+        project."""
+        if stored not in self.settings["projects"]:
+            raise BusinessError(t("storage.project_not_listed"))
+        project = load_project(folder)
+        expected = self._record(stored).get("id")
+        if expected and project["id"] != expected:
+            raise BusinessError(
+                t("storage.another_project_in_folder", name=fmt(project["name"], "", -1))
+            )
+        self.settings["projects"] = [v for v in self.settings["projects"] if v != stored]
+        return self.register(folder)
+
+    def drop(self, stored: str) -> None:
+        """Take a project that cannot be opened off the list; nothing on disk is touched."""
+        record = self._record(stored)
+        self.settings["projects"] = [v for v in self.settings["projects"] if v != stored]
+        if record.get("id"):
+            self.ignore_projects([record["id"]])
+        self.save()
+
+    def unlisted_projects(self) -> list[dict]:
+        """Projects in the project folder that are not on the list and that the user has not
+        said no to."""
+        listed, known = set(), set(self.settings["ignored_projects"])
+        for root, project in self.projects():
+            listed.add(root)
+            known.add(project["id"])
+        for value in self.settings["projects"]:
+            if location := self.locate(value):
+                listed.add(location.resolve())
+        found = []
+        for path in sorted(self.project_root().glob("*/project.json")):
+            root = path.parent.resolve()
+            if root in listed:
+                continue
+            try:
+                project = read_json(path)
+                entry = {"id": project["id"], "name": project["name"], "root": str(root)}
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            if entry["id"] not in known:
+                known.add(entry["id"])
+                found.append(entry)
+        return found
 
     def forget(self, root: Path) -> None:
         """Take a project off the list; its folder is left as it is."""
         resolved = root.resolve()
+        try:
+            self.ignore_projects([read_json(root / "project.json")["id"]])
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
         self.settings["projects"] = [
             value
             for value in self.settings["projects"]
@@ -431,6 +545,7 @@ class AppStore:
 
     def projects(self):
         entries = self.settings["projects"]
+        news = False
         for index, value in enumerate(list(entries)):
             location = self.locate(value)
             if location is None:
@@ -442,7 +557,10 @@ class AppStore:
             portable = self.portable(location)
             if portable != value and index < len(entries) and entries[index] == value:
                 entries[index] = portable
+            news |= self._remember(portable, project)
             yield location.resolve(), project
+        if news:
+            self.save()
 
     def runs(self, only=None):
         for root, project in self.projects():

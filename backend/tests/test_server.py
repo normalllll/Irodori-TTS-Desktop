@@ -487,10 +487,191 @@ class ProjectTests(ServerCase):
                 f"/v1/projects/{pid}/transcribe",
                 {"folder": str(FIXTURES), "main": "whisper-large-v3", "check": "qwen3-asr"},
             )
+            refused = answer
+            answer = self.post(
+                f"/v1/projects/{pid}/transcribe",
+                {
+                    "folder": str(FIXTURES),
+                    "main": "whisper-large-v3",
+                    "check": "qwen3-asr",
+                    "download": True,
+                },
+            )
+        self.assertEqual(refused.status_code, 409)
+        self.assertEqual([item["key"] for item in refused.json()["needs_download"]], ["qwen3-asr"])
         payload = self.payload(answer.json()["task_id"])
         self.assertEqual(payload["kind"], "addon")
         self.assertEqual(payload["then"]["kind"], "transcribe")
         self.assertEqual(payload["then"]["folder"], str(FIXTURES))
+
+
+class ProjectListTests(ServerCase):
+    """Projects whose folder moved, and projects in the project folder nobody listed."""
+
+    def create(self, name):
+        return self.post("/v1/projects", {"name": name}).json()
+
+    def listing(self):
+        return self.get("/v1/projects").json()
+
+    def test_a_project_whose_folder_moved_is_shown_and_can_be_found_again(self):
+        voice, other = self.create("Voice"), self.create("Other")
+        root = Path(voice["root"])
+        moved = root.parent / "elsewhere" / "Voice"
+        moved.parent.mkdir()
+        self.listing()
+        root.rename(moved)
+        listing = self.listing()
+        self.assertEqual([item["id"] for item in listing["projects"]], [other["id"]])
+        (missing,) = listing["unavailable"]
+        self.assertEqual(
+            (missing["id"], missing["name"], missing["reason"]), (voice["id"], "Voice", "missing")
+        )
+        url = "/v1/projects/unavailable/relocate"
+        wrong = self.post(url, {"location": missing["location"], "folder": other["root"]})
+        self.assertEqual(wrong.json()["error"]["key"], "storage.another_project_in_folder")
+        empty = self.post(url, {"location": missing["location"], "folder": str(moved.parent)})
+        self.assertEqual(empty.json()["error"]["key"], "api.no_projects_found")
+        answer = self.post(url, {"location": missing["location"], "folder": str(moved)})
+        self.assertEqual(answer.json()["id"], voice["id"])
+        listing = self.listing()
+        self.assertEqual(listing["unavailable"], [])
+        self.assertEqual({p["id"] for p in listing["projects"]}, {voice["id"], other["id"]})
+
+    def test_a_missing_project_can_be_taken_off_the_list(self):
+        voice = self.create("Voice")
+        shutil.rmtree(voice["root"])
+        (missing,) = self.listing()["unavailable"]
+        self.post("/v1/projects/unavailable/remove", {"location": missing["location"]})
+        self.assertEqual(self.listing(), {"projects": [], "unavailable": [], "unlisted": []})
+
+    def test_an_unreadable_project_does_not_hide_the_others(self):
+        voice, other = self.create("Voice"), self.create("Other")
+        self.listing()
+        (Path(voice["root"]) / "project.json").write_text("{", encoding="utf-8")
+        listing = self.listing()
+        self.assertEqual([item["id"] for item in listing["projects"]], [other["id"]])
+        (broken,) = listing["unavailable"]
+        self.assertEqual((broken["name"], broken["reason"]), ("Voice", "unreadable"))
+        self.assertTrue(broken["error"])
+
+    def test_an_unlisted_project_is_offered_until_the_user_declines(self):
+        voice, other = self.create("Voice"), self.create("Other")
+        # A project folder that was put back, or listed by an earlier installation.
+        self.state.store.settings["projects"] = []
+        offered = self.listing()["unlisted"]
+        self.assertEqual({item["id"] for item in offered}, {voice["id"], other["id"]})
+        self.post("/v1/projects/open", {"folder": voice["root"]})
+        self.post("/v1/projects/unlisted/ignore", {"ids": [other["id"]]})
+        listing = self.listing()
+        self.assertEqual([item["id"] for item in listing["projects"]], [voice["id"]])
+        self.assertEqual(listing["unlisted"], [])
+        # Taking a project off the list is a decision, not something to ask about again.
+        self.client.delete(f"/v1/projects/{voice['id']}", headers=AUTH)
+        self.assertEqual(self.listing()["unlisted"], [])
+
+    def test_a_renamed_folder_replaces_the_missing_entry_when_added_back(self):
+        voice = self.create("Voice")
+        self.listing()
+        root = Path(voice["root"])
+        root.rename(root.with_name("Renamed"))
+        listing = self.listing()
+        self.assertEqual(len(listing["unavailable"]), 1)
+        self.post("/v1/projects/open", {"folder": listing["unlisted"][0]["root"]})
+        listing = self.listing()
+        self.assertEqual((len(listing["projects"]), listing["unavailable"]), (1, []))
+
+
+class TranscriptionModelTests(ServerCase):
+    """Which models a transcription uses, and that none is downloaded unasked."""
+
+    def setUp(self):
+        super().setUp()
+        self.ready = set()
+        for target, options in (
+            ("irodori_tts.desktop.asr.missing_addons", {"return_value": []}),
+            ("irodori_tts.desktop.asr.missing_models", {"side_effect": self.missing}),
+            ("irodori_tts.server.tasks.require_ready", {}),
+        ):
+            patcher = patch(target, **options)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.pid = self.post("/v1/projects", {"name": "Lines"}).json()["id"]
+
+    def missing(self, backends):
+        return [backend.key for backend in backends if backend.key not in self.ready]
+
+    def transcribe(self, **body):
+        return self.post(f"/v1/projects/{self.pid}/transcribe", {"folder": str(FIXTURES), **body})
+
+    def used(self, **body):
+        """The models of the task a request starts."""
+        payload = self.payload(self.transcribe(**body).json()["task_id"])
+        self.finish_current()
+        self.assertEqual(payload["kind"], "transcribe")
+        return payload["main"], payload["check"]
+
+    def test_a_missing_model_is_neither_used_nor_downloaded_unasked(self):
+        refused = self.transcribe()
+        self.assertEqual(refused.status_code, 409)
+        self.assertEqual(refused.json()["error"]["key"], "asr.needs_download")
+        self.assertEqual(
+            [(item["key"], item["size"] > 0) for item in refused.json()["needs_download"]],
+            [("whisper-large-v3", True)],
+        )
+        self.assertIsNone(self.state.tasks.current)
+        self.ready = {"whisper-large-v3"}
+        self.assertEqual(self.used(), ("whisper-large-v3", None))
+        self.ready = {"qwen3-asr"}
+        self.assertEqual(self.used(), ("qwen3-asr", None))
+        self.ready = {"anime-whisper"}
+        self.assertEqual(self.used(), ("anime-whisper", None))
+        self.ready = {"whisper-large-v3", "qwen3-asr"}
+        self.assertEqual(self.used(), ("whisper-large-v3", "qwen3-asr"))
+        self.assertEqual(self.used(check="none"), ("whisper-large-v3", None))
+        self.assertEqual(self.used(main="qwen3-asr"), ("qwen3-asr", None))
+
+    def test_the_saved_choice_is_the_one_used_and_reported(self):
+        self.ready = {"whisper-large-v3", "anime-whisper"}
+        chosen = {"asr": {"main": "anime-whisper", "check": "none"}}
+        self.assertEqual(
+            self.client.patch("/v1/settings", json=chosen, headers=AUTH).status_code, 200
+        )
+        self.assertEqual(self.used(), ("anime-whisper", None))
+        view = self.get("/v1/asr").json()
+        self.assertEqual((view["use_main"], view["use_check"]), ("anime-whisper", "none"))
+        self.assertEqual(
+            {item["key"] for item in view["backends"] if item["ready"]}, set(self.ready)
+        )
+        wrong = {"asr": {"main": "nothing", "check": "none"}}
+        self.assertEqual(
+            self.client.patch("/v1/settings", json=wrong, headers=AUTH).status_code, 422
+        )
+
+    def test_a_download_the_user_agreed_to_runs_before_the_transcription(self):
+        payload = self.payload(self.transcribe(download=True).json()["task_id"])
+        self.assertEqual((payload["kind"], payload["backends"]), ("models", ["whisper-large-v3"]))
+        self.assertEqual(payload["then"]["main"], "whisper-large-v3")
+
+    def test_recordings_a_person_edited_are_transcribed_again_only_when_asked(self):
+        self.ready = {"whisper-large-v3"}
+        self.post(f"/v1/projects/{self.pid}/materials/import", {"folder": str(FIXTURES)})
+        root = Path(self.get(f"/v1/projects/{self.pid}").json()["root"])
+        project = load_project(root)
+        first, second = project["materials"][:2]
+        first.update(text="書いた", edited=True)
+        second.update(text="聞いた", edited=False)
+        save_project(root, project)
+        ids = [first["id"], second["id"]]
+        url = f"/v1/projects/{self.pid}/transcribe"
+        payload = self.payload(self.post(url, {"materials": ids}).json()["task_id"])
+        self.finish_current()
+        self.assertEqual(payload["materials"], [second["id"]])
+        refused = self.post(url, {"materials": [first["id"]]})
+        self.assertEqual(refused.status_code, 409)
+        self.assertEqual(refused.json()["error"]["key"], "asr.only_edited_recordings")
+        answer = self.post(url, {"materials": ids, "replace_edited": True})
+        self.assertEqual(self.payload(answer.json()["task_id"])["materials"], ids)
 
 
 def picture(path: Path, size=(40, 20), mode="RGB") -> Path:

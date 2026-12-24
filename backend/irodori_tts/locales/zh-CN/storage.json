@@ -1,9 +1,11 @@
 {
   "a_project_task_is_running_wait_for": "项目正在执行任务，请等待任务结束",
+  "another_project_in_folder": "这个文件夹里是另一个项目“{name}”。",
   "directory_is_not_in_the_cleanup_allowlist": "清理目录不在允许清单",
   "enter_a_project_name": "请输入项目名称",
   "links_are_not_allowed": "不允许链接：{p1}",
   "path_escapes_the_project": "路径越出项目范围：{p1}",
+  "project_not_listed": "这个项目已不在列表中。",
   "recording_copy_is_missing_replace_the_recording": "录音副本缺失，请替换录音",
   "refusing_to_delete_the_root": "拒绝删除整个目录：{p1}",
   "settings_could_not_be_read": "设置文件无法读取，已恢复默认设置。原文件已保留为 {p1}（{reason}）。",

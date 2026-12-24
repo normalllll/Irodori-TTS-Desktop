@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, StrictBool, StrictInt, StrictStr
 
-from irodori_tts.desktop import APP_VERSION, messages, pytorch_layer
+from irodori_tts.desktop import APP_VERSION, asr, messages, pytorch_layer
 from irodori_tts.desktop.exports import cuda_of, storage_entries
 from irodori_tts.desktop.messages import BusinessError, t
 from irodori_tts.desktop.paths import REPO
@@ -176,7 +176,7 @@ def settings_view(state) -> dict:
     settings = {
         key: value
         for key, value in json_value(state.store.settings).items()
-        if key not in {"projects", "presets"}
+        if key not in {"projects", "presets", "project_records", "ignored_projects"}
     }
     settings["pytorch_source"] = pytorch_layer.chosen_source(state.store.settings)
     return {
@@ -196,8 +196,10 @@ async def patch_settings(state: State, body: SettingsPatch):
     changes = body.model_dump(exclude_unset=True)
     if changes.get("pytorch_source") not in (None, *pytorch_layer.load_requirement().mirrors):
         raise ApiError(422, t("api.invalid_field", field="pytorch_source"))
-    if "asr" in changes and changes["asr"] is not None:
-        changes["asr"] = dict(changes["asr"])
+    if changes.get("asr"):
+        main, check = changes["asr"]["main"], changes["asr"]["check"]
+        if main not in asr.BACKEND_BY_KEY or check not in (*asr.BACKEND_KEYS, asr.NO_CHECK):
+            raise ApiError(422, t("api.invalid_field", field="asr"))
     state.store.settings.update(changes)
     state.store.save()
     if changes.get("language"):

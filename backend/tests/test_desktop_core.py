@@ -34,6 +34,8 @@ from irodori_tts.desktop.materials import (
     materials_fingerprint,
     not_japanese,
     project_peaks,
+    text_edited,
+    text_protected,
     waveform_peaks,
 )
 from irodori_tts.desktop.messages import BusinessError
@@ -1750,6 +1752,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
                 "segments": 3,
                 "skipped": 0,
                 "unreadable": ["broken.wav"],
+                "present": [],
                 "replaced": [],
             },
         )
@@ -2069,6 +2072,38 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             self.assertEqual(redone.get(key), before[first["id"]].get(key), key)
         self.assertEqual(after[second["id"]], before[second["id"]])
 
+    def test_a_transcript_counts_as_a_persons_once_edited_or_checked(self):
+        _calls, patched = self.fake_backends()
+        with patched:
+            self.run_import()
+
+        def recordings():
+            return load_project(self.root)["materials"]
+
+        def edit(item, **changes):
+            fields = {"text": item["text"], "style_captions": [], "included": item["included"]}
+            edit_material(self.root, item["id"], **{**fields, **changes})
+
+        self.assertEqual({text_edited(item) for item in recordings()}, {False})
+        self.assertFalse(any(text_protected(item) for item in recordings()))
+        first, second, third = recordings()[:3]
+        # Leaving a recording out of the training is no judgement on its text.
+        edit(first, included=False)
+        self.assertFalse(text_protected(recordings()[0]))
+        edit(first, text="直しました")
+        edit(second, reviewed=True)
+        self.assertEqual(mark_reviewed(self.root, [third["id"]]), 1)
+        self.assertEqual([text_protected(item) for item in recordings()], [True] * 3 + [False] * 2)
+        # What speech recognition writes over it is its own again.
+        with patched:
+            self.run_import(materials=[first["id"]])
+        self.assertFalse(text_protected(recordings()[0]))
+        # A recording from before this was recorded may have been edited; one without text
+        # has nothing to lose.
+        self.assertTrue(text_protected({"text": "あ"}))
+        self.assertIsNone(text_edited({"text": "あ"}))
+        self.assertFalse(text_protected({"text": " "}))
+
     def test_importing_again_without_splitting_replaces_the_earlier_cuts(self):
         _calls, patched = self.fake_backends()
         with patched:
@@ -2125,6 +2160,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         with patched:
             result, _ = self.run_import(check="anime-whisper")
         self.assertEqual((result["imported"], result["skipped"]), (0, 5))
+        self.assertEqual(result["present"], ["long.wav", "short.wav", "sub/clip.wav"])
         again = load_project(self.root)["materials"]
         self.assertEqual(again[0]["text"], "直しました")
         self.assertFalse(again[0]["asr"]["needs_review"])
