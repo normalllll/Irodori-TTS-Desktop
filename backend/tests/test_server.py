@@ -173,6 +173,13 @@ class StatusAndSettingsTests(ServerCase):
         self.assertEqual(environment["data_root"], str(self.root.resolve()))
         self.assertIn("entries", self.get("/v1/storage").json())
 
+    def test_environment_names_the_folder_that_holds_the_models(self):
+        cache, elsewhere = self.root / "cache", self.root / "elsewhere"
+        for home, shown in ((cache / "huggingface", cache), (elsewhere, elsewhere)):
+            folders = {"IRODORI_CACHE": str(cache), "HF_HOME": str(home)}
+            with self.subTest(home=home.name), patch.dict(os.environ, folders):
+                self.assertEqual(self.get("/v1/environment").json()["cache_root"], str(shown))
+
     def test_settings_patch_keeps_other_values_and_refuses_unknown_choices(self):
         answer = self.client.patch(
             "/v1/settings", json={"theme": "dark", "watermark": True}, headers=AUTH

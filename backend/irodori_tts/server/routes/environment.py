@@ -12,7 +12,12 @@ from irodori_tts.desktop import APP_VERSION, asr, messages, pytorch_layer
 from irodori_tts.desktop.exports import cuda_of, storage_entries
 from irodori_tts.desktop.messages import BusinessError, t
 from irodori_tts.desktop.paths import REPO
-from irodori_tts.desktop.resources import cache_root, long_paths_enabled, paths_too_long
+from irodori_tts.desktop.resources import (
+    cache_root,
+    hf_home,
+    long_paths_enabled,
+    paths_too_long,
+)
 from irodori_tts.desktop.storage import project_lock, remove_tree
 
 from ..common import Accepted, Record, State, json_value
@@ -60,14 +65,16 @@ def environment(state: State, refresh: bool = False):
     `refresh` looks again."""
     report = dict(state.device_info(refresh=refresh))
     report["cuda"] = cuda_of(report.get("torch"))
+    cache, models = cache_root(REPO), hf_home()
     return {
         "version": APP_VERSION,
         "device": json_value(report),
         "card_memory_gb": state.card_memory(),
         "data_root": str(state.root),
-        "cache_root": str(cache_root(REPO)),
+        # HF_HOME can keep the models outside the cache folder.
+        "cache_root": str(cache if models.is_relative_to(cache) else models),
         "long_paths": long_paths_enabled(),
-        "paths_too_long": [str(path) for path in paths_too_long(state.root, cache_root(REPO))],
+        "paths_too_long": [str(path) for path in paths_too_long(state.root, cache)],
         "settings_notice": json_value(state.store.notice),
         "data_notice": json_value(state.data_notice),
     }
