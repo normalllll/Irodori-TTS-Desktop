@@ -121,6 +121,7 @@
   "delete_files_frees": "将释放 {size}，之后可以重新下载或导入。",
   "delete_base_consequence": "用它训练的 LoRA 模型在重新安装前无法使用，但不会被删除。",
   "delete_transcription_consequence": "已有的转写文本会保留。",
+  "delete_addon_consequence": "只有它使用的附加组件也会删除，删除的是整个文件夹。",
   "files_deleted": "已删除 {name}，释放 {size}",
   "delete_files_failed": "无法删除文件"
 }

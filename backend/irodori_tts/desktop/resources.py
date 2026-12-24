@@ -616,16 +616,42 @@ def snapshot_size(spec: ModelSpec) -> int:
 
 
 def remove_snapshot(spec: ModelSpec) -> None:
-    """Delete the revision from the cache; blobs another revision shares are kept."""
+    """Delete the revision's files from the cache; blobs another revision shares are kept, and so
+    is what somebody else put into its folder and what a link leads to outside the cache."""
     from huggingface_hub import scan_cache_dir
 
     info = scan_cache_dir(cache_dir=hf_home() / "hub")
-    hashes = [
-        revision.commit_hash
-        for repo in info.repos
-        if repo.repo_id == spec.repo and repo.repo_type == "model"
-        for revision in repo.revisions
-        if revision.commit_hash == spec.revision
-    ]
-    if hashes:
-        info.delete_revisions(*hashes).execute()
+    for repo in info.repos:
+        if repo.repo_id != spec.repo or repo.repo_type != "model":
+            continue
+        for revision in repo.revisions:
+            if revision.commit_hash != spec.revision:
+                continue
+            folder = revision.snapshot_path
+            own = {folder / name for name in spec.files}
+            foreign = [path for path in folder.rglob("*") if path.is_file() and path not in own]
+            cache = repo.repo_path.resolve()
+            if not foreign and all(path.resolve().is_relative_to(cache) for path in own):
+                info.delete_revisions(revision.commit_hash).execute()
+                continue
+            shared = {
+                file.blob_path
+                for other in repo.revisions
+                for file in other.files
+                if other is not revision or file.file_path not in own
+            }
+            for path in own:
+                if not path.parent.resolve().is_relative_to(cache):
+                    continue
+                blob = path.resolve()
+                path.unlink(missing_ok=True)
+                # Without links (Windows) the file itself was the only copy.
+                if blob not in shared and blob.is_relative_to(cache):
+                    blob.unlink(missing_ok=True)
+            _drop_empty_folders(folder)
+
+
+def _drop_empty_folders(folder: Path) -> None:
+    for path in sorted(folder.rglob("*"), reverse=True):
+        if path.is_dir() and not any(path.iterdir()):
+            path.rmdir()

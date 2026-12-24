@@ -30,6 +30,7 @@ from .catalog import (
     removal_size,
     remove_backend,
     selection,
+    spare_addon,
     usable_choice,
 )
 from .importing import edited_losses, run_import
@@ -61,5 +62,6 @@ __all__ = [
     "required_addons",
     "run_import",
     "selection",
+    "spare_addon",
     "usable_choice",
 ]

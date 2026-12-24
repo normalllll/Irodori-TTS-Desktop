@@ -19,6 +19,7 @@ checkpoint; downloading the standard checkpoint later completes the same registr
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -596,11 +597,17 @@ def installed_size(base: InstalledBase) -> int:
 
 
 def delete_imported(root: Path, base: InstalledBase) -> None:
-    """Unregister an imported base and delete its copied files."""
+    """Unregister an imported base and delete its copied files (`import_base`). Anything else
+    somebody put into its folder stays."""
     remove_base(root, base.id)
     folder = Path(root) / IMPORTED_FOLDER / base.id
-    if base.source == "imported" and folder.is_dir():
-        shutil.rmtree(folder, ignore_errors=True)
+    # A folder that is a link leads out of the app's own.
+    inside = folder.resolve().is_relative_to(Path(root).resolve())
+    if base.source == "imported" and folder.is_dir() and inside:
+        shutil.rmtree(folder / "tokenizer", ignore_errors=True)
+        with contextlib.suppress(OSError):
+            (folder / "model.safetensors").unlink(missing_ok=True)
+            folder.rmdir()
 
 
 # ----- catalog downloads -----

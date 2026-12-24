@@ -122,6 +122,7 @@
   "delete_files_frees": "This frees {size}. It can be downloaded or imported again later.",
   "delete_base_consequence": "LoRA models trained on it cannot be used until it is installed again. They are not deleted.",
   "delete_transcription_consequence": "Existing transcripts are kept.",
+  "delete_addon_consequence": "The add-on only it uses is deleted too, as a whole folder.",
   "files_deleted": "Deleted {name}, {size} freed",
   "delete_files_failed": "Could not delete the files"
 }

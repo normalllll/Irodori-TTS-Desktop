@@ -263,6 +263,8 @@ class AsrBackendView(BaseModel):
     ready: bool
     # What deleting it frees, with an add-on nothing else needs then.
     frees: int
+    # Whether that add-on, a whole folder, goes with it.
+    removes_addon: bool
     recommended: bool
     hint: str | dict
 
@@ -307,6 +309,7 @@ def speech_recognition(state: State):
                 "models_ready": not asr.missing_models([backend]),
                 "ready": asr.installed(backend),
                 "frees": asr.removal_size(backend),
+                "removes_addon": asr.spare_addon(backend) is not None,
                 "recommended": backend.recommended,
                 "hint": json_value(backend.hint),
             }

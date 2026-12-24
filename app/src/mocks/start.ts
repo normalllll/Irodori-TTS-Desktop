@@ -119,6 +119,7 @@ const ASR: Pick<AsrResponse, 'addons' | 'backends'> = {
     models_ready: false,
     ready: false,
     frees: 0,
+    removes_addon: key === 'qwen3-asr',
     recommended: recommended as boolean,
     hint: '',
   })),

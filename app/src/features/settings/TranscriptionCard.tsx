@@ -18,7 +18,10 @@ export function TranscriptionCard() {
             key: model.key,
             name: model.title,
             bytes: model.frees,
-            consequence: t('page_settings.delete_transcription_consequence'),
+            consequence: [
+              t('page_settings.delete_transcription_consequence'),
+              ...(model.removes_addon ? [t('page_settings.delete_addon_consequence')] : []),
+            ].join('\n'),
             remove: () => deleteAsrModel(model.key),
           }))}
         />

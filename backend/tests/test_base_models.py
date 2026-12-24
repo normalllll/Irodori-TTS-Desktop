@@ -19,6 +19,7 @@ from irodori_tts.desktop.base_models import (
     base_record,
     base_source,
     catalog_base,
+    delete_imported,
     download_catalog_base,
     download_variant,
     generation_model,
@@ -643,6 +644,17 @@ class ImportBaseTests(TempRootCase):
         write_tokenizer(folder / "tokenizer", with_json=False)
         base = import_base(folder, self.dest)
         self.assertEqual(base.architecture, SMALL)
+
+    def test_deleting_an_imported_base_keeps_files_that_are_not_its_own(self):
+        base = import_base(self.make_source(), self.dest)
+        folder = base.checkpoint.parent
+        delete_imported(self.dest, base)
+        self.assertFalse(folder.exists())
+        base = import_base(self.make_source("again"), self.dest)
+        (folder / "notes.txt").write_text("mine", encoding="utf-8")
+        delete_imported(self.dest, base)
+        self.assertEqual([path.name for path in folder.rglob("*")], ["notes.txt"])
+        self.assertEqual(load_registry(self.dest), [])
 
     def test_same_checkpoint_gets_same_id(self):
         first = import_base(self.make_source("a"), self.dest)

@@ -275,6 +275,7 @@ class ResourceTests(ServerCase):
             listing = self.get("/v1/asr").json()
             view = next(item for item in listing["backends"] if item["key"] == key)
             self.assertEqual(view["frees"], 10 * len(backend.models) + 5)
+            self.assertTrue(view["removes_addon"])
             self.state.tasks.current = {
                 "id": "t", "kind": "transcribe", "status": TaskState.RUNNING
             }  # fmt: skip

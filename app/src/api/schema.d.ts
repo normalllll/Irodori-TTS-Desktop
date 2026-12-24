@@ -1863,6 +1863,8 @@ export interface components {
       ready: boolean
       /** Frees */
       frees: number
+      /** Removes Addon */
+      removes_addon: boolean
       /** Recommended */
       recommended: boolean
       /** Hint */
