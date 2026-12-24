@@ -272,11 +272,7 @@ describe('splitting long recordings at import', () => {
     const toggle = page.getByRole('switch', { name: '切分超过 12 秒的录音，并去除静音和噪声' })
     await toggle.waitFor()
     expect(await toggle.isChecked()).toBe(true)
-    await page
-      .getByRole('main')
-      .getByRole('button', { name: '导入录音', exact: true })
-      .last()
-      .click()
+    await page.getByRole('main').getByRole('button', { name: '导入录音', exact: true }).click()
     await page.waitForTimeout(300)
     expect(bodies.map((body) => body.split)).toEqual([true])
     expect(errors).toEqual([])
@@ -300,6 +296,26 @@ describe('splitting long recordings at import', () => {
     await page.getByRole('main').getByRole('button', { name: '导入录音' }).first().click()
     await page.waitForTimeout(300)
     expect(bodies.map((body) => body.split)).toEqual([false])
+    expect(errors).toEqual([])
+    await page.close()
+  }, 60_000)
+})
+
+describe('a project without recordings', () => {
+  it('begins with the import alone, at the top left', async () => {
+    const { page, errors } = await open('?model=project:p-new&step=recordings')
+    await stopSeededTraining(page)
+    await page.getByText('当前任务结束后才能开始。').waitFor({ state: 'detached' })
+    const main = page.getByRole('main')
+    const button = main.getByRole('button', { name: '导入录音', exact: true })
+    expect(await button.count()).toBe(1)
+    // Nothing to filter or to show the details of yet.
+    expect(await main.getByRole('button', { name: '待校对' }).count()).toBe(0)
+    expect(await main.getByRole('textbox', { name: '筛选' }).count()).toBe(0)
+    const area = (await main.getByRole('region', { name: '录音', exact: true }).boundingBox())!
+    const place = (await button.boundingBox())!
+    expect(place.x - area.x).toBeLessThan(40)
+    expect(place.y - area.y).toBeLessThan(160)
     expect(errors).toEqual([])
     await page.close()
   }, 60_000)

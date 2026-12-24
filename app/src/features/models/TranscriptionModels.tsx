@@ -75,7 +75,7 @@ export function TranscriptionModelFields() {
         ]}
         onValueChange={(key) => void choose(main, key, key)}
       />
-      <p className="m-0 text-xs leading-relaxed text-muted">
+      <p className="m-0 text-xs leading-relaxed text-balance text-muted">
         {asr.use_main === null
           ? t('page_models.no_transcription_model')
           : waiting

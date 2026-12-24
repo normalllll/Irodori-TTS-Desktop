@@ -10,7 +10,15 @@ import {
   Search16Regular,
 } from '@fluentui/react-icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { showApiError, translateMessage, isMessage } from '@/api/messages'
 import {
@@ -32,7 +40,6 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/components/ui/cn'
 import { confirm } from '@/components/ui/confirm'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ContextMenu, Menu, MenuCheckboxItem, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { Switch } from '@/components/ui/switch'
 import { showError, showNotice } from '@/components/ui/toasts'
@@ -58,7 +65,7 @@ import {
 } from './state'
 import { IconButton, PlayButton, SectionLabel, ToneText, WELL } from './ui'
 import { useRowWindow } from './rowWindow'
-import { TranscriptionModelsButton } from './TranscriptionModels'
+import { TranscriptionModelFields, TranscriptionModelsButton } from './TranscriptionModels'
 import { DownloadStrip, ResultStrip, useDownloadText } from './TranscriptionStatus'
 import { usePlayer } from './usePlayer'
 import { useTranscription } from './useTranscription'
@@ -267,6 +274,91 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
     }
   }
 
+  const empty = project.materials.length === 0
+  const more = (
+    <Menu
+      trigger={
+        <Button size="pill" disabled={busy}>
+          {t('ui.more')}
+          <ChevronDown16Regular aria-hidden />
+        </Button>
+      }
+    >
+      <MenuItem onClick={() => void importWithCsv()}>{t('page_models.import_csv')}</MenuItem>
+      <MenuItem onClick={() => void importWithText()}>{t('page_models.import_text')}</MenuItem>
+      <MenuItem onClick={() => void downloadTemplate()}>{t('page_models.csv_template')}</MenuItem>
+      {!empty && (
+        <>
+          <MenuSeparator />
+          <MenuCheckboxItem checked={split} onCheckedChange={setSplit}>
+            {t('asr.split')}
+          </MenuCheckboxItem>
+          <MenuSeparator />
+          <MenuItem disabled={rows.length === 0 || waiting} onClick={() => void retranscribe(rows)}>
+            {t('page_models.retranscribe_listed', { count: rows.length })}
+          </MenuItem>
+          <MenuItem
+            disabled={unreviewed.length === 0}
+            onClick={() =>
+              void changeListed(
+                () => reviewRecordings(project.id, idsOf(unreviewed)),
+                'page_models.reviewed_count',
+              )
+            }
+          >
+            {t('page_models.review_listed', { count: unreviewed.length })}
+          </MenuItem>
+          <MenuItem disabled={adoptable.length === 0} onClick={() => void adoptListed()}>
+            {t('page_models.adopt_listed', { count: adoptable.length })}
+          </MenuItem>
+          <MenuItem
+            disabled={includedRows === rows.length}
+            onClick={() => void includeListed(true)}
+          >
+            {t('page_models.include_listed', { count: rows.length - includedRows })}
+          </MenuItem>
+          <MenuItem disabled={includedRows === 0} onClick={() => void includeListed(false)}>
+            {t('page_models.exclude_listed', { count: includedRows })}
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem danger onClick={() => void clearAll()}>
+            {t('page_models.clear_recordings')}
+          </MenuItem>
+        </>
+      )}
+    </Menu>
+  )
+
+  if (empty) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <ResultStrip root={project.root} />
+        <ImportArea
+          title={
+            downloading
+              ? t('page_models.downloading_title')
+              : importing
+                ? t('page_models.importing_recordings')
+                : t('page_models.import_recordings')
+          }
+          description={
+            downloading
+              ? downloadText
+              : importing
+                ? t('page_models.importing_recordings_hint')
+                : t('page_models.no_recordings_hint')
+          }
+          note={waiting && !downloading && !importing ? t('page_models.wait_for_task') : null}
+          disabled={busy || waiting}
+          onImport={() => void importAndTranscribe()}
+          more={more}
+          split={split}
+          onSplit={setSplit}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="flex min-h-0 flex-1 gap-[18px]">
       <section
@@ -284,64 +376,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             {t('page_models.import_recordings')}
           </Button>
           <TranscriptionModelsButton />
-          <Menu
-            trigger={
-              <Button size="pill" disabled={busy}>
-                {t('ui.more')}
-                <ChevronDown16Regular aria-hidden />
-              </Button>
-            }
-          >
-            <MenuItem onClick={() => void importWithCsv()}>{t('page_models.import_csv')}</MenuItem>
-            <MenuItem onClick={() => void importWithText()}>
-              {t('page_models.import_text')}
-            </MenuItem>
-            <MenuItem onClick={() => void downloadTemplate()}>
-              {t('page_models.csv_template')}
-            </MenuItem>
-            <MenuSeparator />
-            <MenuCheckboxItem checked={split} onCheckedChange={setSplit}>
-              {t('asr.split')}
-            </MenuCheckboxItem>
-            <MenuSeparator />
-            <MenuItem
-              disabled={rows.length === 0 || waiting}
-              onClick={() => void retranscribe(rows)}
-            >
-              {t('page_models.retranscribe_listed', { count: rows.length })}
-            </MenuItem>
-            <MenuItem
-              disabled={unreviewed.length === 0}
-              onClick={() =>
-                void changeListed(
-                  () => reviewRecordings(project.id, idsOf(unreviewed)),
-                  'page_models.reviewed_count',
-                )
-              }
-            >
-              {t('page_models.review_listed', { count: unreviewed.length })}
-            </MenuItem>
-            <MenuItem disabled={adoptable.length === 0} onClick={() => void adoptListed()}>
-              {t('page_models.adopt_listed', { count: adoptable.length })}
-            </MenuItem>
-            <MenuItem
-              disabled={includedRows === rows.length}
-              onClick={() => void includeListed(true)}
-            >
-              {t('page_models.include_listed', { count: rows.length - includedRows })}
-            </MenuItem>
-            <MenuItem disabled={includedRows === 0} onClick={() => void includeListed(false)}>
-              {t('page_models.exclude_listed', { count: includedRows })}
-            </MenuItem>
-            <MenuSeparator />
-            <MenuItem
-              danger
-              disabled={project.materials.length === 0}
-              onClick={() => void clearAll()}
-            >
-              {t('page_models.clear_recordings')}
-            </MenuItem>
-          </Menu>
+          {more}
           <button
             type="button"
             aria-pressed={attentionOnly}
@@ -385,109 +420,70 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           </p>
         )}
 
-        {downloading && project.materials.length > 0 && <DownloadStrip task={downloading} />}
+        {downloading && <DownloadStrip task={downloading} />}
         <ResultStrip root={project.root} />
 
-        {project.materials.length === 0 && downloading ? (
-          <EmptyState
-            className="flex-1"
-            title={t('page_models.downloading_title')}
-            description={downloadText}
-          />
-        ) : project.materials.length === 0 && importing ? (
-          <EmptyState
-            className="flex-1"
-            title={t('page_models.importing_recordings')}
-            description={t('page_models.importing_recordings_hint')}
-          />
-        ) : project.materials.length === 0 ? (
-          <EmptyState
-            className="flex-1"
-            title={t('page_models.no_recordings')}
-            description={t('page_models.no_recordings_hint')}
-            action={
-              <div className="flex flex-col items-center gap-3">
-                <Button
-                  size="pill"
-                  disabled={busy || waiting}
-                  onClick={() => void importAndTranscribe()}
-                >
-                  {t('page_models.import_recordings')}
-                </Button>
-                <Switch
-                  checked={split}
-                  onCheckedChange={setSplit}
-                  label={t('asr.split')}
-                  className="font-medium text-fg-3"
+        <div
+          role="row"
+          className="flex h-[30px] shrink-0 items-center gap-3.5 px-3.5 text-[11.5px] font-bold text-muted"
+        >
+          <span className="flex w-[17px] shrink-0 justify-center">
+            <Checkbox
+              aria-label={t('page_models.include_all')}
+              title={t('page_models.include_all')}
+              checked={rows.length > 0 && includedRows === rows.length}
+              indeterminate={includedRows > 0 && includedRows < rows.length}
+              disabled={busy || rows.length === 0}
+              onCheckedChange={(included) => void includeListed(included)}
+            />
+          </span>
+          <span className="w-7 shrink-0" />
+          <span className="min-w-0 flex-1">{t('page_models.column_text')}</span>
+          <span className="w-[88px] shrink-0 @max-[520px]:hidden">
+            {t('page_models.column_wave')}
+          </span>
+          <span className="w-[52px] shrink-0">{t('page_models.column_duration')}</span>
+          <span className="w-[100px] shrink-0">{t('page_models.column_status')}</span>
+        </div>
+        <div ref={attachRows} className="min-h-0 flex-1 overflow-y-auto">
+          {rows.length === 0 && (
+            <p className="m-0 p-4 text-center text-xs text-muted">
+              {t('page_models.nothing_matches')}
+            </p>
+          )}
+          {/* Only the rows near the scroll position are rendered, each at its own place. */}
+          <div
+            role="list"
+            aria-label={t('page_models.recordings_label')}
+            className="relative"
+            style={{ height: rows.length * ROW_HEIGHT }}
+          >
+            {rendered.map((index) => {
+              const item = rows[index]!
+              return (
+                <RecordingRow
+                  key={item.id}
+                  style={{ top: index * ROW_HEIGHT }}
+                  position={index + 1}
+                  total={rows.length}
+                  onPlaying={reportPlaying}
+                  projectId={project.id}
+                  item={item}
+                  peaks={peaks?.get(item.id) ?? null}
+                  active={item.id === selected?.id}
+                  busy={busy}
+                  onSelect={() => setSelectedId(item.id)}
+                  onInclude={(included) => void setIncluded(item, included)}
+                  onRetranscribe={waiting ? undefined : () => void retranscribe([item])}
+                  onRemove={() => void removeOne(item)}
                 />
-              </div>
-            }
-          />
-        ) : (
-          <>
-            <div
-              role="row"
-              className="flex h-[30px] shrink-0 items-center gap-3.5 px-3.5 text-[11.5px] font-bold text-muted"
-            >
-              <span className="flex w-[17px] shrink-0 justify-center">
-                <Checkbox
-                  aria-label={t('page_models.include_all')}
-                  title={t('page_models.include_all')}
-                  checked={rows.length > 0 && includedRows === rows.length}
-                  indeterminate={includedRows > 0 && includedRows < rows.length}
-                  disabled={busy || rows.length === 0}
-                  onCheckedChange={(included) => void includeListed(included)}
-                />
-              </span>
-              <span className="w-7 shrink-0" />
-              <span className="min-w-0 flex-1">{t('page_models.column_text')}</span>
-              <span className="w-[88px] shrink-0 @max-[520px]:hidden">
-                {t('page_models.column_wave')}
-              </span>
-              <span className="w-[52px] shrink-0">{t('page_models.column_duration')}</span>
-              <span className="w-[100px] shrink-0">{t('page_models.column_status')}</span>
-            </div>
-            <div ref={attachRows} className="min-h-0 flex-1 overflow-y-auto">
-              {rows.length === 0 && (
-                <p className="m-0 p-4 text-center text-xs text-muted">
-                  {t('page_models.nothing_matches')}
-                </p>
-              )}
-              {/* Only the rows near the scroll position are rendered, each at its own place. */}
-              <div
-                role="list"
-                aria-label={t('page_models.recordings_label')}
-                className="relative"
-                style={{ height: rows.length * ROW_HEIGHT }}
-              >
-                {rendered.map((index) => {
-                  const item = rows[index]!
-                  return (
-                    <RecordingRow
-                      key={item.id}
-                      style={{ top: index * ROW_HEIGHT }}
-                      position={index + 1}
-                      total={rows.length}
-                      onPlaying={reportPlaying}
-                      projectId={project.id}
-                      item={item}
-                      peaks={peaks?.get(item.id) ?? null}
-                      active={item.id === selected?.id}
-                      busy={busy}
-                      onSelect={() => setSelectedId(item.id)}
-                      onInclude={(included) => void setIncluded(item, included)}
-                      onRetranscribe={waiting ? undefined : () => void retranscribe([item])}
-                      onRemove={() => void removeOne(item)}
-                    />
-                  )
-                })}
-              </div>
-            </div>
-          </>
-        )}
+              )
+            })}
+          </div>
+        </div>
       </section>
 
-      {selected ? (
+      {selected && (
         <RecordingDetail
           key={selected.id}
           project={project}
@@ -509,17 +505,62 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           onRetranscribe={waiting ? undefined : () => void retranscribe([selected])}
           onRemove={() => void removeOne(selected)}
         />
-      ) : (
-        <section
-          className={cn(
-            WELL,
-            'flex w-[clamp(300px,34.6%,400px)] shrink-0 items-center justify-center p-[18px]',
-          )}
-        >
-          <p className="m-0 text-center text-xs text-muted">{t('page_models.select_recording')}</p>
-        </section>
       )}
     </div>
+  )
+}
+
+/** Where a project without recordings begins: what to choose, how it is transcribed, and the
+ * button. A folder can be dropped anywhere in it. It keeps its shape while an import runs. */
+function ImportArea({
+  title,
+  description,
+  note,
+  disabled,
+  onImport,
+  more,
+  split,
+  onSplit,
+}: {
+  title: string
+  description: string
+  note: string | null
+  disabled: boolean
+  onImport: () => void
+  more: ReactNode
+  split: boolean
+  onSplit: (split: boolean) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <section
+      aria-label={t('page_models.recordings_label')}
+      className="@container flex min-h-0 flex-1 flex-col overflow-y-auto rounded-panel border-2 border-dashed border-border-dashed p-6"
+    >
+      <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-x-12 gap-y-6 @max-[680px]:grid-cols-1">
+        <div className="flex flex-col items-start">
+          <h2 className="m-0 text-base font-extrabold">{title}</h2>
+          <p className="m-0 mt-1.5 min-h-[2lh] text-[13px] leading-relaxed text-balance text-muted">
+            {description}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button variant="primary" size="pill" disabled={disabled} onClick={onImport}>
+              <Add16Regular aria-hidden />
+              {t('page_models.import_recordings')}
+            </Button>
+            {more}
+          </div>
+          <Switch
+            checked={split}
+            onCheckedChange={onSplit}
+            label={t('asr.split')}
+            className="mt-5 font-medium text-fg-3"
+          />
+          {note && <p className="m-0 mt-4 text-xs text-muted">{note}</p>}
+        </div>
+        <TranscriptionModelFields />
+      </div>
+    </section>
   )
 }
 
