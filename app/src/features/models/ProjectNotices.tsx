@@ -129,7 +129,7 @@ export function UnlistedProjects({ projects }: { projects: readonly UnlistedProj
       trigger={
         <button
           type="button"
-          className="mx-1 shrink-0 rounded-[12px] border-0 bg-fill px-2.5 py-2 text-left text-xs leading-relaxed font-semibold text-muted hover:text-fg"
+          className="mx-1 shrink-0 rounded-[12px] border-0 bg-fill px-2.5 py-2 text-left text-xs leading-relaxed font-semibold text-balance text-muted hover:text-fg"
         >
           {t('page_models.unlisted_notice', { count: projects.length })}
         </button>

@@ -32,7 +32,7 @@ export function ProjectView({
 }) {
   const { t } = useTranslation()
   const { data: project, error } = useQuery(projectQuery(projectId))
-  const { data: runs = [] } = useQuery(runListQuery(projectId))
+  const { data: runs = [], isPending: runsPending } = useQuery(runListQuery(projectId))
   const task = useProjectTask(project?.root)
   const [selection, setSelection] = useState<RunSelection>(null)
   const [focus, setFocus] = useState<{ id: string | null } | null>(null)
@@ -104,20 +104,21 @@ export function ProjectView({
           </Menu>
         </div>
         <StepBar current={step} done={done} onSelect={onStep} />
-        {step === 'training' ? (
-          <RunSwitcher
-            runs={runs}
-            current={selectedRun(runs, selection)}
-            creating={selection === 'new' || runs.length === 0}
-            onSelect={setSelection}
-          />
-        ) : (
-          summary && (
-            <span className="ml-auto text-xs font-semibold whitespace-nowrap text-muted">
-              {summary}
-            </span>
-          )
-        )}
+        {step === 'training'
+          ? // Without a run the page is the form for the first one.
+            runs.length > 0 && (
+              <RunSwitcher
+                runs={runs}
+                current={selectedRun(runs, selection)}
+                creating={selection === 'new'}
+                onSelect={setSelection}
+              />
+            )
+          : summary && (
+              <span className="ml-auto text-xs font-semibold whitespace-nowrap text-muted">
+                {summary}
+              </span>
+            )}
       </header>
       {actions.dialog}
 
@@ -143,7 +144,8 @@ export function ProjectView({
           onTrain={() => onStep('training')}
         />
       )}
-      {step === 'training' && (
+      {/* Without a run the form for one opens, and it asks the card for its recommendation. */}
+      {step === 'training' && !runsPending && (
         <TrainingStep
           project={project}
           runs={runs}
