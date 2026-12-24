@@ -1,7 +1,6 @@
 """Turns a data folder that an earlier version wrote into the current one: what is called a
 LoRA model now was called a voice. The rest of the app knows the current names only.
 
-- settings.json: "voice_groups" is "model_groups".
 - voices/<ID>/voice.json is lora_models/<ID>/lora_model.json.
 - generations and tasks: "voice_id" and "voice" are "lora_model_id" and "lora_model", and paths
   into voices/ lead into lora_models/.
@@ -43,7 +42,6 @@ def upgrade_data(root: Path) -> int:
     # The folder is back when an earlier version ran on this data in between.
     if version == DATA_VERSION and not (root / OLD_FOLDER).is_dir():
         return 0
-    failed = _settings(root)
     ids = {
         path.name
         for name in (OLD_FOLDER, FOLDER)
@@ -51,26 +49,13 @@ def upgrade_data(root: Path) -> int:
         if path.is_dir()
     }
     moved = _moved_paths(ids)
-    failed += _lora_models(root, moved)
+    failed = _lora_models(root, moved)
     for pattern in ("generations/*/generation.json", "tasks/*/task.json", "tasks/*/request.json"):
         for path in root.glob(pattern):
             failed += _convert(root, path, moved)
     if not failed:
         write_json(root / STATE, {"version": DATA_VERSION})
     return failed
-
-
-def _settings(root: Path) -> int:
-    path = root / "settings.json"
-    try:
-        settings = _read(path)
-    except OSError:
-        return 1
-    if not isinstance(settings, dict) or "voice_groups" not in settings:
-        return 0
-    groups = settings.pop("voice_groups")
-    settings.setdefault("model_groups", groups)
-    return _replace(root, path, settings)
 
 
 def _lora_models(root: Path, moved) -> int:
@@ -105,16 +90,10 @@ def _lora_models(root: Path, moved) -> int:
 def _convert(root: Path, path: Path, moved) -> int:
     try:
         value = _read(path)
-    except OSError:
-        return 1
-    renamed = _renamed(value, moved)
-    return 0 if renamed == value else _replace(root, path, renamed)
-
-
-def _replace(root: Path, path: Path, value) -> int:
-    try:
-        _backup(root, path)
-        write_json(path, value)
+        renamed = _renamed(value, moved)
+        if renamed != value:
+            _backup(root, path)
+            write_json(path, renamed)
     except OSError:
         return 1
     return 0

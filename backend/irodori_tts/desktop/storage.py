@@ -81,7 +81,11 @@ def write_json(path: Path, value) -> None:
             json.dump(persist(value), stream, ensure_ascii=False, indent=2)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temp, path)
+        try:
+            os.replace(temp, path)
+        except OSError as exc:
+            # The file that is in use or read-only is the one written to, not the new copy.
+            raise OSError(exc.errno, exc.strerror, str(path)) from exc
     finally:
         temp.unlink(missing_ok=True)
 
@@ -387,6 +391,10 @@ def upgrade_module():
     return project_upgrade
 
 
+class UnconfirmedProject(BusinessError):
+    """The project in a folder may be another one than the one looked for."""
+
+
 class AppStore:
     def __init__(self, root: Path):
         self.root = root.resolve()
@@ -584,9 +592,10 @@ class AppStore:
                 found.append({**entry, "reason": "unreadable", "error": error_message(exc)})
         return found
 
-    def relocate(self, stored: str, folder: Path) -> dict:
+    def relocate(self, stored: str, folder: Path, *, confirmed=False) -> dict:
         """Point a listed project at the folder it was moved to, which must hold the same
-        project."""
+        project. An entry of a version that did not note the ID only has a name to go by: under
+        another one the user must have `confirmed` it (UnconfirmedProject)."""
         if stored not in self.settings["projects"]:
             raise BusinessError(t("storage.project_not_listed"))
         project = read_project(folder)
@@ -595,6 +604,22 @@ class AppStore:
             raise BusinessError(
                 t("storage.another_project_in_folder", name=fmt(project["name"], "", -1))
             )
+        if not expected and not confirmed:
+            name = self._record(stored).get("name")
+            folder_was = Path(stored).name
+            # Folders are named after the project, or after its ID by early versions.
+            if project["name"] != name and folder_was not in {
+                project["name"],
+                folder_name(project["name"]),
+                project["id"],
+            }:
+                raise UnconfirmedProject(
+                    t(
+                        "storage.project_name_differs",
+                        name=fmt(project["name"], "", -1),
+                        expected=fmt(name or folder_was, "", -1),
+                    )
+                )
         self.settings["projects"] = [v for v in self.settings["projects"] if v != stored]
         return self.register(folder)
 

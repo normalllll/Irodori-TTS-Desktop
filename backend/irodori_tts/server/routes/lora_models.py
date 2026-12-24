@@ -88,6 +88,8 @@ class RenameLoraModel(BaseModel):
 def rename(state: State, lora_model_id: str, body: RenameLoraModel):
     """Rename an imported LoRA model (a trained one takes its run's name)."""
     lora_model = imported(state, lora_model_id)
+    if not body.name.strip():
+        raise BusinessError(t("training.enter_a_name"))
     record = read_json(Path(lora_model["metadata"])) or {}
     record["name"] = body.name.strip()
     write_json(Path(lora_model["metadata"]), record)

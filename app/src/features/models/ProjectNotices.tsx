@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { isMessage, showApiError, translateMessage } from '@/api/messages'
+import { ApiError } from '@/api/client'
+import { isMessage, showApiError, translateMessage, type Message } from '@/api/messages'
 import { loraModelKeys } from '@/api/loraModels'
 import {
   ignoreUnlisted,
@@ -13,6 +14,7 @@ import {
   type UnlistedProject,
 } from '@/api/projects'
 import { Button } from '@/components/ui/button'
+import { confirm } from '@/components/ui/confirm'
 import { Popover } from '@/components/ui/popover'
 import { pickFolder } from '@/platform/files'
 
@@ -38,6 +40,14 @@ function useListChange() {
   return { working, run }
 }
 
+/** What to ask when the project in the chosen folder has another name than the one looked for
+ * and nothing else tells them apart. */
+function unconfirmedProject(error: unknown): Message | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null
+  const body = error.body as { unconfirmed?: unknown; error?: unknown } | null | undefined
+  return body?.unconfirmed && isMessage(body.error) ? body.error : null
+}
+
 export const unavailableText = (project: UnavailableProject) =>
   project.reason === 'missing' ? 'page_models.folder_missing' : 'page_models.project_unreadable'
 
@@ -54,7 +64,20 @@ export function UnavailablePopover({
   const locate = async () => {
     const folder = await pickFolder()
     if (!folder) return
-    await run(t('page_models.relocate_failed'), () => relocateProject(project.location, folder))
+    await run(t('page_models.relocate_failed'), async () => {
+      try {
+        await relocateProject(project.location, folder)
+      } catch (failure) {
+        const question = unconfirmedProject(failure)
+        if (!question) throw failure
+        const agreed = await confirm({
+          title: t('page_models.relocate_other_title'),
+          description: `${translateMessage(t, question)}\n${t('page_models.relocate_other_description')}`,
+          confirmLabel: t('page_models.relocate_other_confirm'),
+        })
+        if (agreed) await relocateProject(project.location, folder, true)
+      }
+    })
   }
   const missing = project.reason === 'missing'
   const error = project.error && isMessage(project.error) ? project.error : null

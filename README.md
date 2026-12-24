@@ -149,7 +149,6 @@ old names are refused with an error that gives the new one; nothing runs under a
 | Other parameters | unknown ones were ignored | unknown ones are refused, in the body and in the address |
 | Data folder | `voices/<id>/voice.json` | `lora_models/<id>/lora_model.json` |
 | `generation.json`, `task.json`, `request.json` | `voice`, `voice_id` | `lora_model`, `lora_model_id` |
-| `settings.json` | `voice_groups` | `model_groups` |
 
 `voice_caption`, `voice_captions`, `cfg_voice` and `cfg_scale_voice` keep their names: they
 describe the sound of a voice.

@@ -18,10 +18,11 @@ from . import APP_VERSION
 from .avatars import AVATAR_FILE
 from .base_models import CATALOG, architecture_of_config, normalize_record
 from .file_names import named_path, speech_path
-from .project_upgrade import BACKUP, upgrade_project
+from .project_upgrade import BACKUP, PLAN, upgrade_project
 from .resources import RESOURCE_SPEC, hf_home
 from .storage import (
     CACHE,
+    LOCK,
     folder_name,
     free_folder,
     identity,
@@ -91,7 +92,7 @@ def run_bases(root: Path) -> list[dict]:
 
 
 # What a project package leaves out: what can be made again, and what belongs to this copy.
-LEFT_BEHIND = {"temp", CACHE, ".project.lock", BACKUP}
+LEFT_BEHIND = {"temp", CACHE, LOCK, BACKUP, PLAN}
 
 
 def export_project(root: Path, destination: Path):

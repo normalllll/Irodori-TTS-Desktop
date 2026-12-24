@@ -819,6 +819,37 @@ class ProjectListTests(ServerCase):
         self.assertEqual(self.delete(lora_model).status_code, 200)
         self.assertFalse(root.exists())
 
+    def test_an_entry_without_an_id_is_matched_by_name_or_confirmed(self):
+        lora_model, other = self.create("LoraModel"), self.create("Other")
+        root = Path(lora_model["root"])
+        moved = root.parent / "elsewhere" / "Folder"
+        moved.parent.mkdir()
+        root.rename(moved)
+        # As a version that did not note what it listed left it.
+        settings = self.state.store.settings
+        location = next(v for v in settings["projects"] if v.endswith("LoraModel"))
+        settings["projects"] = [location]
+        settings["project_records"] = {}
+        url = "/v1/projects/unavailable/relocate"
+        body = {"location": location, "folder": other["root"]}
+        asked = self.post(url, body)
+        self.assertEqual(asked.status_code, 409)
+        self.assertEqual(
+            asked.json(),
+            {
+                "error": {
+                    "key": "storage.project_name_differs",
+                    "params": {"name": "Other", "expected": "LoraModel"},
+                },
+                "unconfirmed": True,
+            },
+        )
+        self.assertEqual(settings["projects"], [location])
+        self.assertEqual(self.post(url, {**body, "confirmed": True}).json()["id"], other["id"])
+        settings["projects"], settings["project_records"] = [location], {}
+        answer = self.post(url, {"location": location, "folder": str(moved)})
+        self.assertEqual(answer.json()["id"], lora_model["id"])
+
     def test_a_missing_project_can_be_taken_off_the_list(self):
         lora_model = self.create("LoraModel")
         shutil.rmtree(lora_model["root"])
@@ -1246,6 +1277,12 @@ class TrainingTests(ServerCase):
             f"/v1/lora-models/{lora_model_id}", json={"name": "Renamed"}, headers=AUTH
         )
         self.assertEqual(renamed.json()["name"], "Renamed")
+        blank = self.client.patch(
+            f"/v1/lora-models/{lora_model_id}", json={"name": " \u3000"}, headers=AUTH
+        )
+        self.assertEqual(blank.status_code, 400)
+        self.assertEqual(blank.json()["error"]["key"], "training.enter_a_name")
+        self.assertEqual(self.get(f"/v1/lora-models/{lora_model_id}").json()["name"], "Renamed")
         deleted = self.client.delete(f"/v1/projects/{self.pid}/runs/run-1", headers=AUTH)
         self.assertEqual(deleted.status_code, 200)
         self.assertFalse(self.run_root.exists())

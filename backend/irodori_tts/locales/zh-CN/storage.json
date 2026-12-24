@@ -14,7 +14,9 @@
   "symbolic_links_and_directory_junctions_are_not": "不允许符号链接或目录联接：{p1}",
   "unsupported_project_format_open_it_with_a": "不支持这个项目的格式，请使用兼容版本的应用打开。",
   "project_damaged": "这个项目的 project.json 已损坏，无法读取（{place}）。请用备份恢复这个文件，然后重新打开此页面。项目文件夹中的录音没有改动，其他项目不受影响。",
+  "project_file_read_only": "这个项目来自旧版本，但它的 project.json 是只读的，因此无法升级。没有改动任何文件。请在该文件的属性中取消“只读”，然后重新打开此页面。",
+  "project_name_differs": "这个文件夹里的项目名为“{name}”，不是“{expected}”。",
   "project_upgrade_failed": "无法将项目文件移动到新的文件夹：{file}（{reason}）。没有数据丢失。请关闭正在使用项目文件夹的程序，然后重新打开此页面。",
-  "data_upgrade_incomplete": "有 {count} 个文件未能转换为新格式，可能正被其他程序使用。其中的 LoRA 模型、生成记录或分类暂时不会显示，但没有丢失。请关闭其他程序，然后重新启动本应用再试。",
+  "data_upgrade_incomplete": "有 {count} 个文件未能转换为新格式，可能正被其他程序使用。其中的 LoRA 模型或生成记录暂时不会显示，但没有丢失。请关闭其他程序，然后重新启动本应用再试。",
   "data_upgrade_title": "部分数据尚未转换"
 }

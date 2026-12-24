@@ -98,7 +98,6 @@ LoRA 模型导出为 `<名称>-LoRA.zip`。其中 `adapter_config.json` 和 `ada
 | 其他参数 | 未知参数被忽略 | 请求体和网址里的未知参数都报错 |
 | 数据文件夹 | `voices/<id>/voice.json` | `lora_models/<id>/lora_model.json` |
 | `generation.json`、`task.json`、`request.json` | `voice`、`voice_id` | `lora_model`、`lora_model_id` |
-| `settings.json` | `voice_groups` | `model_groups` |
 
 `voice_caption`、`voice_captions`、`cfg_voice` 和 `cfg_scale_voice` 指声音描述，名称不变。
 

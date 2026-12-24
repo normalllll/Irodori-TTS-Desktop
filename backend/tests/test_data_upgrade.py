@@ -34,7 +34,6 @@ def old_data(root: Path) -> None:
         {
             "theme": "dark",
             "projects": ["projects/voices"],
-            "voice_groups": {"groups": [{"id": "g", "name": "Friends"}], "members": {VOICE: "g"}},
         },
     )
     write(root / "inference_settings.json", {"voice_caption": "低い声", "cfg_voice": 4})
@@ -103,10 +102,6 @@ class DataUpgradeTests(unittest.TestCase):
         store = AppStore(root)
         self.assertEqual(store.settings["theme"], "dark")
         self.assertEqual(store.settings["projects"], ["projects/voices"])
-        self.assertEqual(
-            store.settings["model_groups"],
-            {"groups": [{"id": "g", "name": "Friends"}], "members": {VOICE: "g"}},
-        )
         models = imported_models(store)
         self.assertEqual(set(models), {VOICE, OTHER})
         for name, model in models.items():
@@ -144,7 +139,6 @@ class DataUpgradeTests(unittest.TestCase):
         """The backup holds each rewritten file as it was."""
         backup = tree(self.root / BACKUP)
         self.assertEqual(backup, {name: self.before[name] for name in backup})
-        self.assertIn("settings.json", backup)
         self.assertIn(f"voices/{VOICE}/voice.json", backup)
         self.assertIn("generations/a/generation.json", backup)
 
@@ -226,7 +220,7 @@ class DataUpgradeTests(unittest.TestCase):
         read_text = Path.read_text
 
         def held(path, *args, **kwargs):
-            if path.name == "settings.json":
+            if path.name == "task.json":
                 raise PermissionError("in use")
             return read_text(path, *args, **kwargs)
 

@@ -146,11 +146,13 @@ export const importProjectPackage = (archive: string) =>
 export const openProjectFolder = (folder: string) =>
   api.post<Schema<'ProjectList'>>('/v1/projects/open', { folder } satisfies Schema<'AddProjects'>)
 
-/** Points the list at the folder a project was moved to, which must hold the same project. */
-export const relocateProject = (location: string, folder: string) =>
+/** Points the list at the folder a project was moved to, which must hold the same project.
+ * Where only the names can tell and they differ, the user must have confirmed it. */
+export const relocateProject = (location: string, folder: string, confirmed = false) =>
   api.post<Project>('/v1/projects/unavailable/relocate', {
     location,
     folder,
+    confirmed,
   } satisfies Schema<'RelocateProject'>)
 
 /** Takes a project that cannot be opened off the list; nothing on disk is touched. */

@@ -15,6 +15,7 @@ may want to go back copies the project's folder before the upgrade."""
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 
@@ -40,7 +41,8 @@ OLD_VERSION = 1
 BACKUP = "project.v1.json"
 OLD_RECORDINGS, OLD_PREPROCESSED, OLD_CACHE = "source", "initialized", "temp/cache"
 # {path below the project before: path after}, for every recording; there while the files move.
-PLAN = "temp/upgrade.json"
+# Not in temp/, which people empty by hand.
+PLAN = "upgrade-plan.json"
 
 
 def needs_upgrade(root: Path) -> bool:
@@ -55,6 +57,9 @@ def upgrade_project(root: Path) -> None:
     with project_lock(root):
         if not needs_upgrade(root):
             return
+        if not os.access(root / "project.json", os.W_OK):
+            # It is what the upgrade writes last: nothing is moved that would wait for it.
+            raise BusinessError(t("storage.project_file_read_only"))
         try:
             _upgrade(root)
         except OSError as exc:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import tempfile
 import unittest
@@ -244,6 +245,57 @@ class ProjectUpgradeTests(unittest.TestCase):
                     break
                 step += 1
             self.assertGreater(step, 15)
+
+    def test_emptying_temp_between_two_attempts_loses_no_recording(self):
+        rename = Path.rename
+        left = 3
+
+        def held(path, target):
+            nonlocal left
+            if left == 0:
+                raise PermissionError(13, "in use", str(path))
+            left -= 1
+            return rename(path, target)
+
+        before = [
+            (i["text"], i["sha256"]) for i in read_json(self.root / "project.json")["materials"]
+        ]
+        with patch.object(Path, "rename", held), self.assertRaises(BusinessError):
+            upgrade_project(self.root)
+        shutil.rmtree(self.root / "temp")
+        upgrade_project(self.root)
+        items = load_project(self.root)["materials"]
+        self.assertEqual([(i["text"], i["sha256"]) for i in items], before)
+        for item in items:
+            if item["file_name"] != "missing.wav":
+                self.assertEqual(digest(self.root / item["path"]), item["sha256"])
+        self.assertFalse((self.root / PLAN).exists())
+
+    @unittest.skipUnless(os.name == "nt", "elsewhere a read-only file can be replaced")
+    def test_a_read_only_project_file_is_named_before_anything_moves(self):
+        path = self.root / "project.json"
+        before = tree(self.root)
+        path.chmod(0o444)
+        with self.assertRaises(BusinessError) as refused:
+            upgrade_project(self.root)
+        self.assertEqual(refused.exception.message.key, "storage.project_file_read_only")
+        self.assertIn("project.json", str(refused.exception))
+        self.assertEqual(tree(self.root), before)
+        path.chmod(0o666)
+        upgrade_project(self.root)
+        self.assertEqual(load_project(self.root)["format_version"], PROJECT_VERSION)
+
+    def test_a_project_file_in_use_is_named_and_not_its_new_copy(self):
+        replace = os.replace
+
+        def held(source, target):
+            if Path(target).name == "project.json":
+                raise PermissionError(13, "in use", str(source))
+            replace(source, target)
+
+        with patch.object(storage.os, "replace", held), self.assertRaises(BusinessError) as failed:
+            upgrade_project(self.root)
+        self.assertEqual(failed.exception.message.params["file"].value, "project.json")
 
     def test_a_file_that_took_a_planned_name_is_left_alone(self):
         with patch("irodori_tts.desktop.project_upgrade._move_recordings", side_effect=OSError):

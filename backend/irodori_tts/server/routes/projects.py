@@ -43,6 +43,7 @@ from irodori_tts.desktop.messages import BusinessError, fmt, t
 from irodori_tts.desktop.splitting import MAX_SEGMENT
 from irodori_tts.desktop.storage import (
     PREPROCESSED,
+    UnconfirmedProject,
     create_project,
     delete_project,
     load_project,
@@ -222,6 +223,9 @@ class RelocateProject(BaseModel):
 
     location: str
     folder: str
+    # The user says it is the project, although its name is another one and the list does not
+    # know the ID to tell.
+    confirmed: bool = False
 
 
 @router.post("/v1/projects/unavailable/relocate", response_model=Project)
@@ -231,7 +235,10 @@ def relocate(state: State, body: RelocateProject):
     folder = Path(body.folder)
     if not (folder / "project.json").is_file():
         raise BusinessError(t("api.no_projects_found"))
-    project = state.store.relocate(body.location, folder)
+    try:
+        project = state.store.relocate(body.location, folder, confirmed=body.confirmed)
+    except UnconfirmedProject as exc:
+        raise ApiError(409, exc.message, unconfirmed=True) from exc
     return project_view(state, folder.resolve(), project)
 
 

@@ -830,7 +830,8 @@ export interface paths {
     post?: never
     /**
      * Delete
-     * @description Take a project off the list; with `files`, delete its folder too.
+     * @description Take a project off the list; with `files`, delete its folder too. A project whose
+     *     files cannot all be deleted stays on the list, to be deleted again.
      */
     delete: operations['delete_v1_projects__project_id__delete']
     options?: never
@@ -2884,6 +2885,11 @@ export interface components {
       location: string
       /** Folder */
       folder: string
+      /**
+       * Confirmed
+       * @default false
+       */
+      confirmed: boolean
     }
     /** Removed */
     Removed: {

@@ -348,7 +348,8 @@ const seedUnavailable = (): UnavailableProject[] => [
   {
     location: 'D:\\Voices\\rin',
     root: 'D:\\Voices\\rin',
-    id: 'p-rin',
+    // Listed by a version that did not note which project it was.
+    id: null,
     name: 'rin · Audiobook',
     reason: 'missing',
     error: null,
@@ -855,9 +856,25 @@ export const modelsHandlers: HttpHandler[] = [
   http.post(
     mockUrl('/v1/projects/unavailable/relocate'),
     guarded(async ({ request }) => {
-      const { location, folder } = (await request.json()) as { location: string; folder: string }
+      const { location, folder, confirmed } = (await request.json()) as {
+        location: string
+        folder: string
+        confirmed?: boolean
+      }
       const found = unavailable.find((item) => item.location === location)
       if (!found) return error(400, 'storage.project_not_listed')
+      if (!found.id && !confirmed) {
+        return HttpResponse.json(
+          {
+            error: {
+              key: 'storage.project_name_differs',
+              params: { name: 'Folder', expected: found.name },
+            },
+            unconfirmed: true,
+          },
+          { status: 409 },
+        )
+      }
       unavailable = unavailable.filter((item) => item !== found)
       const project: MockProject = {
         ...seedProjects()[3]!,
