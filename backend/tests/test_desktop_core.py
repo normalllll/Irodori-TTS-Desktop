@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import time
+import tomllib
 import types
 import unittest
 import zipfile
@@ -1908,6 +1909,20 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertIn("tokenizers==0.22.2", asr.ADDONS["qwen3-asr"].packages)
         self.assertFalse(asr.ADDONS["funasr"].replaces)
         self.assertFalse(any(p.startswith("transformers") for p in asr.ADDONS["funasr"].packages))
+
+    def test_what_funasr_imports_comes_from_the_addon_or_the_application(self):
+        # funasr skips each of its modules that cannot be imported, so a missing package only
+        # shows as a model class that does not exist.
+        needed = {
+            "hydra-core", "omegaconf", "kaldiio", "jieba", "jaconv", "jamo", "torch-complex",
+            "tiktoken", "rapidfuzz", "six", "librosa", "soundfile", "scipy", "transformers",
+        }  # fmt: skip
+        carried = {package.split("==")[0] for package in asr.ADDONS["funasr"].packages}
+        lock = tomllib.loads(
+            (Path(__file__).resolve().parents[1] / "uv.lock").read_text(encoding="utf-8")
+        )
+        shipped = {package["name"] for package in lock["package"]}
+        self.assertEqual(needed - carried - shipped, set())
 
     def test_saved_choices_fall_back_and_the_check_differs_from_the_main(self):
         self.assertEqual(asr.choice({}), ("whisper-large-v3", "qwen3-asr"))

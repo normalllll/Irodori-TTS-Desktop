@@ -67,6 +67,7 @@ ADDONS = {
             "torch-complex==0.4.4",
             "tiktoken==0.14.0",
             "rapidfuzz==3.14.5",
+            "six==1.17.0",
         ),
         55 * 1024**2,
         replaces=False,
