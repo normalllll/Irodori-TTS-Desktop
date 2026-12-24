@@ -11,6 +11,21 @@ describe('translations', () => {
     )
   })
 
+  it('never shows a key instead of a text', async () => {
+    const shown = (language: string, node: object, prefix = ''): string[] =>
+      Object.entries(node).flatMap(([name, value]) => {
+        if (typeof value === 'object') return shown(language, value as object, `${prefix}${name}.`)
+        const key = prefix + name
+        const text = i18n.getFixedT(language)(key, { count: 2 })
+        return !text.trim() || text === key ? [`${language}: ${key}`] : []
+      })
+    expect(
+      Object.entries(resources).flatMap(([language, { translation }]) =>
+        shown(language, translation),
+      ),
+    ).toEqual([])
+  })
+
   it('fills single-brace placeholders and picks plural forms', async () => {
     await i18n.changeLanguage('en')
     expect(i18n.t('app_shell.backend_exited', { code: 1 })).toContain('(code 1)')

@@ -5,6 +5,8 @@
  * - every language has the same keys;
  * - every key named in the code exists;
  * - every key is named somewhere, in full or by a template (`page_models.step_${step}`);
+ * - no text is empty: the app would show its key instead;
+ * - a text has the same placeholders in every language, and a counted one every plural form;
  * - no text has an ellipsis: it reads as if it had been cut off;
  * - a renamed key kept for old records (`moved_messages.py`) leads to a key that exists.
  *
@@ -33,9 +35,9 @@ const ELLIPSIS_ALLOWED = new Set([
 
 type Node = { [name: string]: string | Node }
 
-function flatten(prefix: string, node: Node, into: Set<string>): Set<string> {
+function flatten(prefix: string, node: Node, into: Map<string, string>): Map<string, string> {
   for (const [name, value] of Object.entries(node)) {
-    if (typeof value === 'string') into.add(prefix + name)
+    if (typeof value === 'string') into.set(prefix + name, value)
     else flatten(`${prefix}${name}.`, value, into)
   }
   return into
@@ -43,19 +45,33 @@ function flatten(prefix: string, node: Node, into: Set<string>): Set<string> {
 
 const problems: string[] = []
 
-/** The keys as the code names them: a counted text is one key, not one for each plural form. */
-async function keysOf(language: string): Promise<Set<string>> {
-  const written = new Set<string>()
+const placeholders = (text: string) =>
+  [...new Set([...text.matchAll(/\{(\w+)/g)].map(([, name]) => name!))].sort().join(', ')
+
+/** The keys as the code names them, each with its placeholders: a counted text is one key, not one
+ * for each plural form. */
+async function keysOf(language: string): Promise<Map<string, string>> {
+  const written = new Map<string, string>()
   for (const file of await readdir(path.join(locales, language))) {
     const text = await readFile(path.join(locales, language, file), 'utf8')
     flatten(`${path.basename(file, '.json')}.`, JSON.parse(text) as Node, written)
     for (const line of text.split('\n'))
       if (ELLIPSIS.test(line)) problems.push(`${language}/${file}: ellipsis in ${line.trim()}`)
   }
-  const keys = new Set<string>()
-  for (const key of written) {
+  const forms = new Intl.PluralRules(language).resolvedOptions().pluralCategories
+  const keys = new Map<string, string>()
+  for (const [key, text] of written) {
+    if (!text.trim()) problems.push(`${language}: ${key} is empty`)
     const base = key.replace(/_(one|other)$/, '')
-    keys.add(written.has(`${base}_other`) ? base : key)
+    const counted = written.has(`${base}_other`)
+    // The form for one may leave the number out; the other names everything.
+    if (!counted || key.endsWith('_other')) keys.set(counted ? base : key, placeholders(text))
+    if (!counted && key.endsWith('_one') && text.includes('{count}'))
+      problems.push(`${language}: ${key} has no ${base}_other`)
+    if (counted) {
+      for (const form of forms)
+        if (!written.has(`${base}_${form}`)) problems.push(`${language}: no ${base}_${form}`)
+    }
   }
   return keys
 }
@@ -82,10 +98,15 @@ async function sources(): Promise<{ name: string; text: string }[]> {
 }
 
 const [english, ...others] = await Promise.all(['en', 'zh-CN'].map(keysOf))
-const keys = english!
+const keys = new Set(english!.keys())
 for (const other of others) {
-  for (const key of keys.difference(other)) problems.push(`only in en: ${key}`)
-  for (const key of other.difference(keys)) problems.push(`not in en: ${key}`)
+  for (const [key, names] of english!) {
+    const found = other.get(key)
+    if (found === undefined) problems.push(`only in en: ${key}`)
+    else if (found !== names)
+      problems.push(`${key}: placeholders ${names} in en, ${found} beside it`)
+  }
+  for (const key of new Set(other.keys()).difference(keys)) problems.push(`not in en: ${key}`)
 }
 
 const namespaces = [...new Set([...keys].map((key) => key.split('.')[0]))].join('|')

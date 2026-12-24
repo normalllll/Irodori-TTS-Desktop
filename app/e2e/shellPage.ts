@@ -1,6 +1,7 @@
 import { expect } from 'bun:test'
 import path from 'node:path'
 import type { Browser, Page, ViewportSize } from 'playwright-core'
+import { catalogues } from '../src/i18n/catalogues'
 
 export const SIZES = {
   laptop: { width: 1280, height: 688 },
@@ -37,8 +38,21 @@ export async function openApp(
 /** The idle mock scenarios take the simulated trainings out within their first ticks. */
 export const settle = (page: Page) => page.waitForTimeout(2000)
 
+const keysOf = (node: object, prefix: string): string[] =>
+  Object.entries(node).flatMap(([name, value]) =>
+    typeof value === 'object' ? keysOf(value as object, `${prefix}${name}.`) : [prefix + name],
+  )
+const KEYS = new Set(keysOf(catalogues.en, '').map((key) => key.replace(/_(one|other)$/, '')))
+
+/** No translation key where its text should be. */
+export async function expectNoKeys(page: Page) {
+  const text = await page.locator('body').innerText()
+  expect((text.match(/\w+(?:\.\w+)+/g) ?? []).filter((word) => KEYS.has(word))).toEqual([])
+}
+
 /** No sideways scrolling anywhere, and no button or single line of text cut off. */
 export async function expectNothingCut(page: Page, within = 'body') {
+  await expectNoKeys(page)
   const problems = await page.locator(within).evaluate((root) => {
     const found: string[] = []
     const label = (element: Element) =>

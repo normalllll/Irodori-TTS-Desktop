@@ -124,16 +124,20 @@ function Computer({ downloads }: { downloads: Downloads }) {
   )
 }
 
+/** Stands in a sentence for the control that goes there. */
+const SLOT = '\u0000'
+
 function ComputeSource({ sources }: { sources: readonly PytorchSource[] }) {
   const { t } = useTranslation()
   const settings = useSettings().data?.settings
   if (!settings || sources.length === 0) return null
+  // The choice stands where the language puts it; there may be no words on one side.
+  const [before, after] = t('pytorch.download_from', { source: SLOT }).split(SLOT)
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-fg">
-      {t('pytorch.from_before')}
+      {before?.trim()}
       <PytorchSourceSelect settings={settings} sources={sources} className="w-52" />
-      {/* Words after the choice, when required by the locale. */}
-      {t('pytorch.from_after')}
+      {after?.trim()}
     </span>
   )
 }

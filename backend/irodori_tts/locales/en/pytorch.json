@@ -3,7 +3,7 @@
   "download_failed": "Could not download {name} from pytorch.org or the Aliyun mirror ({reason}). Check the network connection and try again.",
   "downloading": "Downloading the PyTorch runtime: {done} / {total} GB",
   "file_missing": "{path} no longer exists.",
-  "from_before": "Download from",
+  "download_from": "Download from {source}",
   "import": "Import wheels",
   "import_failed_title": "Could not import the PyTorch runtime",
   "import_filter": "PyTorch wheels",
@@ -23,6 +23,5 @@
   "title": "PyTorch runtime",
   "unpacking": "Unpacking the PyTorch runtime: {done} / {total} GB",
   "verifying": "Verifying the downloaded files: {done} / {total} GB",
-  "wheels_missing": "Also pick {names}.",
-  "from_after": ""
+  "wheels_missing": "Also pick {names}."
 }
