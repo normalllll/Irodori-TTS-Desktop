@@ -7,6 +7,8 @@ import { LIST_ITEM, POPUP } from './popup'
 export interface SelectOption<T extends string> {
   value: T
   label: ReactNode
+  /** A second line in the list, which the closed field leaves out. */
+  detail?: ReactNode
   disabled?: boolean
 }
 
@@ -68,9 +70,12 @@ export function Select<T extends string>({
                   disabled={option.disabled}
                   className={LIST_ITEM}
                 >
-                  <BaseSelect.ItemText className="min-w-0 flex-1">
-                    {option.label}
-                  </BaseSelect.ItemText>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <BaseSelect.ItemText className="min-w-0">{option.label}</BaseSelect.ItemText>
+                    {option.detail && (
+                      <span className="text-xs font-medium text-muted">{option.detail}</span>
+                    )}
+                  </span>
                   <BaseSelect.ItemIndicator className="flex shrink-0 text-accent-text">
                     <Checkmark16Regular aria-hidden />
                   </BaseSelect.ItemIndicator>

@@ -9,6 +9,12 @@ import { showNotice } from '@/components/ui/toasts'
 import { onTaskEvent } from '@/api/taskEvents'
 import { applyDownloadEvent, seedFromTasks, useDownloadStore } from '@/features/start/downloadStore'
 import { DOWNLOAD_KINDS } from '@/features/start/logic'
+import {
+  keepResult,
+  skippedSummary,
+  transcriptionResult,
+  transcriptionSummary,
+} from '@/features/models/transcription'
 import { useBackendStore } from '@/stores/backend'
 import { useTaskStore } from '@/stores/tasks'
 import { eventsFromTasks } from './statusState'
@@ -74,6 +80,16 @@ export function useTaskSync(): void {
       if (event.kind === 'import_models' && event.event === 'result') {
         showNotice(t('page_start.import_done_title'), importSummary(t, event))
       }
+      const transcribed = transcriptionResult(event)
+      // The project's own page keeps the result in view; anywhere else a notice tells of it.
+      if (transcribed && !keepResult(transcribed)) {
+        showNotice(
+          t('page_models.result_title'),
+          [transcriptionSummary(t, transcribed), skippedSummary(t, transcribed)]
+            .filter(Boolean)
+            .join(' '),
+        )
+      }
     })
     // The link to the backend empties the store when it reconnects.
     const stopStore = useTaskStore.subscribe((state, previous) => {
@@ -95,5 +111,6 @@ export function useTaskSync(): void {
   const current = useDownloadStore((state) => state.current)
   useEffect(() => {
     void queryClient.invalidateQueries({ queryKey: resourceKeys.resources })
+    void queryClient.invalidateQueries({ queryKey: resourceKeys.asr })
   }, [current, queryClient])
 }

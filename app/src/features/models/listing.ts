@@ -32,11 +32,12 @@ const STATUS_RANK: Record<ProjectState['kind'], number> = {
   training: 0,
   preprocessing: 1,
   transcribing: 2,
-  trained: 3,
-  unusable: 4,
-  ready: 5,
-  untrained: 6,
-  empty: 7,
+  downloading: 3,
+  trained: 4,
+  unusable: 5,
+  ready: 6,
+  untrained: 7,
+  empty: 8,
 }
 
 const later = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0)

@@ -1464,6 +1464,7 @@ def run_import(
             print(error_message(exc), flush=True)
     return {
         "status": "completed",
+        "project": str(root),
         "imported": len(items),
         "included": sum(item["included"] for item in items),
         "needs_review": sum(bool((item.get("asr") or {}).get("needs_review")) for item in items),

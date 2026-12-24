@@ -2,12 +2,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/api/messages'
-import { importCandidates, importVoice, voiceKeys } from '@/api/models'
+import { importCandidates, importVoice, voiceKeys, type ImportCandidate } from '@/api/models'
 import { createProject, importProjectPackage, openProjectFolder, projectKeys } from '@/api/projects'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose } from '@/components/ui/dialog'
 import { TextField } from '@/components/ui/text-field'
 import { pickFiles, pickFolder } from '@/platform/files'
+import { ImportChoice } from './ImportChoice'
 import type { ModelKey } from './ModelList'
 
 /** Names a new model; also opens a project folder or imports a project or model package. */
@@ -25,8 +26,21 @@ export function NewModelDialog({
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [working, setWorking] = useState(false)
+  // A package that holds several models: which of them to import.
+  const [choice, setChoice] = useState<{
+    source: string
+    candidates: ImportCandidate[]
+    chosen: string[]
+  } | null>(null)
 
-  const run = async (action: () => Promise<ModelKey | null>) => {
+  const close = () => {
+    setChoice(null)
+    setError(null)
+    onClose()
+  }
+
+  /** Runs `action` and opens the model it answers with; undefined leaves the dialog as it is. */
+  const run = async (action: () => Promise<ModelKey | null | undefined>) => {
     setWorking(true)
     setError(null)
     try {
@@ -35,7 +49,9 @@ export function NewModelDialog({
         client.invalidateQueries({ queryKey: projectKeys.all }),
         client.invalidateQueries({ queryKey: voiceKeys.all }),
       ])
+      if (key === undefined) return
       setName('')
+      setChoice(null)
       onCreated(key)
     } catch (failure) {
       setError(apiErrorMessage(t, failure))
@@ -74,18 +90,78 @@ export function NewModelDialog({
       const source = files?.[0]
       if (!source) return null
       const { candidates } = await importCandidates(source)
-      const usable = candidates.find((candidate) => !candidate.problem)
-      if (!usable) {
-        const problem = candidates[0]?.problem
-        throw new Error(typeof problem === 'string' ? problem : t('page_models.nothing_to_import'))
+      if (!candidates.length) throw new Error(t('page_models.nothing_to_import'))
+      const usable = candidates.filter((candidate) => !candidate.problem)
+      if (candidates.length === 1 && usable[0]) {
+        return `voice:${(await importVoice(source, usable[0].folder)).id}` as const
       }
-      return `voice:${(await importVoice(source, usable.folder)).id}` as const
+      setChoice({ source, candidates, chosen: usable.slice(0, 1).map((item) => item.folder) })
+      return undefined
     })
+
+  /** Imports what was chosen. A model that turns out unusable stays in the list with its
+   * reason; the dialog closes once nothing is left to say. */
+  const importChosen = () =>
+    run(async () => {
+      if (!choice) return undefined
+      const failed = new Map<string, ImportCandidate['problem']>()
+      let last: ModelKey | undefined
+      for (const folder of choice.chosen) {
+        try {
+          last = `voice:${(await importVoice(choice.source, folder)).id}`
+        } catch (failure) {
+          failed.set(folder, apiErrorMessage(t, failure))
+        }
+      }
+      if (!failed.size) return last
+      setChoice({
+        source: choice.source,
+        chosen: [],
+        candidates: choice.candidates
+          .filter((item) => !choice.chosen.includes(item.folder) || failed.has(item.folder))
+          .map((item) => ({ ...item, problem: failed.get(item.folder) ?? item.problem })),
+      })
+      return undefined
+    })
+
+  if (choice) {
+    return (
+      <Dialog
+        open={open}
+        onOpenChange={(next) => !next && close()}
+        title={t('page_models.choose_models')}
+        description={t('page_models.choose_models_hint')}
+        footer={
+          <>
+            <Button size="pill" onClick={() => setChoice(null)}>
+              {t('page_models.back')}
+            </Button>
+            <Button
+              variant="primary"
+              size="pill"
+              disabled={!choice.chosen.length || working}
+              onClick={() => void importChosen()}
+            >
+              {t('page_models.import_chosen', { count: choice.chosen.length })}
+            </Button>
+          </>
+        }
+      >
+        <ImportChoice
+          candidates={choice.candidates}
+          chosen={choice.chosen}
+          disabled={working}
+          onChange={(chosen) => setChoice({ ...choice, chosen })}
+        />
+        {error && <p className="m-0 pt-3 text-xs font-bold text-danger-text">{error}</p>}
+      </Dialog>
+    )
+  }
 
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={(next) => !next && close()}
       title={t('page_models.new_model')}
       description={t('page_models.new_model_hint')}
       footer={

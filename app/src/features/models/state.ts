@@ -13,6 +13,8 @@ export type ProjectState =
   | { kind: 'training'; percent: number }
   | { kind: 'preprocessing' }
   | { kind: 'transcribing' }
+  /** Fetching the models a transcription needs. */
+  | { kind: 'downloading' }
   | { kind: 'trained'; step: number }
   | { kind: 'unusable'; problem: VoiceProblem }
   | { kind: 'ready'; count: number }
@@ -77,6 +79,12 @@ export function projectTask(
   return tasks?.find((task) => isActiveTask(task) && same(task.project))
 }
 
+/** Tasks a project waits for while its transcription models are fetched. */
+const DOWNLOADS: ReadonlySet<string> = new Set(['addon', 'models'])
+
+export const isDownload = (task: Pick<TaskView, 'kind'> | undefined): boolean =>
+  !!task && DOWNLOADS.has(task.kind)
+
 export function projectState(
   project: Pick<ProjectSummary, 'count' | 'initialized'>,
   task: Pick<TaskView, 'kind' | 'step' | 'total'> | undefined,
@@ -89,7 +97,8 @@ export function projectState(
     }
   }
   if (task?.kind === 'initialize') return { kind: 'preprocessing' }
-  if (task && ['transcribe', 'addon', 'models'].includes(task.kind)) return { kind: 'transcribing' }
+  if (task?.kind === 'transcribe') return { kind: 'transcribing' }
+  if (task && DOWNLOADS.has(task.kind)) return { kind: 'downloading' }
   if (trained?.problem) return { kind: 'unusable', problem: trained.problem }
   if (trained) return { kind: 'trained', step: trained.step }
   if (project.count === 0) return { kind: 'empty' }
@@ -101,6 +110,7 @@ export const PROJECT_STATE_TONE: Record<ProjectState['kind'], Tone> = {
   training: 'pink',
   preprocessing: 'accent',
   transcribing: 'accent',
+  downloading: 'accent',
   trained: 'ok',
   unusable: 'warn',
   ready: 'accent',

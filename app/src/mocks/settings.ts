@@ -2,7 +2,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw'
 import type { SettingsPatch, SettingsResponse, StorageEntry } from '@/api/settings'
 import { useSettingsStore } from '@/stores/settings'
 import { mockUrl, refusal } from './http'
-import { mockEnvironment } from './start'
+import { mockAsrChoice, mockEnvironment } from './start'
 
 type Settings = SettingsResponse['settings']
 
@@ -17,7 +17,7 @@ const settings: Settings = {
   api_enabled: false,
   api_port: 7863,
   project_root: 'projects',
-  asr: { main: 'whisper-large-v3', check: 'qwen3-asr' },
+  asr: mockAsrChoice,
   ui: {},
 }
 
@@ -101,7 +101,9 @@ export const settingsHandlers: HttpHandler[] = [
   http.patch(
     mockUrl('/v1/settings'),
     guard(async (request) => {
-      Object.assign(settings, (await request.json()) as SettingsPatch)
+      const { asr, ...changes } = (await request.json()) as SettingsPatch
+      if (asr) Object.assign(mockAsrChoice, asr)
+      Object.assign(settings, changes)
       return HttpResponse.json(response())
     }),
   ),

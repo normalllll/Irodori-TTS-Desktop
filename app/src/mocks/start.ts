@@ -104,9 +104,7 @@ const CATALOGUE: Entry[] = [
   },
 ]
 
-const ASR: AsrResponse = {
-  main: 'whisper-large-v3',
-  check: 'qwen3-asr',
+const ASR: Pick<AsrResponse, 'addons' | 'backends'> = {
   addons: [],
   backends: [
     ['whisper-large-v3', 'Whisper large-v3', 5.0, true],
@@ -119,9 +117,39 @@ const ASR: AsrResponse = {
     vram: vram as number,
     size: 3_000_000_000,
     models_ready: false,
+    ready: false,
     recommended: recommended as boolean,
     hint: '',
   })),
+}
+
+/** The transcription models with the saved choice as far as it is installed. */
+function asrResponse(): AsrResponse {
+  const backends = ASR.backends.map((backend) => ({
+    ...backend,
+    size: entry(backend.key).size,
+    models_ready: installed.has(backend.key),
+    ready: installed.has(backend.key),
+  }))
+  const { main, check } = mockAsrChoice
+  const ready = (key: string) => installed.has(key)
+  const first = backends.find((backend) => backend.ready)?.key ?? null
+  const useMain = ready(main) ? main : ready(check) ? check : first
+  const useCheck = useMain && ready(check) && check !== useMain ? check : 'none'
+  return { main, check, use_main: useMain, use_check: useCheck, addons: ASR.addons, backends }
+}
+
+/** The saved choice, which the settings mock changes. */
+export const mockAsrChoice = { main: 'whisper-large-v3', check: 'qwen3-asr' }
+
+/** What a transcription would use, and what it would have to download. */
+export function mockTranscription() {
+  const asr = asrResponse()
+  const main = asr.backends.find((backend) => backend.key === asr.main)!
+  return {
+    needed: asr.use_main ? [] : [{ key: main.key, title: main.title, size: main.size }],
+    check: asr.use_check !== 'none',
+  }
 }
 
 interface Download {
@@ -164,10 +192,12 @@ export function resetStartMock(next: Scenario = 'training'): void {
     next === 'ready'
       ? [COMPUTE, 'speech', 'variant:v5-small:low_vram', 'whisper-large-v3', 'qwen3-asr']
       : next === 'failed'
-        ? [COMPUTE, 'speech', 'whisper-large-v3']
+        ? [COMPUTE, 'speech']
         : next === 'missing'
           ? []
-          : [COMPUTE],
+          : next === 'training'
+            ? [COMPUTE, 'whisper-large-v3', 'qwen3-asr']
+            : [COMPUTE],
   )
   if (next === 'failed') failed = { id: 'mock-download-failed', item: 'qwen3-asr' }
   if (next === 'downloading') {
@@ -420,7 +450,7 @@ export const startHandlers: HttpHandler[] = [
   ),
   http.get(
     mockUrl('/v1/asr'),
-    guard(() => HttpResponse.json(ASR)),
+    guard(() => HttpResponse.json(asrResponse())),
   ),
   http.post(
     mockUrl('/v1/resources/downloads'),

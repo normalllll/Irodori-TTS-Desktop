@@ -1,5 +1,12 @@
 import { http, HttpResponse, type HttpHandler } from 'msw'
-import type { Material, Project, ProjectSummary, TaskView } from '@/api/projects'
+import type {
+  Material,
+  Project,
+  ProjectSummary,
+  TaskView,
+  UnavailableProject,
+  UnlistedProject,
+} from '@/api/projects'
 import type { Run, TrainValues } from '@/api/training'
 import type { Voice } from '@/api/models'
 import { emitTaskEvent } from '@/api/taskEvents'
@@ -7,7 +14,7 @@ import type { TaskEvent } from '@/api/types'
 import { useTaskStore } from '@/stores/tasks'
 import { mockWav } from './audio'
 import { mockUrl, refusal } from './http'
-import { mockComputeReady } from './start'
+import { mockComputeReady, mockTranscription } from './start'
 
 /**
  * The models page's backend: projects with their recordings, preprocessing, training runs and
@@ -66,6 +73,8 @@ function materials(prefix: string, lines: string[], count: number, start = 0): M
       not_japanese: false,
       sha256: `${prefix}-${number}-audio`,
       transcribing: false,
+      edited: false,
+      protected: false,
     }
   })
 }
@@ -110,6 +119,9 @@ function seedProjects(): MockProject[] {
   const yui = materials('yui', LINES, 86)
   yui[1]!.style_captions = ['Shy, asking quietly', 'Hesitant and playful']
   for (const index of [2, 5, 8]) yui[index]!.needs_review = true
+  // Two transcripts a person corrected, and one from before that was recorded.
+  for (const index of [0, 1]) Object.assign(yui[index]!, { edited: true, protected: true })
+  Object.assign(yui[3]!, { edited: null, protected: true })
   // A line in another language: the transcription heard it and flagged it.
   yui[5]!.not_japanese = true
 
@@ -315,7 +327,24 @@ function seedVoices(): Voice[] {
   ]
 }
 
+const seedUnavailable = (): UnavailableProject[] => [
+  {
+    location: 'D:\\Voices\\rin',
+    root: 'D:\\Voices\\rin',
+    id: 'p-rin',
+    name: 'rin · Audiobook',
+    reason: 'missing',
+    error: null,
+  },
+]
+
+const seedUnlisted = (): UnlistedProject[] => [
+  { id: 'p-hina', name: 'hina · Test lines', root: 'C:\\Irodori\\projects\\hina' },
+]
+
 let projects = seedProjects()
+let unavailable = seedUnavailable()
+let unlisted = seedUnlisted()
 let runs = seedRuns()
 let voices = seedVoices()
 const tasks = new Map<string, MockTask>()
@@ -326,6 +355,8 @@ export function resetModelsMock(): void {
   for (const timer of timers) clearInterval(timer)
   timers.clear()
   projects = seedProjects()
+  unavailable = seedUnavailable()
+  unlisted = seedUnlisted()
   runs = seedRuns()
   voices = seedVoices()
   tasks.clear()
@@ -635,6 +666,8 @@ function summary(project: MockProject): ProjectSummary {
   }
 }
 
+const projectList = () => ({ projects: projects.map(summary), unavailable, unlisted })
+
 function runView(run: MockRun): Run {
   const view: Partial<MockRun> = { ...run }
   delete view.checkpoints
@@ -794,7 +827,43 @@ export const modelsHandlers: HttpHandler[] = [
 
   http.get(
     mockUrl('/v1/projects'),
-    guarded(() => json({ projects: projects.map(summary) })),
+    guarded(() => json(projectList())),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/unavailable/relocate'),
+    guarded(async ({ request }) => {
+      const { location, folder } = (await request.json()) as { location: string; folder: string }
+      const found = unavailable.find((item) => item.location === location)
+      if (!found) return error(400, 'storage.project_not_listed')
+      unavailable = unavailable.filter((item) => item !== found)
+      const project: MockProject = {
+        ...seedProjects()[3]!,
+        id: found.id ?? 'p-found',
+        name: found.name,
+        root: folder,
+      }
+      projects.push(project)
+      return json(project)
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/unavailable/remove'),
+    guarded(async ({ request }) => {
+      const { location } = (await request.json()) as { location: string }
+      unavailable = unavailable.filter((item) => item.location !== location)
+      return json({ ok: true })
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/unlisted/ignore'),
+    guarded(async ({ request }) => {
+      const { ids } = (await request.json()) as { ids: string[] }
+      unlisted = unlisted.filter((item) => !ids.includes(item.id))
+      return json({ ok: true })
+    }),
   ),
 
   http.post(
@@ -821,7 +890,15 @@ export const modelsHandlers: HttpHandler[] = [
 
   http.post(
     mockUrl('/v1/projects/open'),
-    guarded(() => json({ projects: projects.map(summary) })),
+    guarded(async ({ request }) => {
+      const { folder } = (await request.json()) as { folder: string }
+      const found = unlisted.find((item) => item.root === folder)
+      if (found) {
+        unlisted = unlisted.filter((item) => item !== found)
+        projects.push({ ...seedProjects()[4]!, ...found })
+      }
+      return json(projectList())
+    }),
   ),
 
   http.post(
@@ -904,6 +981,8 @@ export const modelsHandlers: HttpHandler[] = [
       const refused = busy(project)
       if (refused) return refused
       const edit = (await request.json()) as Partial<Material> & { reviewed?: boolean }
+      if (edit.reviewed || (typeof edit.text === 'string' && edit.text !== item.text))
+        Object.assign(item, { edited: true, protected: true })
       if (typeof edit.text === 'string') item.text = edit.text
       if (Array.isArray(edit.style_captions)) item.style_captions = edit.style_captions
       if (typeof edit.included === 'boolean') item.included = edit.included
@@ -940,6 +1019,8 @@ export const modelsHandlers: HttpHandler[] = [
         if (!ids.includes(item.id)) continue
         item.needs_review = false
         item.not_japanese = false
+        item.edited = true
+        item.protected = true
       }
       return json({ count: ids.length })
     }),
@@ -994,7 +1075,27 @@ export const modelsHandlers: HttpHandler[] = [
       if (!mockComputeReady()) return error(400, 'pytorch.needed')
       const project = findProject(params.id)
       if (!project) return error(404, 'api.unknown_project')
-      const body = (await request.json()) as { folder?: string | null; materials?: string[] | null }
+      const body = (await request.json()) as {
+        folder?: string | null
+        materials?: string[] | null
+        download?: boolean
+        replace_edited?: boolean
+      }
+      const { needed, check } = mockTranscription()
+      if (needed.length && !body.download) {
+        return HttpResponse.json(
+          {
+            error: { key: 'asr.needs_download', params: { names: needed[0]!.title } },
+            needs_download: needed,
+          },
+          { status: 409 },
+        )
+      }
+      if (body.materials && !body.replace_edited) {
+        body.materials = body.materials.filter(
+          (id) => !project.materials.find((item) => item.id === id)?.protected,
+        )
+      }
       const task = newTask('transcribe', project, { total: 4 })
       // The recordings are listed (without text) as the task starts, and their text arrives
       // one by one, as the backend's transcription lists and fills them.
@@ -1003,7 +1104,7 @@ export const modelsHandlers: HttpHandler[] = [
         ? materials(prefix, LINES, 3, project.materials.length).map((item) => ({
             ...item,
             id: `${item.id}-${Date.now().toString(36)}`,
-            needs_review: true,
+            needs_review: check,
           }))
         : []
       const texts = added.map((item) => item.text)
@@ -1023,12 +1124,27 @@ export const modelsHandlers: HttpHandler[] = [
           if (!item.transcribing) continue
           item.transcribing = false
           item.included = true
-          if (body.materials?.includes(item.id)) item.needs_review = true
+          if (body.materials?.includes(item.id)) {
+            Object.assign(item, { needs_review: check, edited: false, protected: false })
+          }
         }
         project.initialized = false
         finish(
           task,
-          { task_id: task.id, kind: 'transcribe', event: 'result', result: { imported: 3 } },
+          {
+            task_id: task.id,
+            kind: 'transcribe',
+            event: 'result',
+            result: {
+              project: project.root,
+              imported: body.materials?.length ?? added.length,
+              needs_review: check ? (body.materials?.length ?? added.length) : 0,
+              check: check ? 'qwen3-asr' : null,
+              again: !!body.materials,
+              unreadable: body.folder ? ['broken/take_07.wav'] : [],
+              present: body.folder ? ['take_01.wav', 'take_02.wav'] : [],
+            },
+          },
           'completed',
         )
       })
@@ -1346,17 +1462,28 @@ export const modelsHandlers: HttpHandler[] = [
   http.post(
     mockUrl('/v1/models/import/candidates'),
     guarded(() =>
-      json({ candidates: [{ folder: 'akane-story', name: 'akane-story', problem: null }] }),
+      json({
+        candidates: [
+          { folder: 'akane-story', name: 'akane-story', problem: null },
+          { folder: 'akane-story/checkpoint_0001000', name: 'akane-story 1000', problem: null },
+          {
+            folder: 'other-voice',
+            name: 'other-voice',
+            problem: { key: 'exports.voice_base_model_unknown' },
+          },
+        ],
+      }),
     ),
   ),
 
   http.post(
     mockUrl('/v1/models/import'),
-    guarded(() => {
+    guarded(async ({ request }) => {
+      const { folder } = (await request.json()) as { folder?: string | null }
       const voice: Voice = {
-        id: `akane-story-${Date.now().toString(36)}`,
+        id: `akane-story-${Date.now().toString(36)}-${voices.length}`,
         source: 'imported',
-        name: 'akane-story',
+        name: folder?.endsWith('1000') ? 'akane-story 1000' : 'akane-story',
         created: now(),
         step: 2500,
         state: 'available',

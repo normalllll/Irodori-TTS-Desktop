@@ -1,0 +1,150 @@
+import type { TFunction } from 'i18next'
+import { create } from 'zustand'
+import { ApiError } from '@/api/client'
+import { translateMessage } from '@/api/messages'
+import type { TaskEvent } from '@/api/types'
+import { confirm } from '@/components/ui/confirm'
+import { formatSize } from '@/features/start/format'
+import type { Material } from '@/api/projects'
+
+/** The check setting that runs no second model. */
+export const NO_CHECK = 'none'
+
+/** A model or add-on a transcription would have to download first. */
+export interface NeededDownload {
+  key: string
+  title: string
+  size: number
+}
+
+/** What the backend refused to download unasked, when that is why the request failed. */
+export function neededDownloads(error: unknown): NeededDownload[] | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null
+  const needed = (error.body as { needs_download?: unknown } | null | undefined)?.needs_download
+  return Array.isArray(needed) && needed.length ? (needed as NeededDownload[]) : null
+}
+
+/** Lists downloads by name and size and asks for them. */
+export function confirmDownload(
+  t: TFunction,
+  needed: readonly NeededDownload[],
+  { hint, confirmLabel }: { hint?: string; confirmLabel?: string } = {},
+): Promise<boolean> {
+  const total = needed.reduce((sum, item) => sum + item.size, 0)
+  const lines = needed.map((item) =>
+    t('page_models.download_item', { name: item.title, size: formatSize(item.size) }),
+  )
+  if (needed.length > 1) lines.push(t('page_models.download_total', { size: formatSize(total) }))
+  if (hint) lines.push('', hint)
+  return confirm({
+    title: t('page_models.download_title'),
+    description: lines.join('\n'),
+    confirmLabel: confirmLabel ?? t('page_models.download_confirm'),
+  })
+}
+
+/** Runs a request that may need models that are not installed: when the backend says so, asks,
+ * and repeats it with the agreement. Undefined when the user declines. */
+export async function withDownloadConsent<T>(
+  t: TFunction,
+  request: (download: boolean) => Promise<T>,
+): Promise<T | undefined> {
+  try {
+    return await request(false)
+  } catch (error) {
+    const needed = neededDownloads(error)
+    if (!needed) throw error
+    const agreed = await confirmDownload(t, needed, {
+      hint: t('page_models.download_choose_hint'),
+      confirmLabel: t('page_models.download_and_transcribe'),
+    })
+    return agreed ? request(true) : undefined
+  }
+}
+
+/** The recordings among `items` whose text a person wrote or checked, or may have. */
+export function editedRecordings(items: readonly Material[]) {
+  const kept = items.filter((item) => item.protected)
+  return { kept, unknown: kept.filter((item) => item.edited === null).length }
+}
+
+/** What a finished transcription did. */
+export interface TranscriptionResult {
+  project: string
+  /** It transcribed recordings the project already had. */
+  again: boolean
+  count: number
+  review: number
+  /** Whether a second model compared the texts. */
+  checked: boolean
+  /** Files that could not be read. */
+  unreadable: string[]
+  /** Files the project already had. */
+  present: string[]
+}
+
+const names = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+
+export function transcriptionResult(event: TaskEvent): TranscriptionResult | null {
+  if (event.kind !== 'transcribe' || event.event !== 'result') return null
+  const result = event.result as Record<string, unknown> | null | undefined
+  if (!result || typeof result.project !== 'string') return null
+  return {
+    project: result.project,
+    again: result.again === true,
+    count: Number(result.imported) || 0,
+    review: Number(result.needs_review) || 0,
+    checked: typeof result.check === 'string',
+    unreadable: names(result.unreadable),
+    present: names(result.present),
+  }
+}
+
+export function transcriptionSummary(t: TFunction, result: TranscriptionResult): string {
+  const { count, review, checked, again } = result
+  const done = t(again ? 'page_models.result_again' : 'page_models.result_imported', { count })
+  if (count === 0) return done
+  const rest =
+    review > 0
+      ? t('page_models.result_review', { count: review })
+      : t(checked ? 'page_models.result_no_review' : 'page_models.result_not_checked')
+  return `${done} ${rest}`
+}
+
+/** `Skipped 3 files`, or null when every file was used. */
+export function skippedSummary(t: TFunction, result: TranscriptionResult): string | null {
+  const count = result.unreadable.length + result.present.length
+  return count ? t('page_models.result_skipped', { count }) : null
+}
+
+const samePath = (a: string, b: string) =>
+  a.replace(/[\\/]+$/, '').toLowerCase() === b.replace(/[\\/]+$/, '').toLowerCase()
+
+/** The last transcription of each project until it is dismissed, and the project whose
+ * recordings are on screen. */
+export const useTranscriptionResults = create<{
+  results: TranscriptionResult[]
+  shown: string | null
+}>()(() => ({ results: [], shown: null }))
+
+export const resultFor = (results: readonly TranscriptionResult[], root: string) =>
+  results.find((result) => samePath(result.project, root))
+
+export function dismissResult(root: string): void {
+  useTranscriptionResults.setState(({ results }) => ({
+    results: results.filter((result) => !samePath(result.project, root)),
+  }))
+}
+
+/** Keeps a result for its project's page; whether that page is on screen now. */
+export function keepResult(result: TranscriptionResult): boolean {
+  dismissResult(result.project)
+  useTranscriptionResults.setState(({ results }) => ({ results: [...results, result] }))
+  const { shown } = useTranscriptionResults.getState()
+  return shown !== null && samePath(shown, result.project)
+}
+
+/** A backend's name for lists: its message or its plain title. */
+export const titleText = (t: TFunction, title: unknown): string =>
+  translateMessage(t, title as string)

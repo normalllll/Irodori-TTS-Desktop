@@ -2,10 +2,15 @@ import { AlertDialog } from '@base-ui/react/alert-dialog'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from './button'
+import { Checkbox } from './checkbox'
+import { cn } from './cn'
 import { useConfirmStore, type ConfirmRequest } from './confirm-store'
 import { DIALOG_BACKDROP, DIALOG_POPUP } from './dialog'
 
-export { confirm, type ConfirmOptions } from './confirm-store'
+export { confirm, confirmWithOption, type ConfirmOptions } from './confirm-store'
+
+/** A question asked from a popover covers it. */
+const ABOVE = 'z-60'
 
 /** Shows the questions asked with `confirm`; mounted once, in the shell. */
 export function ConfirmHost() {
@@ -13,19 +18,23 @@ export function ConfirmHost() {
   const next = useConfirmStore((state) => state.queue[0])
   // The question stays rendered while the dialog fades out.
   const [shown, setShown] = useState<ConfirmRequest | undefined>(next)
-  if (next && next !== shown) setShown(next)
+  const [option, setOption] = useState(false)
+  if (next && next !== shown) {
+    setShown(next)
+    setOption(false)
+  }
 
   const answer = (confirmed: boolean) => {
     if (!next) return
     useConfirmStore.setState(({ queue }) => ({ queue: queue.slice(1) }))
-    next.resolve(confirmed)
+    next.resolve({ confirmed, option: confirmed && option })
   }
 
   return (
     <AlertDialog.Root open={Boolean(next)} onOpenChange={(open) => !open && answer(false)}>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className={DIALOG_BACKDROP} />
-        <AlertDialog.Popup className={DIALOG_POPUP}>
+        <AlertDialog.Backdrop className={cn(DIALOG_BACKDROP, ABOVE)} />
+        <AlertDialog.Popup className={cn(DIALOG_POPUP, ABOVE)}>
           <AlertDialog.Title className="m-0 text-lg font-bold break-words">
             {shown?.title}
           </AlertDialog.Title>
@@ -34,10 +43,14 @@ export function ConfirmHost() {
               {shown.description}
             </AlertDialog.Description>
           )}
+          {shown?.option && (
+            <Checkbox label={shown.option.label} checked={option} onCheckedChange={setOption} />
+          )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button onClick={() => answer(false)}>{t('ui.cancel')}</Button>
             <Button
               variant={shown?.danger ? 'destructive' : 'primary'}
+              disabled={shown?.option?.required && !option}
               onClick={() => answer(true)}
             >
               {shown?.confirmLabel ?? t('ui.confirm')}

@@ -50,14 +50,16 @@ export function fits(
   return memoryGb === null || memoryGb === undefined || need === null || need <= memoryGb
 }
 
-/** Recommended and configured transcription models that fit the card, at least two of them
- * when others can stand in. */
+/** Transcription models to suggest to someone who has none: the recommended and configured ones
+ * that fit the card, at least two of them when others can stand in. One that is installed is
+ * enough to work with, so nothing more is asked for then. */
 function recommendedKeys(
   downloads: DownloadView[],
   asr: AsrResponse | undefined,
   memoryGb: number | null | undefined,
 ): Set<string> {
   const backends = downloads.filter((item) => item.backend)
+  if (backends.some((item) => item.installed)) return new Set()
   const wanted = backends.filter(
     (item) => item.tier === 'recommended' || item.key === asr?.main || item.key === asr?.check,
   )

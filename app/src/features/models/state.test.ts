@@ -39,6 +39,7 @@ const material = (fields: Partial<Material> = {}): Material => ({
   needs_review: false,
   not_japanese: false,
   transcribing: false,
+  protected: false,
   ...fields,
 })
 
@@ -63,6 +64,9 @@ describe('project status line', () => {
     expect(projectState(project, { kind: 'transcribe', step: 0, total: 0 }, undefined).kind).toBe(
       'transcribing',
     )
+    // The models a transcription waits for are not a transcription yet.
+    for (const kind of ['addon', 'models'])
+      expect(projectState(project, { kind, step: 1, total: 9 }, undefined).kind).toBe('downloading')
   })
 
   it('says trained, ready, untrained or empty without a task', () => {

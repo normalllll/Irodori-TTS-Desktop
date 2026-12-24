@@ -4,6 +4,7 @@ import { EnvironmentCard } from '@/features/settings/EnvironmentCard'
 import { GeneralCard } from '@/features/settings/GeneralCard'
 import { ModelFilesCard } from '@/features/settings/ModelFilesCard'
 import { StorageCard } from '@/features/settings/StorageCard'
+import { TranscriptionCard } from '@/features/settings/TranscriptionCard'
 import { Page } from './Page'
 
 export function SettingsPage() {
@@ -19,6 +20,7 @@ export function SettingsPage() {
           </div>
           <div className="flex min-w-0 flex-col gap-8">
             <EnvironmentCard />
+            <TranscriptionCard />
             <StorageCard />
           </div>
         </div>

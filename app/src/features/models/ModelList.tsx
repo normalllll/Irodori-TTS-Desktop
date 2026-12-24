@@ -10,7 +10,7 @@ import type { TFunction } from 'i18next'
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Voice } from '@/api/models'
-import type { ProjectSummary } from '@/api/projects'
+import type { ProjectSummary, UnavailableProject } from '@/api/projects'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
 import { Menu, MenuGroup, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
@@ -18,9 +18,10 @@ import { Popover } from '@/components/ui/popover'
 import { LIST_ITEM } from '@/components/ui/popup'
 import { projectAvatar, voiceAvatar, type AvatarSource } from '@/features/avatars/avatar'
 import { ModelAvatar } from '@/features/avatars/ModelAvatar'
-import { taskListQuery } from '@/api/projects'
+import { projectNoticesQuery, taskListQuery } from '@/api/projects'
 import { useSettingsStore } from '@/stores/settings'
 import { useProjectState } from './data'
+import { UnavailablePopover, unavailableText, UnlistedProjects } from './ProjectNotices'
 import { matchesSearch, MODEL_SORTS, sortProjects, sortVoices, type ModelSort } from './listing'
 import { useModelSearch } from './search'
 import {
@@ -43,6 +44,8 @@ export function projectStateText(t: TFunction, state: ProjectState): string {
       return t('page_models.state_preprocessing')
     case 'transcribing':
       return t('page_models.state_transcribing')
+    case 'downloading':
+      return t('page_models.state_downloading')
     case 'trained':
       return t('page_models.state_trained', { step: state.step })
     case 'unusable':
@@ -145,12 +148,46 @@ function Item({
   )
 }
 
+const unavailableAvatar = (project: UnavailableProject): AvatarSource => ({
+  colourKey: project.id ?? project.location,
+  name: project.name,
+  owner: null,
+  version: null,
+})
+
+/** A listed project whose folder is gone or unreadable: it opens what can be done about it. */
+function UnavailableItem({ project }: { project: UnavailableProject }) {
+  const { t } = useTranslation()
+  return (
+    <UnavailablePopover
+      project={project}
+      trigger={
+        <button
+          type="button"
+          className="flex w-full min-w-0 shrink-0 items-center gap-[11px] rounded-[14px] border-0 bg-transparent px-2.5 py-[9px] text-left text-fg transition-colors hover:bg-fill"
+        >
+          <ModelAvatar source={unavailableAvatar(project)} muted />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="truncate text-[13.5px] font-bold text-muted" title={project.name}>
+              {project.name}
+            </span>
+            <span className="text-[11.5px] font-semibold">
+              <ToneText tone="warn">{t(unavailableText(project))}</ToneText>
+            </span>
+          </span>
+        </button>
+      }
+    />
+  )
+}
+
 /** The projects and imported models the search finds, in the chosen order, and how many
  * there are in all. */
 function useListing(projects: readonly ProjectSummary[], voices: readonly Voice[]) {
   const query = useModelSearch((state) => state.query)
   const sort = useSettingsStore((state) => state.modelSort)
   const { data: tasks } = useQuery(taskListQuery())
+  const { data: notices } = useQuery(projectNoticesQuery())
   const trained = trainedModels(voices)
   const imported = voices.filter((voice) => voice.source === 'imported')
   return {
@@ -162,11 +199,18 @@ function useListing(projects: readonly ProjectSummary[], voices: readonly Voice[
       trained,
       tasks,
     ),
+    unavailable: (notices?.unavailable ?? []).filter((project) =>
+      matchesSearch(project.name, query),
+    ),
+    unlisted: query.trim() ? [] : (notices?.unlisted ?? []),
     imported: sortVoices(
       imported.filter((voice) => matchesSearch(voice.name, query)),
       sort,
     ),
-    totals: { projects: projects.length, imported: imported.length },
+    totals: {
+      projects: projects.length + (notices?.unavailable.length ?? 0),
+      imported: imported.length,
+    },
   }
 }
 
@@ -283,7 +327,10 @@ export function ModelList({
   loading = false,
 }: ListProps) {
   const { t } = useTranslation()
-  const { query, trained, projects, imported, totals } = useListing(allProjects, voices)
+  const { query, trained, projects, unavailable, unlisted, imported, totals } = useListing(
+    allProjects,
+    voices,
+  )
   const searching = query.trim() !== ''
   return (
     <aside
@@ -306,12 +353,12 @@ export function ModelList({
       <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
         <GroupLabel
           label={t('page_models.trained_here')}
-          found={projects.length}
+          found={projects.length + unavailable.length}
           total={totals.projects}
           searching={searching}
           className="py-1"
         />
-        {projects.length === 0 && !loading && (
+        {projects.length + unavailable.length === 0 && !loading && (
           <p className="m-0 px-2.5 text-xs text-muted">
             {t(
               searching && totals.projects > 0 ? 'page_models.no_match' : 'page_models.no_projects',
@@ -327,6 +374,10 @@ export function ModelList({
             onSelect={() => onSelect(`project:${project.id}`)}
           />
         ))}
+        {unavailable.map((project) => (
+          <UnavailableItem key={project.location} project={project} />
+        ))}
+        <UnlistedProjects projects={unlisted} />
         <GroupLabel
           label={t('page_models.imported')}
           found={imported.length}
@@ -367,7 +418,10 @@ export function ModelMenu({
 }: ListProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const { query, projects, imported, totals } = useListing(allProjects, voices)
+  const { query, projects, unavailable, unlisted, imported, totals } = useListing(
+    allProjects,
+    voices,
+  )
   const searching = query.trim() !== ''
   const choose = (key: ModelKey) => {
     setOpen(false)
@@ -410,12 +464,16 @@ export function ModelMenu({
       </div>
       <GroupLabel
         label={t('page_models.trained_here')}
-        found={projects.length}
+        found={projects.length + unavailable.length}
         total={totals.projects}
         searching={searching}
         className="pt-1.5 pb-1"
       />
       {projects.map((project) => item(`project:${project.id}`, projectAvatar(project)))}
+      {unavailable.map((project) => (
+        <UnavailableItem key={project.location} project={project} />
+      ))}
+      <UnlistedProjects projects={unlisted} />
       {(imported.length > 0 || (searching && totals.imported > 0)) && (
         <GroupLabel
           label={t('page_models.imported')}
@@ -426,7 +484,7 @@ export function ModelMenu({
         />
       )}
       {imported.map((voice) => item(`voice:${voice.id}`, voiceAvatar(voice), true))}
-      {searching && projects.length === 0 && imported.length === 0 && (
+      {searching && projects.length + unavailable.length + imported.length === 0 && (
         <p className="m-0 px-2.5 py-1 text-xs text-muted">{t('page_models.no_match')}</p>
       )}
       <div className="mx-2 my-1 h-px shrink-0 bg-fill-strong" />

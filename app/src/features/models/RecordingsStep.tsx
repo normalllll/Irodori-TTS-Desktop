@@ -15,14 +15,12 @@ import { useTranslation } from 'react-i18next'
 import { showApiError, translateMessage, isMessage } from '@/api/messages'
 import {
   editRecording,
-  importRecordings,
   materialAudioPath,
   peaksSignature,
   projectKeys,
   projectPeaksQuery,
   removeRecordings,
   setVoiceCaptions,
-  transcribe,
   transcriptTemplate,
   type Material,
   type Project,
@@ -45,6 +43,7 @@ import {
   cleanCaptions,
   draftOf,
   filterRecordings,
+  isDownload,
   needsAttention,
   planDrop,
   recordingStatus,
@@ -55,7 +54,10 @@ import {
 } from './state'
 import { IconButton, PlayButton, SectionLabel, ToneText, WELL } from './ui'
 import { useRowWindow } from './rowWindow'
+import { TranscriptionModelsButton } from './TranscriptionModels'
+import { DownloadStrip, ResultStrip, useDownloadText } from './TranscriptionStatus'
 import { usePlayer } from './usePlayer'
+import { useTranscription } from './useTranscription'
 
 export function recordingStatusText(t: (key: string) => string, status: RecordingStatus): string {
   return t(`page_models.recording_${status}`)
@@ -81,7 +83,11 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
   const waiting = useBusy()
   const split = useSettingsStore((state) => state.splitLongRecordings)
   const setSplit = useSettingsStore((state) => state.setSplitLongRecordings)
-  const importing = useProjectTask(project.root)?.kind === 'transcribe'
+  const task = useProjectTask(project.root)
+  const importing = task?.kind === 'transcribe'
+  const downloading = isDownload(task) ? task : undefined
+  const downloadText = useDownloadText(downloading)
+  const { importFolder, retranscribe } = useTranscription(project, split)
   const attention = project.materials.filter(needsAttention).length
   // With nothing left to review the filter is off and cannot be turned on.
   const attentionOnly = attentionWanted && attention > 0
@@ -141,21 +147,6 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
     }
   }
 
-  const importFolder = async (folder: string, csv?: string | null, withTranscripts = true) => {
-    try {
-      if (withTranscripts) {
-        // Long recordings are cut after the import; their text is divided among the clips.
-        const result = await importRecordings(project.id, folder, csv, split)
-        if (result.imported.length === 0) showError(t('page_models.import_nothing'))
-      } else {
-        await transcribe(project.id, { folder, split })
-      }
-      void refresh()
-    } catch (error) {
-      showApiError(t, t('page_models.import_failed'), error)
-    }
-  }
-
   const importAndTranscribe = async () => {
     const folder = await pickFolder()
     if (folder) await importFolder(folder, null, false)
@@ -199,15 +190,6 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
     }
   }
 
-  const retranscribe = async (ids: string[]) => {
-    if (!ids.length) return
-    try {
-      await transcribe(project.id, { materials: ids })
-    } catch (error) {
-      showApiError(t, t('page_models.transcribe_failed'), error)
-    }
-  }
-
   const clearAll = async () => {
     const ok = await confirm({
       title: t('page_models.clear_title'),
@@ -243,6 +225,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             <Add16Regular aria-hidden />
             {t('page_models.import_recordings')}
           </Button>
+          <TranscriptionModelsButton />
           <Menu
             trigger={
               <Button size="pill" disabled={busy}>
@@ -265,7 +248,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             <MenuSeparator />
             <MenuItem
               disabled={rows.length === 0 || waiting}
-              onClick={() => void retranscribe(rows.map((item) => item.id))}
+              onClick={() => void retranscribe(rows)}
             >
               {t('page_models.retranscribe_listed', { count: rows.length })}
             </MenuItem>
@@ -303,8 +286,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             )}
             {t('page_models.needs_review_filter')}
           </button>
-          <span className="flex-1" />
-          <label className="flex h-[34px] w-[min(210px,30%)] min-w-[120px] shrink-0 items-center gap-1.5 rounded-pill bg-fill px-3.5 text-muted">
+          <label className="ml-auto flex h-[34px] max-w-[210px] min-w-[120px] flex-1 items-center gap-1.5 rounded-pill bg-fill px-3.5 text-muted">
             <Search16Regular aria-hidden className="shrink-0" />
             <input
               value={query}
@@ -321,7 +303,16 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           </p>
         )}
 
-        {project.materials.length === 0 && importing ? (
+        {downloading && project.materials.length > 0 && <DownloadStrip task={downloading} />}
+        <ResultStrip root={project.root} />
+
+        {project.materials.length === 0 && downloading ? (
+          <EmptyState
+            className="flex-1"
+            title={t('page_models.downloading_title')}
+            description={downloadText}
+          />
+        ) : project.materials.length === 0 && importing ? (
           <EmptyState
             className="flex-1"
             title={t('page_models.importing_recordings')}
@@ -424,7 +415,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
             void refresh()
           }}
           // Transcribing needs the GPU, so any running task makes it wait.
-          onRetranscribe={waiting ? undefined : () => void retranscribe([selected.id])}
+          onRetranscribe={waiting ? undefined : () => void retranscribe([selected])}
           onRemoved={() => {
             setSelectedId(null)
             void refresh()

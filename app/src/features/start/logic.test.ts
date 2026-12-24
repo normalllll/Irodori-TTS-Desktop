@@ -76,6 +76,18 @@ describe('what the main button downloads', () => {
     expect(keys([speech(true), low, whisper(true)], 12)).toEqual([])
   })
 
+  it('suggests transcription models only while none is installed', () => {
+    const second = item('other', { tier: 'recommended', backend: 'other', base: null })
+    expect(keys([speech(true), whisper(), second], 12)).toEqual(['whisper', 'other'])
+    // One is enough: the start page is ready, and no second one is asked for.
+    expect(keys([speech(true), whisper(true), second], 12)).toEqual([])
+    expect(summary([speech(true), whisper(true), second])).toMatchObject({
+      state: 'ready',
+      open: 0,
+      primary: 'create',
+    })
+  })
+
   it('takes the compute environment first while it is missing', () => {
     expect(keys([compute(), speech(), low, whisper()], 12)).toEqual([
       'pytorch',

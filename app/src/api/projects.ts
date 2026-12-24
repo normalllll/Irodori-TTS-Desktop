@@ -7,6 +7,8 @@ export type ProjectSummary = Schema<'ProjectSummary'>
 export type Material = Schema<'Material'>
 export type MaterialIssue = Schema<'Issue'>
 export type TaskView = Schema<'TaskView'>
+export type UnavailableProject = Schema<'UnavailableProject'>
+export type UnlistedProject = Schema<'UnlistedProject'>
 
 /** How the last preprocessing that did not finish ended; the backend keeps it in the project. */
 export interface LastAttempt {
@@ -46,11 +48,19 @@ export const projectKeys = {
   issues: (id: string) => ['projects', 'issues', id] as const,
 }
 
+const projectListOptions = queryOptions({
+  queryKey: projectKeys.list(),
+  queryFn: ({ signal }) => api.get<Schema<'ProjectList'>>('/v1/projects', signal),
+})
+
 export const projectListQuery = () =>
+  queryOptions({ ...projectListOptions, select: (data) => data.projects })
+
+/** Listed projects that cannot be opened, and projects in the project folder nobody listed. */
+export const projectNoticesQuery = () =>
   queryOptions({
-    queryKey: projectKeys.list(),
-    queryFn: ({ signal }) => api.get<Schema<'ProjectList'>>('/v1/projects', signal),
-    select: (data) => data.projects,
+    ...projectListOptions,
+    select: ({ unavailable, unlisted }) => ({ unavailable, unlisted }),
   })
 
 export const projectQuery = (id: string) =>
@@ -136,13 +146,37 @@ export const importProjectPackage = (archive: string) =>
 export const openProjectFolder = (folder: string) =>
   api.post<Schema<'ProjectList'>>('/v1/projects/open', { folder } satisfies Schema<'AddProjects'>)
 
+/** Points the list at the folder a project was moved to, which must hold the same project. */
+export const relocateProject = (location: string, folder: string) =>
+  api.post<Project>('/v1/projects/unavailable/relocate', {
+    location,
+    folder,
+  } satisfies Schema<'RelocateProject'>)
+
+/** Takes a project that cannot be opened off the list; nothing on disk is touched. */
+export const removeUnavailable = (location: string) =>
+  api.post<Schema<'Accepted'>>('/v1/projects/unavailable/remove', { location })
+
+/** Leaves these projects unlisted and does not mention them again. */
+export const ignoreUnlisted = (ids: string[]) =>
+  api.post<Schema<'Accepted'>>('/v1/projects/unlisted/ignore', { ids })
+
 /** With `split`, recordings longer than a clip are cut afterwards in a transcription task,
  * whose id the answer carries; their text is divided among the clips. */
-export const importRecordings = (id: string, folder: string, csv?: string | null, split = false) =>
+export const importRecordings = (
+  id: string,
+  folder: string,
+  {
+    csv,
+    split = false,
+    download = false,
+  }: { csv?: string | null; split?: boolean; download?: boolean } = {},
+) =>
   api.post<Schema<'ImportResult'>>(`${project(id)}/materials/import`, {
     folder,
     csv: csv ?? null,
     split,
+    download,
   } satisfies Schema<'ImportRecordings'>)
 
 export const editRecording = (projectId: string, id: string, edit: Schema<'EditRecording'>) =>
@@ -154,15 +188,25 @@ export const removeRecordings = (id: string, ids: string[]) =>
 export const setVoiceCaptions = (id: string, captions: string[]) =>
   api.put<Schema<'VoiceCaptions'>>(`${project(id)}/voice-captions`, { captions })
 
-/** Transcribes a folder into new recordings, or the given recordings again. */
+/** Transcribes a folder into new recordings, or the given recordings again, with the saved
+ * models as far as they are installed. `download` allows fetching what is missing first, and
+ * `replaceEdited` replacing transcripts a person wrote or checked. */
 export const transcribe = (
   id: string,
-  request: { folder?: string; materials?: string[]; split?: boolean },
+  request: {
+    folder?: string
+    materials?: string[]
+    split?: boolean
+    download?: boolean
+    replaceEdited?: boolean
+  },
 ) =>
   api.post<Schema<'TaskStarted'>>(`${project(id)}/transcribe`, {
     folder: request.folder ?? null,
     materials: request.materials ?? null,
     split: request.split ?? false,
+    download: request.download ?? false,
+    replace_edited: request.replaceEdited ?? false,
   } satisfies Schema<'TranscribeRequest'>)
 
 /** Preprocesses the included recordings; with `train`, the run is created and trained after. */
