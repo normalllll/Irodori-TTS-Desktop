@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/api/messages'
 import { projectQuery } from '@/api/projects'
 import { runListQuery } from '@/api/training'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Menu, MenuItem } from '@/components/ui/menu'
 import { projectAvatar } from '@/features/avatars/avatar'
@@ -32,7 +33,7 @@ export function ProjectView({
   onStep: (step: ModelStep) => void
 }) {
   const { t } = useTranslation()
-  const { data: project, error } = useQuery(projectQuery(projectId))
+  const { data: project, error, refetch } = useQuery(projectQuery(projectId))
   const { data: runs = [], isPending: runsPending } = useQuery(runListQuery(projectId))
   const task = useProjectTask(project?.root)
   const [selection, setSelection] = useState<RunSelection>(null)
@@ -44,7 +45,15 @@ export function ProjectView({
     return (
       <>
         {narrowMenu && <div>{narrowMenu}</div>}
-        <EmptyState align="start" title={apiErrorMessage(t, error)} />
+        <EmptyState
+          align="start"
+          title={apiErrorMessage(t, error)}
+          action={
+            <Button size="pill" onClick={() => void refetch()}>
+              {t('page_start.retry')}
+            </Button>
+          }
+        />
       </>
     )
   }

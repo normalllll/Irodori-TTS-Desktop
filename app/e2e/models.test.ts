@@ -364,6 +364,30 @@ describe('a page without models', () => {
   }, 60_000)
 })
 
+describe('a project that could not be read', () => {
+  it('is read again on request', async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' })
+    await page.addInitScript(() => {
+      const original = window.fetch
+      window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+        const { pathname } = new URL(input instanceof Request ? input.url : input, location.href)
+        return pathname === '/v1/projects/p-mio' && !('readable' in window)
+          ? Promise.resolve(
+              Response.json({ error: { key: 'worker.unexpected_error' } }, { status: 500 }),
+            )
+          : original(input, init)
+      }) as typeof fetch
+    })
+    await page.goto(new URL('/models?model=project:p-mio&step=preprocess', server.url).href)
+    const retry = page.getByRole('main').getByRole('button', { name: '重试' })
+    await retry.waitFor({ timeout: 30_000 })
+    await page.evaluate(() => Object.assign(window, { readable: true }))
+    await retry.click()
+    await page.getByRole('button', { name: '重新预处理' }).waitFor()
+    await page.close()
+  }, 60_000)
+})
+
 describe('fit', () => {
   const states = [
     ['recordings', '?model=project:p-yui&step=recordings', '导入录音'],
