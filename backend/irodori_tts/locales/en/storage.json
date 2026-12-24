@@ -12,6 +12,7 @@
   "some_files_could_not_be_deleted": "{count} item(s) could not be deleted (in use or read-only), for example {p1}. Close any program using them and delete again.",
   "symbolic_links_and_directory_junctions_are_not": "Symbolic links and directory junctions are not allowed: {p1}",
   "unsupported_project_format_open_it_with_a": "Unsupported project format. Open it with a compatible application version.",
+  "project_damaged": "This project's project.json is damaged and cannot be read ({place}). Restore the file from a backup, then open this page again. The recordings in the project folder are untouched, and other projects are not affected.",
   "project_upgrade_failed": "The project files could not be moved to their new folders: {file} ({reason}). No data was lost. Close programs that use the project folder, then open this page again.",
   "data_upgrade_incomplete": "Files that could not be converted to the new format, perhaps because another program is using them: {count}. LoRA models, generations or categories in them are not shown yet. They are not lost; close other programs and restart the app to try again.",
   "data_upgrade_title": "Some data was not converted"

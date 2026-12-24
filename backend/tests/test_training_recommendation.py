@@ -20,7 +20,14 @@ from irodori_tts.task_control import TaskCancelled
 def project_with_lengths(lengths):
     return {
         "materials": [
-            {"id": str(i), "included": True, "text": f"sentence {i}", "duration": seconds}
+            {
+                "id": str(i),
+                "file_name": f"{i}.wav",
+                "path": f"recordings/{i}.wav",
+                "included": True,
+                "text": f"sentence {i}",
+                "duration": seconds,
+            }
             for i, seconds in enumerate(lengths)
         ]
     }

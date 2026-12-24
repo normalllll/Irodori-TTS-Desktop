@@ -1546,7 +1546,18 @@ class StoreReviewTests(unittest.TestCase):
         original = create_project(store.project_root(), "original")
         run_root = original / "runs" / "run1"
         run_root.mkdir(parents=True)
-        write_json(run_root / "run.json", {"id": "run1", "checkpoint": "runs/run1/checkpoints/a"})
+        write_json(
+            run_root / "run.json",
+            {
+                "id": "run1",
+                "name": "run1",
+                "created": "2026-01-01T00:00:00+00:00",
+                "status": "completed",
+                "step": 10,
+                "config": {"train": {"max_steps": 10}},
+                "checkpoint": "runs/run1/checkpoints/a",
+            },
+        )
         store.register(original)
         archive = self.root / "backup.iroproject"
         export_project(original, archive)

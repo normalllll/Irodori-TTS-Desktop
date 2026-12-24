@@ -19,6 +19,7 @@ from irodori_tts.desktop.messages import BusinessError, error_message, fmt, t
 from . import ASR_DEFAULT_CHECK, ASR_DEFAULT_MAIN, PROJECT_VERSION
 from .file_names import DEVICES
 from .messages import persist, restore
+from .project_file import check_project, damaged, run_is_sound
 
 
 def now() -> str:
@@ -203,9 +204,26 @@ def project_lock(root: Path):
                 fcntl.flock(stream, fcntl.LOCK_UN)
 
 
+def read_project(root: Path) -> dict:
+    """The content of root's project.json, in the format of this version or an earlier one that
+    can be upgraded. Raises BusinessError when it is damaged; everything that reads a project
+    reads it through here."""
+    try:
+        project = read_json(root / "project.json")
+    except ValueError as exc:
+        raise damaged(str(exc)) from exc
+    if project is None:
+        raise BusinessError(t("storage.unsupported_project_format_open_it_with_a"))
+    if isinstance(project, dict) and project.get("format_version") not in range(
+        1, PROJECT_VERSION + 1
+    ):
+        raise BusinessError(t("storage.unsupported_project_format_open_it_with_a"))
+    return check_project(project)
+
+
 def load_project(root: Path) -> dict:
-    project = read_json(root / "project.json")
-    if not project or project.get("format_version") != PROJECT_VERSION:
+    project = read_project(root)
+    if project["format_version"] != PROJECT_VERSION:
         raise BusinessError(t("storage.unsupported_project_format_open_it_with_a"))
     return project
 
@@ -457,7 +475,7 @@ class AppStore:
                 if busy:
                     raise BusinessError(t("storage.a_project_task_is_running_wait_for"))
                 upgrade_module().upgrade_project(root)
-            except (OSError, ValueError, KeyError, TypeError) as exc:
+            except (OSError, ValueError) as exc:
                 self.upgrade_errors[key] = (time.monotonic(), exc)
                 raise
             self.upgrade_errors.pop(key, None)
@@ -477,9 +495,9 @@ class AppStore:
                 if location.resolve() == resolved:
                     continue
                 try:
-                    if read_json(location / "project.json")["id"] == project["id"]:
+                    if read_project(location)["id"] == project["id"]:
                         continue
-                except (OSError, ValueError, KeyError, TypeError):
+                except (OSError, ValueError):
                     pass
             kept.append(previous)
         stored = self.portable(resolved)
@@ -534,7 +552,7 @@ class AppStore:
                 continue
             try:
                 self._open(location)
-            except (OSError, ValueError, KeyError) as exc:
+            except (OSError, ValueError) as exc:
                 found.append({**entry, "reason": "unreadable", "error": error_message(exc)})
         return found
 
@@ -543,7 +561,7 @@ class AppStore:
         project."""
         if stored not in self.settings["projects"]:
             raise BusinessError(t("storage.project_not_listed"))
-        project = read_json(folder / "project.json")
+        project = read_project(folder)
         expected = self._record(stored).get("id")
         if expected and project["id"] != expected:
             raise BusinessError(
@@ -576,10 +594,10 @@ class AppStore:
             if root in listed:
                 continue
             try:
-                project = read_json(path)
-                entry = {"id": project["id"], "name": project["name"], "root": str(root)}
-            except (OSError, ValueError, KeyError, TypeError):
+                project = read_project(root)
+            except (OSError, ValueError):
                 continue
+            entry = {"id": project["id"], "name": project["name"], "root": str(root)}
             if entry["id"] not in known:
                 known.add(entry["id"])
                 found.append(entry)
@@ -589,8 +607,8 @@ class AppStore:
         """Take a project off the list; its folder is left as it is."""
         resolved = root.resolve()
         try:
-            self.ignore_projects([read_json(root / "project.json")["id"]])
-        except (OSError, ValueError, KeyError, TypeError):
+            self.ignore_projects([read_project(root)["id"]])
+        except (OSError, ValueError):
             pass
         self.settings["projects"] = [
             value
@@ -612,7 +630,7 @@ class AppStore:
                 continue
             try:
                 project = self._open(location)
-            except (OSError, ValueError, KeyError):
+            except (OSError, ValueError):
                 continue
             portable = self.portable(location)
             if portable != value and index < len(entries) and entries[index] == value:
@@ -631,7 +649,7 @@ class AppStore:
                     run = read_json(path)
                 except (OSError, ValueError):
                     continue
-                if isinstance(run, dict) and "id" in run:
+                if run_is_sound(run):
                     yield root, project, path.parent, run
 
     def history(self):

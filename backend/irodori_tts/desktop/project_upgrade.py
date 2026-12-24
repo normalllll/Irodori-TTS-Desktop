@@ -30,6 +30,7 @@ from .storage import (
     free_folder,
     project_lock,
     read_json,
+    read_project,
     save_project,
     within,
     write_json,
@@ -43,8 +44,7 @@ PLAN = "temp/upgrade.json"
 
 
 def needs_upgrade(root: Path) -> bool:
-    project = read_json(root / "project.json")
-    return isinstance(project, dict) and project.get("format_version") == OLD_VERSION
+    return read_project(root)["format_version"] == OLD_VERSION
 
 
 def upgrade_project(root: Path) -> None:
@@ -73,7 +73,7 @@ def _upgrade(root: Path) -> None:
         temporary = root / f".{BACKUP}.tmp"
         shutil.copyfile(root / "project.json", temporary)
         temporary.replace(backup)
-    project = read_json(root / "project.json")
+    project = read_project(root)
     plan = _plan(root, project)
     _move_recordings(root, plan)
     _move_preprocessed(root)
@@ -173,11 +173,11 @@ def moved_recording(path: Path) -> Path | None:
         return None
     root = path.parent.parent
     try:
-        materials = (read_json(root / "project.json") or {}).get("materials") or []
-    except (OSError, ValueError, AttributeError):
+        materials = read_project(root)["materials"]
+    except (OSError, ValueError):
         return None
     for item in materials:
-        if item.get("id") == path.stem:
+        if item["id"] == path.stem:
             found = root / item["path"]
             return found if found.is_file() else None
     return None

@@ -1475,7 +1475,9 @@ class TaskRouteTests(ServerCase):
         root = create_project(self.root / "projects", "千世")
         (root / "recordings/a.wav").write_bytes(b"audio")
         project = load_project(root)
-        project["materials"] = [{"id": "0" * 32, "path": "recordings/a.wav"}]
+        project["materials"] = [
+            {"id": "0" * 32, "file_name": "a", "path": "recordings/a.wav", "included": True}
+        ]
         save_project(root, project)
         old = str(root / "source" / f"{'0' * 32}.wav")
         manager = self.state.tasks

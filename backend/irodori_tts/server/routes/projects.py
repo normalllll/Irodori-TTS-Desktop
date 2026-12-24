@@ -184,6 +184,7 @@ def project_view(state: ServerState, root: Path, project: dict | None = None) ->
     view["materials"] = [
         {
             **json_value(item),
+            "text": item.get("text") or "",
             "style_captions": item.get("style_captions") or [],
             "needs_review": needs_review(item),
             "check_text": check_text(item) or None,

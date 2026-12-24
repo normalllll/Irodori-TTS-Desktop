@@ -12,6 +12,7 @@
   "some_files_could_not_be_deleted": "有 {count} 项无法删除（正被占用或只读），例如 {p1}。请关闭占用它们的程序后再删除一次。",
   "symbolic_links_and_directory_junctions_are_not": "不允许符号链接或目录联接：{p1}",
   "unsupported_project_format_open_it_with_a": "不支持这个项目的格式，请使用兼容版本的应用打开。",
+  "project_damaged": "这个项目的 project.json 已损坏，无法读取（{place}）。请用备份恢复这个文件，然后重新打开此页面。项目文件夹中的录音没有改动，其他项目不受影响。",
   "project_upgrade_failed": "无法将项目文件移动到新的文件夹：{file}（{reason}）。没有数据丢失。请关闭正在使用项目文件夹的程序，然后重新打开此页面。",
   "data_upgrade_incomplete": "有 {count} 个文件未能转换为新格式，可能正被其他程序使用。其中的 LoRA 模型、生成记录或分类暂时不会显示，但没有丢失。请关闭其他程序，然后重新启动本应用再试。",
   "data_upgrade_title": "部分数据尚未转换"
