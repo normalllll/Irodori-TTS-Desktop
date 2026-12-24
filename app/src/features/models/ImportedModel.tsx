@@ -1,13 +1,9 @@
 import { ArrowSync16Regular, MoreHorizontal20Regular } from '@fluentui/react-icons'
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isMessage, showApiError, translateMessage } from '@/api/messages'
 import {
-  deleteLoraModel,
-  exportLoraModel,
-  renameLoraModel,
   sampleLoraModel,
   loraModelKeys,
   loraModelPreviewPath,
@@ -16,19 +12,15 @@ import {
 import { useTaskEvents } from '@/api/taskEvents'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
-import { confirm } from '@/components/ui/confirm'
-import { Menu, MenuItem } from '@/components/ui/menu'
+import { Menu } from '@/components/ui/menu'
 import { loraModelAvatar } from '@/features/avatars/avatar'
 import { HeaderAvatar } from '@/features/avatars/HeaderAvatar'
-import { useAvatarEditor } from '@/features/avatars/useAvatarEditor'
 import { MiniWaveform } from '@/features/audio/MiniWaveform'
-import { pickSaveFile } from '@/platform/files'
 import { useBusy } from './data'
-import { MoveToGroupDialog } from './groups'
 import { loraModelStateText } from './ModelList'
-import { NameDialog } from './NameDialog'
 import { formatLearningRate } from './state'
 import { PlayButton, SectionLabel, WELL } from './ui'
+import { useModelActions } from './useModelActions'
 import { usePlayer } from './usePlayer'
 
 /** An imported model or a checkpoint saved apart: its sample, what it is, and what to do with it. */
@@ -41,14 +33,11 @@ export function ImportedModel({
 }) {
   const { t, i18n } = useTranslation()
   const client = useQueryClient()
-  const navigate = useNavigate()
   const [sampling, setSampling] = useState<string | null>(null)
   // A sample is compute work: it waits for the task under way, a download does not count.
   const busy = useBusy()
-  const avatar = useAvatarEditor({ kind: 'lora_model', id: loraModel.id })
+  const actions = useModelActions()
   const [version, setVersion] = useState(0)
-  const [renaming, setRenaming] = useState(false)
-  const [moving, setMoving] = useState(false)
   const path = loraModel.preview ? `${loraModelPreviewPath(loraModel.id)}?v=${version}` : null
   // The waveform fills its row, as wide as the window makes it.
   const box = useRef<HTMLSpanElement>(null)
@@ -91,47 +80,6 @@ export function ImportedModel({
     }
   }
 
-  const exportPack = async () => {
-    const destination = await pickSaveFile({
-      defaultPath: `${loraModel.name}-LoRA.zip`,
-      filters: [{ name: t('page_models.model_package'), extensions: ['zip'] }],
-    })
-    if (!destination) return
-    try {
-      await exportLoraModel(loraModel.id, destination)
-    } catch (error) {
-      showApiError(t, t('page_models.export_failed'), error)
-    }
-  }
-
-  const rename = async (name: string) => {
-    try {
-      await renameLoraModel(loraModel.id, name)
-      await client.invalidateQueries({ queryKey: loraModelKeys.all })
-      return true
-    } catch (error) {
-      showApiError(t, t('page_models.rename_failed'), error)
-      return false
-    }
-  }
-
-  const remove = async () => {
-    const ok = await confirm({
-      title: t('page_models.delete_model_title', { name: loraModel.name }),
-      description: t('page_models.delete_model_description'),
-      confirmLabel: t('page_models.delete_files'),
-      danger: true,
-    })
-    if (!ok) return
-    try {
-      await deleteLoraModel(loraModel.id)
-      await client.invalidateQueries({ queryKey: loraModelKeys.all })
-      void navigate({ to: '/models', search: {} })
-    } catch (error) {
-      showApiError(t, t('page_models.delete_failed'), error)
-    }
-  }
-
   const problem =
     loraModel.base_problem && isMessage(loraModel.base_problem)
       ? translateMessage(t, loraModel.base_problem)
@@ -164,7 +112,7 @@ export function ImportedModel({
           <HeaderAvatar
             source={loraModelAvatar(loraModel)}
             muted
-            onChange={() => void avatar.change()}
+            onChange={() => void actions.changeAvatar({ kind: 'lora_model', id: loraModel.id })}
           />
           <h2
             className="m-0 ml-2 min-w-0 truncate font-display text-[23px] font-extrabold"
@@ -183,35 +131,10 @@ export function ImportedModel({
               </button>
             }
           >
-            <MenuItem onClick={() => setRenaming(true)}>{t('page_models.rename')}</MenuItem>
-            <MenuItem onClick={() => setMoving(true)}>{t('page_models.group_move')}</MenuItem>
-            <MenuItem onClick={() => void avatar.change()}>
-              {t('page_models.avatar_change')}
-            </MenuItem>
-            {loraModel.avatar && (
-              <MenuItem onClick={() => void avatar.reset()}>
-                {t('page_models.avatar_reset')}
-              </MenuItem>
-            )}
+            {actions.loraModelItems(loraModel)}
           </Menu>
         </span>
-        {avatar.dialog}
-        {renaming && (
-          <NameDialog
-            title={t('page_models.rename')}
-            label={t('page_models.model_name')}
-            initial={loraModel.name}
-            onSave={rename}
-            onClose={() => setRenaming(false)}
-          />
-        )}
-        {moving && (
-          <MoveToGroupDialog
-            id={loraModel.id}
-            name={loraModel.name}
-            onClose={() => setMoving(false)}
-          />
-        )}
+        {actions.dialog}
         <span className="flex-1" />
         <span className="text-xs font-semibold text-muted">{loraModelStateText(t, loraModel)}</span>
       </header>
@@ -279,21 +202,19 @@ export function ImportedModel({
               variant="danger"
               size="pill"
               className="bg-transparent px-1"
-              onClick={() => void remove()}
+              onClick={() => void actions.removeLoraModel(loraModel)}
             >
               {t('page_models.delete_files')}
             </Button>
             <span className="flex-1" />
-            <Button size="pill" onClick={() => void exportPack()}>
+            <Button size="pill" onClick={() => void actions.exportLoraModel(loraModel)}>
               {t('page_models.export_pack')}
             </Button>
             <Button
               variant="primary"
               size="pill"
               disabled={!loraModel.base_id}
-              onClick={() =>
-                void navigate({ to: '/generate', search: { loraModel: loraModel.id } })
-              }
+              onClick={() => actions.generateWith(loraModel)}
             >
               {t('page_models.use_for_generation')}
             </Button>

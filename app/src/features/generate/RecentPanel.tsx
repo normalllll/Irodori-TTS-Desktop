@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { historyAudioPath, type HistoryRecord, type LoraModel } from '@/api/generation'
 import { apiErrorMessage } from '@/api/messages'
 import { cn } from '@/components/ui/cn'
+import { ContextMenu, MenuItem } from '@/components/ui/menu'
 import { ModelAvatar } from '@/features/avatars/ModelAvatar'
 import { recordAvatar, recordMeta, recordSummary, recordModelName } from './format'
 import { HistoryDialog, recordsOfModel } from './HistoryDialog'
@@ -21,21 +22,23 @@ function RecentRow({
   record,
   shown,
   actions,
+  running,
   loraModels,
 }: {
   record: HistoryRecord
   shown: boolean
   actions: RecordActions
+  running: boolean
   loraModels: readonly LoraModel[]
 }) {
   const { t } = useTranslation()
   const summary = recordSummary(record)
   const loraModel = recordModelName(t, record, loraModels)
-  return (
+  const row = (
     <li
       className={cn(
         'flex min-w-0 items-center gap-2 rounded-card px-1 py-1 tight:leading-tight',
-        shown && 'bg-row-active',
+        shown ? 'bg-row-active' : 'data-popup-open:bg-fill',
       )}
     >
       <PlayButton
@@ -76,6 +79,19 @@ function RecentRow({
         <ArrowUndo16Regular aria-hidden />
       </button>
     </li>
+  )
+  return (
+    <ContextMenu trigger={row}>
+      <MenuItem disabled={running} onClick={() => void actions.regenerate(record)}>
+        {t('page_generate.generate_again')}
+      </MenuItem>
+      <MenuItem onClick={() => void actions.fillBack(record)}>
+        {t('page_generate.fill_back')}
+      </MenuItem>
+      <MenuItem danger onClick={() => void actions.remove(record)}>
+        {t('page_generate.delete')}
+      </MenuItem>
+    </ContextMenu>
   )
 }
 
@@ -149,6 +165,7 @@ export function RecentPanel({
                 record={record}
                 shown={record.id === shownId}
                 actions={actions}
+                running={running}
                 loraModels={loraModels}
               />
             ))}

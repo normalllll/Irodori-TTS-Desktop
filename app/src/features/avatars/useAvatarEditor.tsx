@@ -9,13 +9,13 @@ import { pickFiles } from '@/platform/files'
 import { AvatarDialog } from './AvatarDialog'
 
 /**
- * Choosing, cropping and removing the picture of `owner`. `dialog` is the crop dialog, to be
- * rendered by the page that offers `change`.
+ * Choosing, cropping and removing the picture of a project or LoRA model. `dialog` is the crop
+ * dialog, to be rendered by the page that offers `change`.
  */
-export function useAvatarEditor(owner: AvatarOwner) {
+export function useAvatarEditor() {
   const { t } = useTranslation()
   const client = useQueryClient()
-  const [path, setPath] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<{ owner: AvatarOwner; path: string } | null>(null)
 
   // A project's picture is also every trained model's, so both lists are read again.
   const refresh = () =>
@@ -24,14 +24,14 @@ export function useAvatarEditor(owner: AvatarOwner) {
       client.invalidateQueries({ queryKey: loraModelKeys.all }),
     ])
 
-  const change = async () => {
-    const chosen = await pickFiles({
+  const change = async (owner: AvatarOwner) => {
+    const files = await pickFiles({
       filters: [{ name: t('page_models.avatar_files'), extensions: IMAGE_EXTENSIONS }],
     })
-    if (chosen?.[0]) setPath(chosen[0])
+    if (files?.[0]) setChosen({ owner, path: files[0] })
   }
 
-  const reset = async () => {
+  const reset = async (owner: AvatarOwner) => {
     try {
       await removeAvatar(owner)
       await refresh()
@@ -42,11 +42,12 @@ export function useAvatarEditor(owner: AvatarOwner) {
 
   const dialog = (
     <AvatarDialog
-      path={path}
-      onClose={() => setPath(null)}
+      path={chosen?.path ?? null}
+      onClose={() => setChosen(null)}
       onSave={async (source, crop) => {
+        if (!chosen) return false
         try {
-          await setAvatar(owner, source, crop)
+          await setAvatar(chosen.owner, source, crop)
           await refresh()
           return true
         } catch (error) {

@@ -1,28 +1,16 @@
 import { MoreHorizontal20Regular } from '@fluentui/react-icons'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { showApiError } from '@/api/messages'
-import {
-  deleteProject,
-  exportProject,
-  projectKeys,
-  projectQuery,
-  renameProject,
-} from '@/api/projects'
+import { projectQuery } from '@/api/projects'
 import { runListQuery } from '@/api/training'
-import { confirm } from '@/components/ui/confirm'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Menu, MenuItem, MenuSeparator } from '@/components/ui/menu'
+import { Menu, MenuItem } from '@/components/ui/menu'
 import { projectAvatar } from '@/features/avatars/avatar'
 import { HeaderAvatar } from '@/features/avatars/HeaderAvatar'
-import { useAvatarEditor } from '@/features/avatars/useAvatarEditor'
-import { pickSaveFile, revealPath } from '@/platform/files'
 import type { ModelStep } from '@/routes/router'
 import { useProjectTask, useStartPreprocess } from './data'
-import { MoveToGroupDialog } from './groups'
-import { NameDialog } from './NameDialog'
+import { useModelActions } from './useModelActions'
 import { PreprocessStep } from './PreprocessStep'
 import { RecordingsStep } from './RecordingsStep'
 import { splitDuration } from './state'
@@ -43,17 +31,13 @@ export function ProjectView({
   onStep: (step: ModelStep) => void
 }) {
   const { t } = useTranslation()
-  const client = useQueryClient()
-  const navigate = useNavigate()
   const { data: project, error } = useQuery(projectQuery(projectId))
   const { data: runs = [] } = useQuery(runListQuery(projectId))
   const task = useProjectTask(project?.root)
   const [selection, setSelection] = useState<RunSelection>(null)
   const [focus, setFocus] = useState<{ id: string | null } | null>(null)
-  const [renaming, setRenaming] = useState(false)
-  const [moving, setMoving] = useState(false)
   const preprocess = useStartPreprocess(projectId)
-  const avatar = useAvatarEditor({ kind: 'project', id: projectId })
+  const actions = useModelActions()
 
   if (error) {
     return <EmptyState className="flex-1" title={t('page_models.project_missing')} />
@@ -69,53 +53,6 @@ export function ProjectView({
     recordings: included.length > 0,
     preprocess: project.initialized,
     training: runs.some((run) => run.status === 'completed'),
-  }
-
-  const refresh = () => void client.invalidateQueries({ queryKey: projectKeys.all })
-
-  const rename = async (name: string) => {
-    try {
-      await renameProject(project.id, name)
-      refresh()
-      return true
-    } catch (failure) {
-      showApiError(t, t('page_models.rename_failed'), failure)
-      return false
-    }
-  }
-
-  const exportPackage = async () => {
-    const destination = await pickSaveFile({
-      defaultPath: `${project.name}.zip`,
-      filters: [{ name: t('page_models.project_package'), extensions: ['zip'] }],
-    })
-    if (!destination) return
-    try {
-      await exportProject(project.id, destination)
-    } catch (failure) {
-      showApiError(t, t('page_models.export_failed'), failure)
-    }
-  }
-
-  const remove = async (files: boolean) => {
-    const ok = await confirm({
-      title: files
-        ? t('page_models.delete_project_title', { name: project.name })
-        : t('page_models.forget_project_title', { name: project.name }),
-      description: files
-        ? t('page_models.delete_project_description')
-        : t('page_models.forget_project_description'),
-      confirmLabel: files ? t('page_models.delete_files') : t('page_models.forget_confirm'),
-      danger: files,
-    })
-    if (!ok) return
-    try {
-      await deleteProject(project.id, files)
-      await client.invalidateQueries({ queryKey: projectKeys.all })
-      void navigate({ to: '/models', search: {} })
-    } catch (failure) {
-      showApiError(t, t('page_models.delete_failed'), failure)
-    }
   }
 
   const summary =
@@ -135,7 +72,10 @@ export function ProjectView({
         {narrowMenu}
         {/* The name gives way long before the run pills beside the step bar do. */}
         <div className="flex min-w-26 shrink-[100] items-center gap-1 max-xl:max-w-56">
-          <HeaderAvatar source={projectAvatar(project)} onChange={() => void avatar.change()} />
+          <HeaderAvatar
+            source={projectAvatar(project)}
+            onChange={() => void actions.changeAvatar({ kind: 'project', id: projectId })}
+          />
           <h2
             className="m-0 ml-2 min-w-0 truncate font-display text-[23px] font-extrabold"
             title={project.name}
@@ -153,34 +93,14 @@ export function ProjectView({
               </button>
             }
           >
-            <MenuItem onClick={() => setRenaming(true)}>{t('page_models.rename')}</MenuItem>
-            <MenuItem onClick={() => setMoving(true)}>{t('page_models.group_move')}</MenuItem>
-            <MenuItem onClick={() => void avatar.change()}>
-              {t('page_models.avatar_change')}
-            </MenuItem>
-            {project.avatar && (
-              <MenuItem onClick={() => void avatar.reset()}>
-                {t('page_models.avatar_reset')}
-              </MenuItem>
-            )}
-            <MenuItem onClick={() => void revealPath(project.root)}>
-              {t('page_models.open_folder')}
-            </MenuItem>
-            <MenuItem onClick={() => void exportPackage()}>
-              {t('page_models.export_project')}
-            </MenuItem>
-            {step === 'preprocess' && project.initialized && (
-              <MenuItem disabled={projectBusy || busy} onClick={() => void preprocess()}>
-                {t('page_models.preprocess_again')}
-              </MenuItem>
-            )}
-            <MenuSeparator />
-            <MenuItem disabled={projectBusy} onClick={() => void remove(false)}>
-              {t('page_models.forget_project')}
-            </MenuItem>
-            <MenuItem danger disabled={projectBusy} onClick={() => void remove(true)}>
-              {t('page_models.delete_project')}
-            </MenuItem>
+            {actions.projectItems(project, {
+              busy: projectBusy,
+              extra: step === 'preprocess' && project.initialized && (
+                <MenuItem disabled={projectBusy || busy} onClick={() => void preprocess()}>
+                  {t('page_models.preprocess_again')}
+                </MenuItem>
+              ),
+            })}
           </Menu>
         </div>
         <StepBar current={step} done={done} onSelect={onStep} />
@@ -199,7 +119,7 @@ export function ProjectView({
           )
         )}
       </header>
-      {avatar.dialog}
+      {actions.dialog}
 
       {step === 'recordings' && (
         <RecordingsStep
@@ -233,19 +153,6 @@ export function ProjectView({
           busy={busy}
           onPreprocess={() => onStep('preprocess')}
         />
-      )}
-
-      {renaming && (
-        <NameDialog
-          title={t('page_models.rename')}
-          label={t('page_models.model_name')}
-          initial={project.name}
-          onSave={rename}
-          onClose={() => setRenaming(false)}
-        />
-      )}
-      {moving && (
-        <MoveToGroupDialog id={project.id} name={project.name} onClose={() => setMoving(false)} />
       )}
     </>
   )

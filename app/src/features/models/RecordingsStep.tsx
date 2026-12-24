@@ -33,7 +33,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/components/ui/cn'
 import { confirm } from '@/components/ui/confirm'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Menu, MenuCheckboxItem, MenuItem, MenuSeparator } from '@/components/ui/menu'
+import { ContextMenu, Menu, MenuCheckboxItem, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { Switch } from '@/components/ui/switch'
 import { showError, showNotice } from '@/components/ui/toasts'
 import { MiniWaveform } from '@/features/audio/MiniWaveform'
@@ -228,6 +228,23 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
       URL.revokeObjectURL(link.href)
     } catch (error) {
       showApiError(t, t('page_models.template_failed'), error)
+    }
+  }
+
+  const removeOne = async (item: Material) => {
+    const ok = await confirm({
+      title: t('page_models.remove_title'),
+      description: t('page_models.remove_description', { name: item.file_name }),
+      confirmLabel: t('page_models.remove_confirm'),
+      danger: true,
+    })
+    if (!ok) return
+    try {
+      await removeRecordings(project.id, [item.id])
+      setSelectedId((current) => (current === item.id ? null : current))
+      void refresh()
+    } catch (error) {
+      showApiError(t, t('page_models.remove_failed'), error)
     }
   }
 
@@ -459,6 +476,8 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
                       busy={busy}
                       onSelect={() => setSelectedId(item.id)}
                       onInclude={(included) => void setIncluded(item, included)}
+                      onRetranscribe={waiting ? undefined : () => void retranscribe([item])}
+                      onRemove={() => void removeOne(item)}
                     />
                   )
                 })}
@@ -488,10 +507,7 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
           }}
           // Transcribing needs the GPU, so any running task makes it wait.
           onRetranscribe={waiting ? undefined : () => void retranscribe([selected])}
-          onRemoved={() => {
-            setSelectedId(null)
-            void refresh()
-          }}
+          onRemove={() => void removeOne(selected)}
         />
       ) : (
         <section
@@ -519,6 +535,8 @@ function RecordingRow({
   busy,
   onSelect,
   onInclude,
+  onRetranscribe,
+  onRemove,
 }: {
   style: CSSProperties
   position: number
@@ -531,6 +549,9 @@ function RecordingRow({
   busy: boolean
   onSelect: () => void
   onInclude: (included: boolean) => void
+  /** Absent while another task runs. */
+  onRetranscribe?: () => void
+  onRemove: () => void
 }) {
   const { t } = useTranslation()
   const path = materialAudioPath(projectId, item.id)
@@ -540,7 +561,7 @@ function RecordingRow({
     onPlaying(item.id, playing)
     return () => onPlaying(item.id, false)
   }, [onPlaying, item.id, playing])
-  return (
+  const row = (
     <div
       role="listitem"
       aria-posinset={position}
@@ -548,7 +569,7 @@ function RecordingRow({
       style={style}
       className={cn(
         'absolute inset-x-0 flex h-11 items-center gap-3.5 rounded-[12px] px-3.5',
-        active ? 'bg-accent-soft' : 'hover:bg-row-active',
+        active ? 'bg-accent-soft' : 'hover:bg-row-active data-popup-open:bg-row-active',
       )}
     >
       <span className="flex w-[17px] shrink-0 justify-center">
@@ -605,6 +626,17 @@ function RecordingRow({
       </button>
     </div>
   )
+  return (
+    // For this recording alone, whatever boxes are ticked: they say what is trained on.
+    <ContextMenu trigger={row}>
+      <MenuItem disabled={busy || !onRetranscribe} onClick={onRetranscribe}>
+        {t('page_models.retranscribe')}
+      </MenuItem>
+      <MenuItem danger disabled={busy} onClick={onRemove}>
+        {t('page_models.remove_recording')}
+      </MenuItem>
+    </ContextMenu>
+  )
 }
 
 function RecordingDetail({
@@ -616,7 +648,7 @@ function RecordingDetail({
   onMove,
   onSaved,
   onRetranscribe,
-  onRemoved,
+  onRemove,
 }: {
   project: Project
   item: Material
@@ -627,7 +659,7 @@ function RecordingDetail({
   onSaved: (item: Material) => void
   /** Absent while another task runs. */
   onRetranscribe?: () => void
-  onRemoved: () => void
+  onRemove: () => void
 }) {
   const { t } = useTranslation()
   const path = materialAudioPath(project.id, item.id)
@@ -682,22 +714,6 @@ function RecordingDetail({
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const remove = async () => {
-    const ok = await confirm({
-      title: t('page_models.remove_title'),
-      description: t('page_models.remove_description', { name: item.file_name }),
-      confirmLabel: t('page_models.remove_confirm'),
-      danger: true,
-    })
-    if (!ok) return
-    try {
-      await removeRecordings(project.id, [item.id])
-      onRemoved()
-    } catch (error) {
-      showApiError(t, t('page_models.remove_failed'), error)
-    }
-  }
-
   const addCaption = () => {
     const text = adding?.trim()
     if (text)
@@ -743,7 +759,7 @@ function RecordingDetail({
           label={t('page_models.remove_recording')}
           className="size-7 rounded-[9px] bg-field! enabled:hover:shade"
           disabled={busy}
-          onClick={() => void remove()}
+          onClick={onRemove}
         >
           <Delete16Regular aria-hidden />
         </IconButton>

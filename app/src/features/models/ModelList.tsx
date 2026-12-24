@@ -8,13 +8,14 @@ import {
 } from '@fluentui/react-icons'
 import { useQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LoraModel } from '@/api/loraModels'
 import type { ProjectSummary, UnavailableProject } from '@/api/projects'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
 import {
+  ContextMenu,
   Menu,
   MenuGroup,
   MenuItem,
@@ -44,6 +45,7 @@ import {
   type TrainedModel,
 } from './state'
 import { ToneText } from './ui'
+import { ProjectRow, useModelActions, type ModelActions } from './useModelActions'
 
 export type ModelKey = `project:${string}` | `lora:${string}`
 
@@ -106,23 +108,31 @@ function StatusLine({ text, tone }: { text: string; tone?: Tone }) {
 function LoraModelItem({
   loraModel,
   active,
+  actions,
   onSelect,
 }: {
   loraModel: LoraModel
   active: boolean
+  actions: ModelActions
   onSelect: () => void
 }) {
   const { t } = useTranslation()
   const problem = loraModelProblem(loraModel)
   return (
-    <Item
-      avatar={loraModelAvatar(loraModel)}
-      muted
-      active={active}
-      onSelect={onSelect}
-      status={problem ? t(LORA_MODEL_PROBLEM_TEXT[problem]) : loraModelStateText(t, loraModel)}
-      tone={problem ? 'warn' : undefined}
-    />
+    <ContextMenu
+      trigger={
+        <Item
+          avatar={loraModelAvatar(loraModel)}
+          muted
+          active={active}
+          onSelect={onSelect}
+          status={problem ? t(LORA_MODEL_PROBLEM_TEXT[problem]) : loraModelStateText(t, loraModel)}
+          tone={problem ? 'warn' : undefined}
+        />
+      }
+    >
+      {actions.loraModelRowItems(loraModel)}
+    </ContextMenu>
   )
 }
 
@@ -130,22 +140,30 @@ function ProjectItem({
   project,
   trained,
   active,
+  actions,
   onSelect,
 }: {
   project: ProjectSummary
   trained: Map<string, TrainedModel>
   active: boolean
+  actions: ModelActions
   onSelect: () => void
 }) {
   const { t } = useTranslation()
   const state = useProjectState(project, trained)
   return (
-    <Item
-      avatar={projectAvatar(project)}
-      active={active}
-      onSelect={onSelect}
-      status={projectStateText(t, state)}
-      tone={PROJECT_STATE_TONE[state.kind]}
+    <ProjectRow
+      project={project}
+      actions={actions}
+      trigger={
+        <Item
+          avatar={projectAvatar(project)}
+          active={active}
+          onSelect={onSelect}
+          status={projectStateText(t, state)}
+          tone={PROJECT_STATE_TONE[state.kind]}
+        />
+      }
     />
   )
 }
@@ -157,6 +175,7 @@ function Item({
   active,
   muted,
   onSelect,
+  ...menuTrigger
 }: {
   avatar: AvatarSource
   status: string
@@ -164,15 +183,16 @@ function Item({
   active: boolean
   muted?: boolean
   onSelect: () => void
-}) {
+} & Omit<ComponentProps<'button'>, 'className'>) {
   return (
     <button
+      {...menuTrigger}
       type="button"
       aria-current={active ? 'page' : undefined}
       onClick={onSelect}
       className={cn(
         'flex w-full min-w-0 shrink-0 items-center gap-[11px] rounded-[14px] border-0 px-2.5 py-[9px] text-left text-fg transition-colors',
-        active ? 'bg-accent-soft' : 'bg-transparent hover:bg-fill',
+        active ? 'bg-accent-soft' : 'bg-transparent hover:bg-fill data-popup-open:bg-fill',
       )}
     >
       <ModelAvatar source={avatar} muted={muted} />
@@ -477,6 +497,7 @@ export function ModelList({
   const { t } = useTranslation()
   const { searching, trained, grouped, sections, unlisted } = useListing(allProjects, loraModels)
   const editor = useGroupEditor()
+  const actions = useModelActions()
   return (
     <aside
       aria-label={t('page_models.list_label')}
@@ -520,6 +541,7 @@ export function ModelList({
                       project={project}
                       trained={trained}
                       active={selected === `project:${project.id}`}
+                      actions={actions}
                       onSelect={() => onSelect(`project:${project.id}`)}
                     />
                   )
@@ -533,6 +555,7 @@ export function ModelList({
                       key={loraModel.id}
                       loraModel={loraModel}
                       active={selected === `lora:${loraModel.id}`}
+                      actions={actions}
                       onSelect={() => onSelect(`lora:${loraModel.id}`)}
                     />
                   )
@@ -544,6 +567,7 @@ export function ModelList({
         ))}
       </div>
       {editor.dialog}
+      {actions.dialog}
     </aside>
   )
 }
@@ -572,16 +596,16 @@ export function ModelMenu({
       setOpen(false)
       void action(...args)
     }
-  const actions = { rename: instead(editor.rename), remove: instead(editor.remove) }
+  const groupActions = { rename: instead(editor.rename), remove: instead(editor.remove) }
+  const actions = useModelActions(() => setOpen(false))
   const item = (key: ModelKey, avatar: AvatarSource, muted?: boolean) => (
     <button
-      key={key}
       type="button"
       aria-current={selected === key ? 'page' : undefined}
       onClick={() => choose(key)}
       className={cn(
         LIST_ITEM,
-        'w-full gap-2 border-0 bg-transparent text-left text-fg hover:bg-accent-soft',
+        'w-full gap-2 border-0 bg-transparent text-left text-fg hover:bg-accent-soft data-popup-open:bg-accent-soft',
         selected === key && 'font-bold text-accent-text',
       )}
     >
@@ -617,7 +641,7 @@ export function ModelMenu({
             closable={grouped}
             first={index === 0}
             hideEmpty={section.id !== 'trained' && !(searching ? section.total > 0 : section.group)}
-            actions={section.group && <GroupMenu group={section.group} editor={actions} />}
+            actions={section.group && <GroupMenu group={section.group} editor={groupActions} />}
           >
             {section.group && section.entries.length === 0 && !searching && (
               <p className="m-0 px-2.5 pb-1 text-xs text-muted">{section.empty}</p>
@@ -625,11 +649,29 @@ export function ModelMenu({
             {section.entries.map((entry) => {
               switch (entry.kind) {
                 case 'project':
-                  return item(`project:${entry.project.id}`, projectAvatar(entry.project))
+                  return (
+                    <ProjectRow
+                      key={entry.project.id}
+                      project={entry.project}
+                      actions={actions}
+                      trigger={item(`project:${entry.project.id}`, projectAvatar(entry.project))}
+                    />
+                  )
                 case 'unavailable':
                   return <UnavailableItem key={entry.project.location} project={entry.project} />
                 case 'lora_model':
-                  return item(`lora:${entry.loraModel.id}`, loraModelAvatar(entry.loraModel), true)
+                  return (
+                    <ContextMenu
+                      key={entry.loraModel.id}
+                      trigger={item(
+                        `lora:${entry.loraModel.id}`,
+                        loraModelAvatar(entry.loraModel),
+                        true,
+                      )}
+                    >
+                      {actions.loraModelRowItems(entry.loraModel)}
+                    </ContextMenu>
+                  )
               }
             })}
             {section.id === 'trained' && <UnlistedProjects projects={unlisted} />}
@@ -654,6 +696,7 @@ export function ModelMenu({
         </button>
       </Popover>
       {editor.dialog}
+      {actions.dialog}
     </>
   )
 }
