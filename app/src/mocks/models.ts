@@ -1185,7 +1185,7 @@ export const modelsHandlers: HttpHandler[] = [
       const project = findProject(params.id)
       if (!project) return error(404, 'api.unknown_project')
       const included = project.materials.filter((item) => item.included).length
-      if (!included) return error(400, 'training_page.nothing_included')
+      if (!included) return error(400, 'page_models.nothing_included')
       const { settings } = (await request.json()) as { settings: TrainValues }
       const task = newTask('recommend', undefined)
       schedule(
@@ -1250,7 +1250,7 @@ export const modelsHandlers: HttpHandler[] = [
     guarded(({ params }) => {
       const run = findRun(params.id, params.run)
       if (!run) return error(404, 'api.unknown_run')
-      if (run.training) return error(400, 'library_page.compute_process_still_holds_the_files')
+      if (run.training) return error(400, 'models.compute_process_still_holds_the_files')
       runs = runs.filter((item) => item !== run)
       return json({ ok: true })
     }),

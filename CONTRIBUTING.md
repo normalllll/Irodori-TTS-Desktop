@@ -111,6 +111,13 @@ and the local API, which answers in English. After adding or removing a namespac
 `bun run gen:locales` in `app/` (`bun run lint` checks it). Keep user data (names, inputs,
 model IDs) out of the catalogs.
 
+`bun run lint` also fails when a key is missing in one language, named in the code but not
+written, or written but never used. It looks for keys as whole strings (`'page_models.step'`)
+and as templates with something after the namespace (`` `page_models.step_${step}` ``), so write
+them that way. Texts of a page go into the `page_*` namespace of that page. Records on disk keep
+the keys they were written with: when you rename one a record may hold, add it to
+`backend/irodori_tts/desktop/moved_messages.py`.
+
 ## Models and add-ons
 
 The codec, watermark and speech recognition model files are checked against

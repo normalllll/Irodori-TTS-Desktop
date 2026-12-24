@@ -14,10 +14,10 @@ describe('translations', () => {
   it('fills single-brace placeholders and picks plural forms', async () => {
     await i18n.changeLanguage('en')
     expect(i18n.t('app_shell.backend_exited', { code: 1 })).toContain('(code 1)')
-    expect(i18n.t('training_page.recording_count', { count: 1 })).toBe('1 recording')
-    expect(i18n.t('training_page.recording_count', { count: 2 })).toBe('2 recordings')
+    expect(i18n.t('page_models.count_recordings', { count: 1 })).toBe('1 recording')
+    expect(i18n.t('page_models.count_recordings', { count: 2 })).toBe('2 recordings')
 
     await i18n.changeLanguage('zh-CN')
-    expect(i18n.t('training_page.recording_count', { count: 2 })).toBe('2 条')
+    expect(i18n.t('page_models.count_recordings', { count: 2 })).toBe('2 条')
   })
 })

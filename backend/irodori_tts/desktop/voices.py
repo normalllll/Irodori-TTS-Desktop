@@ -123,7 +123,7 @@ def training_preview_payload(root: Path, run_root: Path, bases: list, checkpoint
         raise BusinessError(base["base_problem"])
     if checkpoint is None:
         if not run.get("checkpoint"):
-            raise BusinessError(t("training_page.select_a_complete_checkpoint"))
+            raise BusinessError(t("page_models.select_a_complete_checkpoint"))
         checkpoint = root / run["checkpoint"]
     request = preview_request(
         str(checkpoint),

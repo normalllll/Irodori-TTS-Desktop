@@ -628,7 +628,7 @@ class SocketTests(unittest.TestCase):
             taken.listen(1)
             answer = self.app.patch("/v1/settings", json={"api_enabled": True}, headers=auth).json()
             self.assertFalse(answer["api_running"])
-            self.assertEqual(answer["api_problem"]["key"], "settings_page.api_unavailable")
+            self.assertEqual(answer["api_problem"]["key"], "page_settings.api_unavailable")
         answer = self.app.patch("/v1/settings", json={"api_port": self.port}, headers=auth).json()
         self.assertTrue(answer["api_running"])
         self.assertEqual(self.request("GET", "/v1/status")[0], 200)

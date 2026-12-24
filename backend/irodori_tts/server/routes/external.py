@@ -176,7 +176,7 @@ def default_base_name(state: ServerState) -> str | None:
 def voices(state: State, request: Request):
     bases = {base.id: base.name for base in state.bases()}
     default_name = (
-        english(t("generation_page.default_voice")) if external(request) else (voice_label(None))
+        english(t("page_generate.default_voice")) if external(request) else (voice_label(None))
     )
     result = [{"id": None, "name": default_name, "base": default_base_name(state), "ready": True}]
     for key, voice in state.voice_entries().items():

@@ -1416,7 +1416,25 @@ class StoreReviewTests(unittest.TestCase):
 
         record = persist({"message": t("tasks.stopped")})
         record["_i18n"]["fields"]["message"]["$message"] = "removed.in_a_later_version"
-        self.assertEqual(str(restore(record)["message"]), "removed.in_a_later_version")
+        text = record["message"]
+        self.assertEqual(restore(record)["message"], text)
+        self.assertEqual(str(t("removed.in_a_later_version")), "removed.in_a_later_version")
+        # Also when only a part of the message is gone.
+        nested = persist({"error": t("tasks.follow_up_did_not_start", reason=t("tasks.stopped"))})
+        fields = nested["_i18n"]["fields"]["error"]["params"]
+        fields["reason"]["$message"] = "removed.in_a_later_version"
+        self.assertEqual(restore(nested)["error"], nested["error"])
+
+    def test_a_renamed_message_key_in_an_old_record_is_still_translated(self):
+        from irodori_tts.desktop.messages import persist, render, restore, t
+        from irodori_tts.desktop.moved_messages import MOVED
+
+        for old, new in MOVED.items():
+            record = persist({"message": t("tasks.stopped")})
+            record["_i18n"]["fields"]["message"]["$message"] = old
+            message = restore(record)["message"]
+            self.assertEqual(message.key, new)
+            self.assertNotEqual(render(message, "en"), new)
 
     def test_moved_data_folder_finds_projects_history_and_references(self):
         from irodori_tts.desktop.storage import AppStore

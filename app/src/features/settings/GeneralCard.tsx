@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
 import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { catalogues } from '@/i18n/catalogues'
 import { pickFolder } from '@/platform/files'
 import { useSettingsStore, type Language, type ThemePreference } from '@/stores/settings'
 import { backendLanguage, projectFolder } from './logic'
@@ -15,9 +14,9 @@ import { Card, PathText, Row } from './parts'
 import { useSaveSettings } from './useSaveSettings'
 
 // A language is named in itself, whatever the app is set to.
-const LANGUAGES: { value: Language; label: string }[] = [
-  { value: 'zh-CN', label: catalogues['zh-CN'].settings.language_zh },
-  { value: 'en', label: catalogues.en.settings.language_en },
+const LANGUAGES: { value: Language; key: string }[] = [
+  { value: 'zh-CN', key: 'page_settings.language_zh' },
+  { value: 'en', key: 'page_settings.language_en' },
 ]
 
 export function GeneralCard() {
@@ -53,7 +52,7 @@ export function GeneralCard() {
           onValueChange={(value) =>
             apply(() => setLanguage(value), { language: backendLanguage(value) })
           }
-          options={LANGUAGES}
+          options={LANGUAGES.map(({ value, key }) => ({ value, label: t(key) }))}
         />
       </Row>
       <Row label={t('page_settings.appearance')}>

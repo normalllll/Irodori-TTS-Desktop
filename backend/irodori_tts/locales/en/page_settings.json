@@ -1,5 +1,7 @@
 {
+  "a_project_task_is_running_wait_before": "A project task is running. Wait before cleaning.",
   "action_failed": "That did not work",
+  "api_unavailable": "The local API cannot listen on port {port}: {reason}",
   "appearance": "Appearance",
   "autosave": "Changes are saved at once",
   "browse": "Browse",
@@ -33,6 +35,7 @@
   "files_missing": "Base model missing",
   "files_ready": "Ready",
   "general": "General",
+  "gpu_driver_unavailable_install_a_compatible_nvidia": "GPU driver unavailable. Install a compatible NVIDIA driver.",
   "imported": "Imported",
   "in_use": "In use",
   "include_logs": "Include raw logs",
@@ -42,6 +45,8 @@
   "kind_partial_downloads": "Partial downloads",
   "kind_temporary_files": "Temporary files",
   "language": "Language",
+  "language_en": "English",
+  "language_zh": "简体中文",
   "loading": "Loading…",
   "local_api": "Local API",
   "local_api_hint": "Lets scripts on this computer generate speech. It has no password, so turn it on only on a computer you trust.",
@@ -50,6 +55,7 @@
   "no_failed": "No task has failed.",
   "no_tasks": "No tasks yet.",
   "not_installed": "Not downloaded yet",
+  "nvidia_driver_diagnostic_tool_not_found_check": "NVIDIA driver diagnostic tool not found. Check the driver.",
   "open_folder": "Open folder",
   "project_folder": "Default project location",
   "pytorch_source": "PyTorch download source",
@@ -91,7 +97,9 @@
   "theme_dark": "Dark",
   "theme_light": "Light",
   "theme_system": "System",
+  "this_is_the_recovery_checkpoint_used_by": "This checkpoint is used by a model or a resumable run. Manage it on the Models page.",
   "verify": "Verify files",
   "version": "Base models",
-  "view_log": "View log"
+  "view_log": "View log",
+  "wait_for_compute_or_download_tasks_before": "Wait for compute or download tasks before cleaning shared resources"
 }

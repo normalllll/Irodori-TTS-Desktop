@@ -236,7 +236,7 @@ async def remove_base(state: State, base_id: str):
     # No task starts until the files are gone; the resident worker lets go of the checkpoint.
     async with state.exclusive_files() as released:
         if not released:
-            raise BusinessError(t("library_page.compute_process_still_holds_the_files"))
+            raise BusinessError(t("models.compute_process_still_holds_the_files"))
         await run_in_threadpool(remove)
     return {}
 

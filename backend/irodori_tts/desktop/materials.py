@@ -152,7 +152,7 @@ def transcript_problems(item: dict) -> list:
     """What stops a recording's transcript and style captions from being trained on."""
     problems = []
     if not training_text(item):
-        problems.append(t("training_page.transcript_missing"))
+        problems.append(t("page_models.transcript_missing"))
     elif len(clean_field(item.get("text"))) > MAX_TEXT_LENGTH:
         problems.append(t("materials.transcript_too_long"))
     captions = clean_captions(item.get("style_captions"))

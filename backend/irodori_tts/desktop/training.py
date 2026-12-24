@@ -352,7 +352,7 @@ def snapshot_preview_checkpoint(root: Path, checkpoint: Path, destination: Path)
     checkpoint = within(root, checkpoint)
     destination = within(root, destination)
     if not complete_checkpoint(checkpoint):
-        raise BusinessError(t("training_page.select_a_complete_checkpoint"))
+        raise BusinessError(t("page_models.select_a_complete_checkpoint"))
     marker = read_json(checkpoint / "complete.json")
     stage = within(root, destination.with_name(".adapter.partial"))
     stage.mkdir(parents=True)
@@ -366,7 +366,7 @@ def snapshot_preview_checkpoint(root: Path, checkpoint: Path, destination: Path)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
             if target.stat().st_size != size:
-                raise BusinessError(t("training_page.select_a_complete_checkpoint"))
+                raise BusinessError(t("page_models.select_a_complete_checkpoint"))
             files[name] = size
         write_json(stage / "complete.json", {"step": marker.get("step"), "files": files})
         if not (
@@ -376,7 +376,7 @@ def snapshot_preview_checkpoint(root: Path, checkpoint: Path, destination: Path)
                 for name in ("adapter_model.safetensors", "adapter_model.bin")
             )
         ):
-            raise BusinessError(t("training_page.select_a_complete_checkpoint"))
+            raise BusinessError(t("page_models.select_a_complete_checkpoint"))
         stage.replace(destination)
         return destination
     finally:

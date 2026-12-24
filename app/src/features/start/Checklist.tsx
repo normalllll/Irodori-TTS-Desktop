@@ -133,7 +133,7 @@ function ComputeSource({ sources }: { sources: readonly PytorchSource[] }) {
       {t('pytorch.from_before')}
       <PytorchSourceSelect settings={settings} sources={sources} className="w-52" />
       {/* Words after the choice, when required by the locale. */}
-      {t('pytorch.from_after', { defaultValue: '' })}
+      {t('pytorch.from_after')}
     </span>
   )
 }

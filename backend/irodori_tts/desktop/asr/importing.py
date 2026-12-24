@@ -287,7 +287,7 @@ def project_units(
     wanted = set(ids)
     items = [item for item in load_project(root)["materials"] if item["id"] in wanted]
     if not items:
-        raise BusinessError(t("training_page.select_a_recording_first"))
+        raise BusinessError(t("page_models.select_a_recording_first"))
     units = []
     for position, item in enumerate(items, 1):
         check_cancel(cancel)

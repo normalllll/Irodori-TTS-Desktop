@@ -130,7 +130,7 @@ function newRecord(
   return {
     id,
     created: created.toISOString(),
-    voice: voiceId ? (VOICE_NAMES[voiceId] ?? voiceId) : { key: 'generation_page.default_voice' },
+    voice: voiceId ? (VOICE_NAMES[voiceId] ?? voiceId) : { key: 'page_generate.default_voice' },
     voice_id: voiceId,
     audio: `${GENERATIONS}\\${id}\\audio.wav`,
     duration,
@@ -331,7 +331,7 @@ export const generateHandlers: HttpHandler[] = [
     guarded(async ({ request }) => {
       const { path } = (await request.json()) as { path: string }
       if (!/\.(wav|flac|mp3|ogg|aiff?)$/i.test(path)) {
-        return error(400, 'generation_page.audio_wav_flac_mp3_ogg_aiff')
+        return error(400, 'page_generate.audio_wav_flac_mp3_ogg_aiff')
       }
       return json({ ...reference(fileName(path), 6.4), id: `${path}-${Date.now()}` })
     }),
@@ -353,7 +353,7 @@ export const generateHandlers: HttpHandler[] = [
         settings: GenerationSettings
       }
       if (body.settings.references.length > 0 && body.settings.voice_caption.trim()) {
-        return error(400, 'generation_page.voice_caption_with_reference')
+        return error(400, 'page_generate.voice_caption_with_reference')
       }
       const total = Math.min(body.settings.steps, 60)
       const id = run('generate', total, (current, step) => {

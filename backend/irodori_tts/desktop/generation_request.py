@@ -40,7 +40,7 @@ def caption(value) -> str | None:
 def check_voice_source(references, voice_caption) -> None:
     """The voice comes from reference audio or from a voice caption, never from both."""
     if references and caption(voice_caption):
-        raise BusinessError(t("generation_page.voice_caption_with_reference"))
+        raise BusinessError(t("page_generate.voice_caption_with_reference"))
 
 
 def preview_request(
@@ -65,9 +65,9 @@ def check_text(text: str) -> str:
     """The text to generate, stripped; it must be there and fit one generation."""
     text = text.strip()
     if not text:
-        raise BusinessError(t("generation_page.enter_japanese_text_to_read"))
+        raise BusinessError(t("page_generate.enter_japanese_text_to_read"))
     if len(text) > TEXT_LIMIT:
-        raise BusinessError(t("generation_page.maximum_5000_characters_per_generation"))
+        raise BusinessError(t("page_generate.maximum_5000_characters_per_generation"))
     return text
 
 
@@ -138,12 +138,12 @@ def build_request(
         item["path"] if isinstance(item, dict) else item for item in settings.get("references", [])
     ]
     if any(not Path(path).is_file() for path in references):
-        raise BusinessError(t("generation_page.remove_missing_references"))
+        raise BusinessError(t("page_generate.remove_missing_references"))
     values = {
         name: number(settings.get(name), default) for name, default in NUMBER_DEFAULTS.items()
     }
     if not 0 <= values["seconds"] <= MAX_CLIP_SECONDS:
-        raise BusinessError(t("generation_page.length_out_of_range", seconds=MAX_CLIP_SECONDS))
+        raise BusinessError(t("page_generate.length_out_of_range", seconds=MAX_CLIP_SECONDS))
     fast = model == model_files.FAST
     check_voice_source(references, settings.get("voice_caption"))
     # 1 means off; it is then left out so the runtime skips the scaling entirely.
@@ -199,4 +199,4 @@ def task_payload(
 
 
 def voice_label(voice: dict | None) -> str:
-    return voice["name"] if voice else str(t("generation_page.default_voice"))
+    return voice["name"] if voice else str(t("page_generate.default_voice"))

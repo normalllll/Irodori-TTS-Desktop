@@ -56,7 +56,7 @@ def recommend(state: State, project_id: str, body: RecommendRequest):
     root = project_root(state, project_id)
     project = load_project(root)
     if not any(item["included"] for item in project["materials"]):
-        raise BusinessError(t("training_page.nothing_included"))
+        raise BusinessError(t("page_models.nothing_included"))
     base = next((b for b in state.bases() if b.id == body.base and b.has_standard), None)
     payload = {
         "kind": "recommend",
@@ -263,7 +263,7 @@ def checkpoint_in_run(run_root: Path, value: str) -> Path:
     try:
         relative = path.resolve().relative_to(run_root.resolve())
     except ValueError:
-        raise ApiError(400, t("training_page.select_a_complete_checkpoint")) from None
+        raise ApiError(400, t("page_models.select_a_complete_checkpoint")) from None
     return within(run_root.resolve(), relative)
 
 
@@ -327,6 +327,6 @@ async def delete(state: State, project_id: str, run_id: str):
     # No task starts until the files are gone; the resident worker lets go of the adapters.
     async with state.tasks.exclusive() as released:
         if not released:
-            raise BusinessError(t("library_page.compute_process_still_holds_the_files"))
+            raise BusinessError(t("models.compute_process_still_holds_the_files"))
         await run_in_threadpool(delete_run, root, run_root)
     return {}

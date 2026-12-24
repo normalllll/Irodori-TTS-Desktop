@@ -583,7 +583,7 @@ class TranscribeRequest(BaseModel):
 def transcribe(state: State, project_id: str, body: TranscribeRequest):
     root = project_root(state, project_id)
     if not body.folder and not body.materials:
-        raise BusinessError(t("training_page.select_a_recording_first"))
+        raise BusinessError(t("page_models.select_a_recording_first"))
     materials = body.materials
     if materials and not body.replace_edited:
         wanted = set(materials)

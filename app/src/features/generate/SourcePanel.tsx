@@ -18,9 +18,9 @@ const AUDIO_EXTENSIONS = ['wav', 'flac', 'mp3', 'ogg', 'aiff', 'aif']
 
 /** Caption presets: the label is in the interface language, the caption in the model's. */
 const PRESETS = [
-  { label: 'preset_low_male', caption: '低く落ち着いた男性の声' },
-  { label: 'preset_boy', caption: '少年のような明るい声' },
-  { label: 'preset_gentle_woman', caption: '優しいお姉さんの声' },
+  { label: 'page_generate.preset_low_male', caption: '低く落ち着いた男性の声' },
+  { label: 'page_generate.preset_boy', caption: '少年のような明るい声' },
+  { label: 'page_generate.preset_gentle_woman', caption: '優しいお姉さんの声' },
 ] as const
 
 function ReferenceRow({ reference, onRemove }: { reference: Reference; onRemove: () => void }) {
@@ -230,7 +230,7 @@ export function SourcePanel({ voice }: { voice: VoiceSettings }) {
                 title={caption}
                 onClick={() => update(() => ({ voice_caption: caption }))}
               >
-                {t(`page_generate.${label}`)}
+                {t(label)}
               </Button>
             ))}
           </div>

@@ -349,12 +349,12 @@ describe('new-run form', () => {
       72,
     )
     expect(errors).toEqual({
-      name: 'error_name',
-      max_steps: 'error_not_set',
-      learning_rate: 'error_learning_rate',
-      batch_size: 'error_batch_too_large',
-      lora_r: 'error_positive',
-      warmup_steps: 'error_not_negative',
+      name: 'page_models.error_name',
+      max_steps: 'page_models.error_not_set',
+      learning_rate: 'page_models.error_learning_rate',
+      batch_size: 'page_models.error_batch_too_large',
+      lora_r: 'page_models.error_positive',
+      warmup_steps: 'page_models.error_not_negative',
     })
   })
 

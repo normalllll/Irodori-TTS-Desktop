@@ -672,6 +672,6 @@ class AppStore:
                 str(self.locate(item) or item) for item in request["ref_wavs"] if item
             ]
         if not entry.get("voice_id") and not request.get("lora_adapter"):
-            entry["voice"] = t("generation_page.default_voice")
+            entry["voice"] = t("page_generate.default_voice")
         entry.setdefault("voice", "")
         return entry

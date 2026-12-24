@@ -42,7 +42,7 @@ def recover_records(store: AppStore, *, busy_projects=(), only: Path | None = No
                 if init and init["status"] == "running":
                     init.update(
                         status="interrupted",
-                        error=t("app.previous_initialization_was_interrupted_initialize_again"),
+                        error=t("tasks.initialization_was_interrupted"),
                     )
                     save_project(root, project)
         except (OSError, ValueError):

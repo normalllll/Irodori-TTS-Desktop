@@ -379,5 +379,9 @@
   "choose_models_hint": "This package holds several models.",
   "import_chosen_one": "Import {count} model",
   "import_chosen_other": "Import {count} models",
-  "back": "Back"
+  "back": "Back",
+  "nothing_included": "No recording is included in training",
+  "select_a_complete_checkpoint": "Select a complete checkpoint",
+  "select_a_recording_first": "Select a recording first",
+  "transcript_missing": "Transcript missing"
 }

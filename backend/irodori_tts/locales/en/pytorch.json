@@ -23,5 +23,6 @@
   "title": "Compute environment",
   "unpacking": "Unpacking the compute environment: {done} / {total} GB",
   "verifying": "Checking the downloaded files: {done} / {total} GB",
-  "wheels_missing": "Also pick {names}."
+  "wheels_missing": "Also pick {names}.",
+  "from_after": ""
 }

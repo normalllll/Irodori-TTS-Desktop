@@ -912,9 +912,7 @@ class GenerationTests(ServerCase):
             {"text": "a", "settings": {**settings, "references": references}},
         )
         self.assertEqual(both.status_code, 400)
-        self.assertEqual(
-            both.json()["error"]["key"], "generation_page.voice_caption_with_reference"
-        )
+        self.assertEqual(both.json()["error"]["key"], "page_generate.voice_caption_with_reference")
         self.assertEqual(
             self.post("/v1/generation", {"text": " ", "settings": settings}).status_code, 400
         )

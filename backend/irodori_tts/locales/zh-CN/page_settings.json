@@ -1,5 +1,7 @@
 {
+  "a_project_task_is_running_wait_before": "项目正在执行任务，结束后才可清理",
   "action_failed": "操作没有成功",
+  "api_unavailable": "本地 API 无法监听端口 {port}：{reason}",
   "appearance": "外观",
   "autosave": "改动自动保存",
   "browse": "浏览",
@@ -33,6 +35,7 @@
   "files_missing": "缺少基础模型",
   "files_ready": "已就绪",
   "general": "常规",
+  "gpu_driver_unavailable_install_a_compatible_nvidia": "显卡驱动不可用，请安装兼容 NVIDIA 驱动",
   "imported": "已导入",
   "in_use": "使用中",
   "include_logs": "附带原始日志",
@@ -42,6 +45,8 @@
   "kind_partial_downloads": "未完成的下载",
   "kind_temporary_files": "临时文件",
   "language": "语言",
+  "language_en": "English",
+  "language_zh": "简体中文",
   "loading": "正在读取…",
   "local_api": "本地 API",
   "local_api_hint": "允许本机的脚本生成语音。没有密码，请只在可信的电脑上打开。",
@@ -50,6 +55,7 @@
   "no_failed": "没有失败的任务。",
   "no_tasks": "还没有任务记录。",
   "not_installed": "尚未下载",
+  "nvidia_driver_diagnostic_tool_not_found_check": "未找到 NVIDIA 驱动诊断工具，请检查驱动",
   "open_folder": "打开文件夹",
   "project_folder": "项目默认位置",
   "pytorch_source": "PyTorch 下载源",
@@ -91,7 +97,9 @@
   "theme_dark": "深色",
   "theme_light": "浅色",
   "theme_system": "跟随系统",
+  "this_is_the_recovery_checkpoint_used_by": "这是模型或续训正在使用的检查点，请在“模型”页管理",
   "verify": "校验文件",
   "version": "基础模型版本",
-  "view_log": "查看日志"
+  "view_log": "查看日志",
+  "wait_for_compute_or_download_tasks_before": "请等待计算或下载任务结束后清理共享资源"
 }

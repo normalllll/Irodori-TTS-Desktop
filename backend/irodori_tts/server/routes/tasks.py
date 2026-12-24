@@ -126,7 +126,7 @@ def retry(state: State, task_id: str):
         if task is None:
             raise ApiError(404, t("api.unknown_task"))
         if task["status"] == "completed":
-            raise BusinessError(t("app.task_finished_start_a_new_task_on"))
+            raise BusinessError(t("tasks.finished_start_a_new_task"))
         payload = read_json(lane.task_dir(task) / "request.json")
         payload.pop("resource_root", None)
         payload.pop("watermark", None)

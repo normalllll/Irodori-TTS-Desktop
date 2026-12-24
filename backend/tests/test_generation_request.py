@@ -55,7 +55,7 @@ class GenerationRequestTests(unittest.TestCase):
     def test_the_voice_comes_from_a_reference_or_a_caption_never_both(self):
         references = [str(self.reference)]
         self.assert_refused(
-            "generation_page.voice_caption_with_reference",
+            "page_generate.voice_caption_with_reference",
             lambda: build(references=references, voice_caption="若い声"),
         )
         request = build(references=references, voice_caption="  ", style_caption="明るく")
@@ -64,7 +64,7 @@ class GenerationRequestTests(unittest.TestCase):
 
     def test_a_batch_item_cannot_add_a_voice_caption_to_a_reference(self):
         self.assert_refused(
-            "generation_page.voice_caption_with_reference",
+            "page_generate.voice_caption_with_reference",
             lambda: task_payload(
                 "batch",
                 build(references=[str(self.reference)]),
@@ -84,7 +84,7 @@ class GenerationRequestTests(unittest.TestCase):
         for seconds in (60.5, -1):
             with self.subTest(seconds=seconds):
                 self.assert_refused(
-                    "generation_page.length_out_of_range",
+                    "page_generate.length_out_of_range",
                     lambda value=seconds: build(seconds=value),
                 )
 

@@ -73,7 +73,7 @@ class MaterialProfile:
 
 def material_profile(rows: list[dict]) -> MaterialProfile:
     if not rows:
-        raise BusinessError(t("training_page.nothing_included"))
+        raise BusinessError(t("page_models.nothing_included"))
     durations = sorted(float(row.get("duration", 0)) for row in rows)
     if durations[0] <= 0 or not all(math.isfinite(value) for value in durations):
         raise BusinessError(t("training.entry_is_incomplete"))

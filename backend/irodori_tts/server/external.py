@@ -77,7 +77,7 @@ async def sync_external(state: ServerState):
     except OSError as exc:
         listener.close()
         problem = t(
-            "settings_page.api_unavailable",
+            "page_settings.api_unavailable",
             port=state.store.settings.get("api_port"),
             reason=fmt(exc),
         )

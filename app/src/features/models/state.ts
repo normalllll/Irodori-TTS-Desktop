@@ -407,11 +407,11 @@ export const TUNED = ['max_steps', 'batch_size', 'gradient_accumulation_steps'] 
 
 export type FormErrors = Partial<Record<FormField | 'name', string>>
 
-/** Message keys (`page_models.<key>`) of what is wrong with the form, by field. */
+/** Message keys of what is wrong with the form, by field. */
 export function validateRunForm(form: RunForm, included: number): FormErrors {
   const errors: FormErrors = {}
   const { values } = form
-  if (!form.name.trim()) errors.name = 'error_name'
+  if (!form.name.trim()) errors.name = 'page_models.error_name'
   const positive = [
     'max_steps',
     'batch_size',
@@ -423,20 +423,21 @@ export function validateRunForm(form: RunForm, included: number): FormErrors {
   for (const field of positive) {
     const value = values[field]
     if (value === undefined || value === null || value === 0) {
-      if ((TUNED as readonly string[]).includes(field)) errors[field] = 'error_not_set'
-      else errors[field] = 'error_positive'
-    } else if (!Number.isInteger(value) || value <= 0) errors[field] = 'error_positive'
+      if ((TUNED as readonly string[]).includes(field)) errors[field] = 'page_models.error_not_set'
+      else errors[field] = 'page_models.error_positive'
+    } else if (!Number.isInteger(value) || value <= 0) errors[field] = 'page_models.error_positive'
   }
   for (const field of ['warmup_steps', 'valid_every', 'seed'] as const) {
     const value = values[field]
     if (value !== undefined && (!Number.isInteger(value) || value < 0)) {
-      errors[field] = 'error_not_negative'
+      errors[field] = 'page_models.error_not_negative'
     }
   }
   const rate = values.learning_rate
-  if (rate === undefined || !(rate > 0 && rate <= 0.1)) errors.learning_rate = 'error_learning_rate'
+  if (rate === undefined || !(rate > 0 && rate <= 0.1))
+    errors.learning_rate = 'page_models.error_learning_rate'
   if (!errors.batch_size && values.batch_size && included > 0 && values.batch_size > included) {
-    errors.batch_size = 'error_batch_too_large'
+    errors.batch_size = 'page_models.error_batch_too_large'
   }
   return errors
 }

@@ -44,7 +44,7 @@ def add_reference(store: AppStore, source: Path) -> dict:
     """Copy a reference recording into the data folder (once per content) and describe it."""
     source = Path(source)
     if source.suffix.lower() not in AUDIO_SUFFIXES or not source.is_file():
-        raise BusinessError(t("generation_page.audio_wav_flac_mp3_ogg_aiff"))
+        raise BusinessError(t("page_generate.audio_wav_flac_mp3_ogg_aiff"))
     duration = reference_duration(source)
     directory = store.root / "references"
     directory.mkdir(exist_ok=True)

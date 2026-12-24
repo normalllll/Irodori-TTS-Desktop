@@ -1,6 +1,7 @@
 {
   "all_records": "全部 {count} 条",
   "audio_files": "音频",
+  "audio_wav_flac_mp3_ogg_aiff": "音频 (*.wav *.flac *.mp3 *.ogg *.aiff)",
   "batch_done": "已完成 {count} 段",
   "batch_drop_file": "移除文件",
   "batch_export": "导出结果…",
@@ -60,6 +61,7 @@
   "drop_audio": "拖入音频，或",
   "duration": "时长（秒）",
   "duration_auto": "自动",
+  "enter_japanese_text_to_read": "请输入文本",
   "export_failed": "导出失败",
   "export_wav": "导出 WAV",
   "exported_to": "已导出到 {path}",
@@ -76,6 +78,8 @@
   "history_title": "生成记录",
   "hours_ago": "{count} 小时前",
   "just_now": "刚刚",
+  "length_out_of_range": "时长必须在 0 到 {seconds} 秒之间。",
+  "maximum_5000_characters_per_generation": "单次最多 5000 字符",
   "minutes_ago": "{count} 分钟前",
   "model_gone": "原模型已不存在。",
   "new_seed": "换一个随机种子",
@@ -102,6 +106,7 @@
   "regenerate_failed": "无法重新生成",
   "remove": "移除",
   "remove_missing": "部分参考录音已缺失，请先移除后再生成。",
+  "remove_missing_references": "部分参考录音已缺失，请先移除后再生成。",
   "remove_reference": "移除 {name}",
   "restore_defaults": "恢复默认",
   "save_failed": "参数未能保存",
@@ -126,6 +131,7 @@
   "trim_tail": "裁剪尾部静音",
   "voice_caption": "声音描述",
   "voice_caption_hint": "例如：落ち着いた、自然な女性の声",
+  "voice_caption_with_reference": "声音描述不能和参考音频同时使用，请去掉其中一个。",
   "voices_imported": "导入的",
   "voices_trained": "我训练的"
 }

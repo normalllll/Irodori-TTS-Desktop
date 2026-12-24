@@ -157,7 +157,7 @@ async def delete(state: State, voice_id: str):
     # No task starts until the files are gone; the resident worker lets go of the adapter.
     async with state.tasks.exclusive() as released:
         if not released:
-            raise BusinessError(t("library_page.compute_process_still_holds_the_files"))
+            raise BusinessError(t("models.compute_process_still_holds_the_files"))
         await run_in_threadpool(remove)
     return {}
 
@@ -167,7 +167,7 @@ def sample(state: State, voice_id: str):
     """A new sample of an imported voice, kept in its folder."""
     voice = imported(state, voice_id)
     if state.tasks.busy:
-        raise BusinessError(t("library_page.sample_waits_for_the_current_task"))
+        raise BusinessError(t("models.sample_waits_for_the_current_task"))
     return started(state.start(model_sample_payload(voice, state.bases())))
 
 

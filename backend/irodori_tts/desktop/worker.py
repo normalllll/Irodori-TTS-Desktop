@@ -532,7 +532,7 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, held: Speec
         checkpoint = Path(payload.get("checkpoint_snapshot") or payload["request"]["lora_adapter"])
         within(root, checkpoint.relative_to(root))
         if not complete_checkpoint(checkpoint):
-            raise BusinessError(t("training_page.select_a_complete_checkpoint"))
+            raise BusinessError(t("page_models.select_a_complete_checkpoint"))
 
     base = (resources.get("bases") or {}).get(payload.get("base"))
     if base is None:

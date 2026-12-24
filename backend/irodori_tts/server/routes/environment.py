@@ -106,11 +106,11 @@ def clean(state: State, body: CleanRequest):
             continue
         root = Path(entry["root"])
         if entry["kind_id"] == "partial_downloads" and state.downloads.busy:
-            raise BusinessError(t("settings_page.wait_for_compute_or_download_tasks_before"))
+            raise BusinessError(t("page_settings.wait_for_compute_or_download_tasks_before"))
         if state.project_busy(root):
-            raise BusinessError(t("settings_page.a_project_task_is_running_wait_before"))
+            raise BusinessError(t("page_settings.a_project_task_is_running_wait_before"))
         if entry.get("referenced"):
-            raise BusinessError(t("settings_page.this_is_the_recovery_checkpoint_used_by"))
+            raise BusinessError(t("page_settings.this_is_the_recovery_checkpoint_used_by"))
         path = root / entry["relative"]
         if entry["kind_id"] == "partial_downloads":
             path.unlink(missing_ok=True)

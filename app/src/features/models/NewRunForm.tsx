@@ -205,7 +205,7 @@ export function NewRunForm({ project, runs, busy, onCancel, onStarted }: NewRunF
         placeholder={
           (TUNED as readonly string[]).includes(key) ? t('page_models.not_set') : undefined
         }
-        error={error ? t(`page_models.${error}`, { count: included }) : undefined}
+        error={error ? t(error, { count: included }) : undefined}
         onChange={(event) => setFields((current) => ({ ...current, [key]: event.target.value }))}
       />
     )
@@ -232,7 +232,7 @@ export function NewRunForm({ project, runs, busy, onCancel, onStarted }: NewRunF
             label={t('page_models.run_name')}
             value={name}
             maxLength={200}
-            error={submitted && errors.name ? t(`page_models.${errors.name}`) : undefined}
+            error={submitted && errors.name ? t(errors.name) : undefined}
             onChange={(event) => setName(event.target.value)}
           />
           <Select

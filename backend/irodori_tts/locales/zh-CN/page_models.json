@@ -352,5 +352,9 @@
   "choose_models": "选择要导入的模型",
   "choose_models_hint": "这个包里有多个模型。",
   "import_chosen_other": "导入 {count} 个",
-  "back": "返回"
+  "back": "返回",
+  "nothing_included": "没有参与训练的录音",
+  "select_a_complete_checkpoint": "请选择完整的检查点",
+  "select_a_recording_first": "请先选择一条素材",
+  "transcript_missing": "缺少文本"
 }

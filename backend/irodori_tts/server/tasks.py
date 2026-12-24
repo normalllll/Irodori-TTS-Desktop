@@ -367,7 +367,7 @@ class TaskManager:
                 )
             checkpoint = Path(payload["request"]["lora_adapter"])
             if not complete_checkpoint(checkpoint):
-                raise BusinessError(t("training_page.select_a_complete_checkpoint"))
+                raise BusinessError(t("page_models.select_a_complete_checkpoint"))
             training = read_json(self.task_dir() / "request.json")
             training_id = self.current["id"]
         # The copy is the slow part; the poll goes on meanwhile.

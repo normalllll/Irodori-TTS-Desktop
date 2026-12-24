@@ -1,6 +1,7 @@
 {
   "all_records": "All {count}",
   "audio_files": "Audio",
+  "audio_wav_flac_mp3_ogg_aiff": "Audio (*.wav *.flac *.mp3 *.ogg *.aiff)",
   "batch_done": "{count} finished",
   "batch_drop_file": "Remove file",
   "batch_export": "Export results…",
@@ -60,6 +61,7 @@
   "drop_audio": "Drop audio here, or",
   "duration": "Duration (s)",
   "duration_auto": "Auto",
+  "enter_japanese_text_to_read": "Enter text",
   "export_failed": "Export failed",
   "export_wav": "Export WAV",
   "exported_to": "Exported to {path}",
@@ -76,6 +78,8 @@
   "history_title": "History",
   "hours_ago": "{count} h ago",
   "just_now": "just now",
+  "length_out_of_range": "Length must be between 0 and {seconds} seconds.",
+  "maximum_5000_characters_per_generation": "Maximum 5000 characters per run.",
   "minutes_ago": "{count} min ago",
   "model_gone": "The model it used no longer exists.",
   "new_seed": "New random seed",
@@ -102,6 +106,7 @@
   "regenerate_failed": "Could not generate again",
   "remove": "Remove",
   "remove_missing": "Some reference recordings are missing. Remove them before generating.",
+  "remove_missing_references": "Some reference recordings are missing. Remove them before generating.",
   "remove_reference": "Remove {name}",
   "restore_defaults": "Reset",
   "save_failed": "The settings were not saved",
@@ -126,6 +131,7 @@
   "trim_tail": "Trim trailing silence",
   "voice_caption": "Voice caption",
   "voice_caption_hint": "e.g. 落ち着いた、自然な女性の声",
+  "voice_caption_with_reference": "A voice description can't be combined with reference audio. Remove one of the two.",
   "voices_imported": "Imported",
   "voices_trained": "Trained by me"
 }

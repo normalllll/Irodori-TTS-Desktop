@@ -119,10 +119,10 @@ def base_key(base_id: str) -> str:
 def model_name(key: str | None):
     """The settings' name of a generation model; None is the standard one."""
     if key == LOW_VRAM:
-        return t("settings_page.model_low_vram")
+        return t("models.variant_low_vram")
     if key == FAST:
-        return t("settings_page.model_fast")
-    return t("settings_page.model_standard")
+        return t("models.variant_fast")
+    return t("models.variant_standard")
 
 
 def variant_key(base_id: str, variant: str) -> str:

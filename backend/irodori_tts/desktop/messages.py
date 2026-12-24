@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from .moved_messages import MOVED
+
 LANGUAGES = ("en", "zh_CN")
 # The translations shared with the web frontend: one folder per language and one file per
 # namespace (the first part of a key), nested by the remaining dots of the key.
@@ -190,8 +192,9 @@ def unpack(value):
         if "$format" in value:
             return fmt(unpack(value["$format"]), value["spec"], value["conversion"])
         if "$message" in value:
+            key = value["$message"]
             return t(
-                value["$message"], **{k: unpack(v) for k, v in value.get("params", {}).items()}
+                MOVED.get(key, key), **{k: unpack(v) for k, v in value.get("params", {}).items()}
             )
         return {k: unpack(v) for k, v in value.items()}
     if isinstance(value, list):
@@ -226,6 +229,18 @@ def persist(value):
     return str(value) if isinstance(value, (Message, Formatted)) else value
 
 
+def known(value) -> bool:
+    """Whether every message in value has a translation."""
+    if isinstance(value, Formatted):
+        return known(value.value)
+    if not isinstance(value, Message):
+        return True
+    messages = catalog("en")
+    return (value.key in messages or f"{value.key}_other" in messages) and all(
+        known(param) for param in value.params.values()
+    )
+
+
 def restore(value):
     if isinstance(value, dict):
         metadata = value.get("_i18n")
@@ -234,9 +249,12 @@ def restore(value):
         if localized:
             for key, message in (metadata.get("fields") or {}).items():
                 try:
-                    result[key] = unpack(message)
+                    found = unpack(message)
                 except (KeyError, TypeError, AttributeError):
                     continue
+                # A message that has no translation any more keeps the text it was written with.
+                if known(found) or not isinstance(result.get(key), str):
+                    result[key] = found
         return result
     if isinstance(value, list):
         return [restore(v) for v in value]

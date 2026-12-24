@@ -2,7 +2,6 @@
   "adapter_for_another_base": "This voice was trained on another base model ({adapter}) and cannot run on {base}.",
   "bf16_is_unsupported_on_this_device_using": "BF16 is unsupported on this device. Using FP32.",
   "checking_recordings": "Checking recordings and transcripts",
-  "cleaning_previous_initialization_data": "Cleaning previous preprocessed data",
   "data_was_reinitialized_start_a_new_training": "Data was preprocessed again. Start a new run.",
   "encoding_failed": "Encoding {file} failed: {reason}",
   "initialization_data_already_exists_confirm_reinitialization": "Preprocessed data already exists. Confirm to run again.",

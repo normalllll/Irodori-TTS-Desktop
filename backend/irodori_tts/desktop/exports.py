@@ -725,10 +725,10 @@ def device_report(*, timeout=15):
                 break
         else:
             report["gpu_error"] = t(
-                "settings_page.gpu_driver_unavailable_install_a_compatible_nvidia"
+                "page_settings.gpu_driver_unavailable_install_a_compatible_nvidia"
             )
     except (OSError, subprocess.TimeoutExpired, ValueError):
-        report["gpu_error"] = t("settings_page.nvidia_driver_diagnostic_tool_not_found_check")
+        report["gpu_error"] = t("page_settings.nvidia_driver_diagnostic_tool_not_found_check")
     return report
 
 
