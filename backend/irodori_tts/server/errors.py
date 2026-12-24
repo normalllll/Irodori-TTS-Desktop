@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from irodori_tts.desktop.messages import BusinessError, Message, message_json, t
+from irodori_tts.desktop.messages import BusinessError, Message, error_message, message_json, t
 
 from .tasks import DOWNLOAD_KINDS, TasksHeld
 
@@ -87,4 +87,4 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def unexpected(_request: Request, exc: Exception):
         # Any other failure (a full disk, say) still answers with the shape of an error.
-        return JSONResponse(body(str(exc)), status_code=500)
+        return JSONResponse(body(error_message(exc)), status_code=500)

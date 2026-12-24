@@ -24,7 +24,7 @@ from irodori_tts.desktop.materials import (
     text_protected,
     text_replaceable,
 )
-from irodori_tts.desktop.messages import BusinessError, error_message, fmt, t
+from irodori_tts.desktop.messages import BusinessError, fmt, t
 from irodori_tts.desktop.splitting import split_points
 from irodori_tts.desktop.storage import clean_project, digest, identity, load_project, within
 from irodori_tts.task_control import check_cancel
@@ -632,7 +632,7 @@ def run_import(
         try:
             clean_project(root, f"temp/asr-{channel.task_id}")
         except Exception as exc:
-            print(error_message(exc), flush=True)
+            print(exc, flush=True)
     return {
         "status": "completed",
         "project": str(root),

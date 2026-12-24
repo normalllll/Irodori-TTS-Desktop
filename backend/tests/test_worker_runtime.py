@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from irodori_tts.desktop import worker
+from irodori_tts.desktop.messages import BusinessError, t
 from tests.test_desktop_core import FakeRuntime, base_resources
 
 
@@ -66,7 +67,8 @@ class SwitchingBasesTests(unittest.TestCase):
         with patch.dict(os.environ, environment):
             worker.execute(payload, self.held)
         lines = (task / "events.jsonl").read_text("utf-8").splitlines()
-        return [json.loads(line)["type"] for line in lines]
+        self.events = [json.loads(line) for line in lines]
+        return [event["type"] for event in self.events]
 
     def test_a_base_that_fails_to_load_does_not_leave_the_unloaded_one_in_use(self):
         self.failing.add("other")
@@ -77,6 +79,24 @@ class SwitchingBasesTests(unittest.TestCase):
         self.assertNotIn("loaded", events)
         self.assertEqual(self.generate("v5-small")[-1], "result")
         self.assertEqual(self.loads, ["model", "other", "model"])
+
+    def test_an_internal_error_is_not_shown_as_the_reason(self):
+        internal = TypeError("'NoneType' object is not callable")
+        cases = [
+            (internal, str(t("worker.unexpected_error"))),
+            (RuntimeError("CUDA out of memory."), str(t("worker.the_current_task_ran_out_of_gpu"))),
+            (OSError(28, "No space left on device"), "[Errno 28] No space left on device"),
+            (BusinessError(t("asr.no_installer")), str(t("asr.no_installer"))),
+        ]
+        for error, shown in cases:
+            with (
+                self.subTest(error=error),
+                patch("irodori_tts.desktop.worker.synthesize", side_effect=error),
+                patch("irodori_tts.desktop.worker.traceback.print_exc") as logged,
+            ):
+                self.assertEqual(self.generate("v5-small")[-1], "error")
+                self.assertEqual(self.events[-1]["message"], shown)
+                logged.assert_called()
 
 
 class UnusableOnceUnloaded(FakeRuntime):

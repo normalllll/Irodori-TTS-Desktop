@@ -1060,8 +1060,6 @@ def execute(payload: dict, held: SpeechModel) -> None:
         message = error_message(exc)
         if payload["kind"] in DOWNLOAD_KINDS and (cause := network_cause(exc)) is not None:
             message = t("connection.download_failed", reason=cause)
-        if "out of memory" in str(message).lower():
-            message = t("worker.the_current_task_ran_out_of_gpu") + message
         if payload.get("run") and payload["kind"] == "preview":
             path = Path(payload["run"]) / "run.json"
             run = read_json(path)

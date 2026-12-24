@@ -172,7 +172,15 @@ class BusinessError(ValueError):
 
 
 def error_message(error):
-    return getattr(error, "message", str(error))
+    """What a user is told of a failure. The app's own errors and the system's (a full disk) say
+    what is wrong; the text of any other exception is about code and stays in the log."""
+    if hasattr(error, "message"):
+        return error.message
+    if isinstance(error, OSError):
+        return str(error)
+    if "out of memory" in str(error).lower():
+        return t("worker.the_current_task_ran_out_of_gpu")
+    return t("worker.unexpected_error")
 
 
 def pack(value):

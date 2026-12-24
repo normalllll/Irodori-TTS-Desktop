@@ -10,9 +10,10 @@
   "no_nvidia_cuda_device_detected_check_the": "未检测到可用的 NVIDIA CUDA 设备。请检查显卡驱动，并在“设置”中查看运行环境。",
   "preparing_training_data": "正在准备训练数据",
   "task_stopped_at_a_safe_boundary": "任务已保存并停止",
-  "the_current_task_ran_out_of_gpu": "当前任务显存不足。请减小批大小、目标长度或 LoRA 秩后新建训练；完整的检查点会保留。\n",
+  "the_current_task_ran_out_of_gpu": "当前任务显存不足。请减小批大小、目标长度或 LoRA 秩后新建训练；完整的检查点会保留。",
   "this_device_does_not_support_this_run": "当前设备不支持这次训练使用的 BF16 精度。请在支持 BF16 的设备上继续，或使用 FP32 新建训练。",
   "training_did_not_publish_a_complete_checkpoint": "训练没有保存完整的检查点",
+  "unexpected_error": "发生了意外错误，操作没有完成。详细信息已记录在日志中。",
   "writing_manifest": "正在写入训练清单",
   "checking_model_files": "正在检查模型文件"
 }

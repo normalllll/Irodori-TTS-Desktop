@@ -227,7 +227,7 @@ class BatchWorkerTests(unittest.TestCase):
 
         def failing(requests, **kwargs):
             if requests[0].text == "二":
-                raise RuntimeError("boom")
+                raise OSError("boom")
             return original(requests, **kwargs)
 
         runtime.synthesize_batch = failing
