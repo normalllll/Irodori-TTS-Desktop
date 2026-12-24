@@ -4,6 +4,7 @@ import type { Material, Project } from '@/api/projects'
 import type { TaskEvent } from '@/api/types'
 import { toValues } from './NewRunForm'
 import {
+  canAdoptCheck,
   cleanCaptions,
   epochHint,
   filterRecordings,
@@ -48,6 +49,19 @@ const event = (name: string, fields: Record<string, unknown> = {}): TaskEvent =>
   kind: 'initialize',
   event: name,
   ...fields,
+})
+
+describe('taking the text of the check model', () => {
+  const heard = (fields: Partial<Material>) =>
+    canAdoptCheck(material({ check_text: 'こんばんは', ...fields }))
+
+  it('leaves texts a person wrote, or may have written', () => {
+    expect(heard({ edited: false })).toBe(true)
+    expect(heard({ edited: null, needs_review: true })).toBe(true)
+    expect(heard({ edited: null })).toBe(false)
+    expect(heard({ edited: true, needs_review: true })).toBe(false)
+    expect(heard({ edited: false, check_text: null })).toBe(false)
+  })
 })
 
 describe('project status line', () => {

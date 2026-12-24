@@ -58,6 +58,8 @@ export function elapsedSeconds(record: HistoryRecord): number | null {
 /** What a trained or imported voice is listed with under its name. */
 export function voiceDetail(t: TFunction, voice: Voice): string {
   const parts = [
+    // Two projects may each have a model of this name.
+    voice.project_name !== voice.name && voice.project_name,
     voice.base_name,
     voice.step ? t('page_generate.trained_steps', { step: voice.step }) : null,
   ]

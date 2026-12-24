@@ -133,5 +133,13 @@
   "voice_caption_hint": "e.g. 落ち着いた、自然な女性の声",
   "voice_caption_with_reference": "A voice description can't be combined with reference audio. Remove one of the two.",
   "voices_imported": "Imported",
-  "voices_trained": "Trained by me"
+  "voices_trained": "Trained by me",
+  "filter_voice": "Voice",
+  "all_voices": "All voices",
+  "voice_records": "Generations: {count}",
+  "voice_records_gone": "Generations: {count}, the model is gone",
+  "export_line_names": "Start of the line in file names",
+  "export_count": "Export {count}",
+  "export_missing": "Without audio on disk and left out: {count}",
+  "search_voices": "Search by model or project"
 }

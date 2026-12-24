@@ -13,11 +13,14 @@ export interface SettingsState {
   splitLongRecordings: boolean
   /** The order of the models page's list. */
   modelSort: ModelSort
+  /** The parts of the model lists that are closed. */
+  closedGroups: string[]
   setTheme: (theme: ThemePreference) => void
   setLanguage: (language: Language) => void
   setReduceMotion: (reduceMotion: boolean) => void
   setSplitLongRecordings: (split: boolean) => void
   setModelSort: (sort: ModelSort) => void
+  setClosedGroups: (closedGroups: string[]) => void
 }
 
 export const SETTINGS_KEY = 'irodori.settings'
@@ -34,11 +37,13 @@ export const useSettingsStore = create<SettingsState>()(
       reduceMotion: false,
       splitLongRecordings: true,
       modelSort: 'recent',
+      closedGroups: [],
       setTheme: (theme) => set({ theme }),
       setLanguage: (language) => set({ language }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
       setSplitLongRecordings: (splitLongRecordings) => set({ splitLongRecordings }),
       setModelSort: (modelSort) => set({ modelSort }),
+      setClosedGroups: (closedGroups) => set({ closedGroups }),
     }),
     { name: SETTINGS_KEY },
   ),

@@ -464,3 +464,12 @@ export function splitDuration(seconds: number) {
   const whole = Math.max(0, Math.round(seconds))
   return { minutes: Math.floor(whole / 60), seconds: whole % 60 }
 }
+
+/** Whether what the check model heard may replace the text without losing what a person wrote:
+ * a recording waiting for review, or a text known to be the transcription's own. */
+export function canAdoptCheck(
+  material: Pick<Material, 'check_text' | 'edited' | 'needs_review'>,
+): boolean {
+  if (!material.check_text || material.edited === true) return false
+  return material.needs_review || material.edited === false
+}

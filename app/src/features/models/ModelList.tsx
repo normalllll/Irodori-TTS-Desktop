@@ -3,6 +3,7 @@ import {
   ArrowSort16Regular,
   ChevronDown16Regular,
   Dismiss12Regular,
+  MoreHorizontal16Regular,
   Search16Regular,
 } from '@fluentui/react-icons'
 import { useQuery } from '@tanstack/react-query'
@@ -13,14 +14,23 @@ import type { Voice } from '@/api/voices'
 import type { ProjectSummary, UnavailableProject } from '@/api/projects'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/components/ui/cn'
-import { Menu, MenuGroup, MenuRadioGroup, MenuRadioItem } from '@/components/ui/menu'
+import {
+  Menu,
+  MenuGroup,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+} from '@/components/ui/menu'
 import { Popover } from '@/components/ui/popover'
 import { LIST_ITEM } from '@/components/ui/popup'
 import { projectAvatar, voiceAvatar, type AvatarSource } from '@/features/avatars/avatar'
 import { ModelAvatar } from '@/features/avatars/ModelAvatar'
 import { projectNoticesQuery, taskListQuery } from '@/api/projects'
+import { useVoiceGroups, type VoiceGroup } from '@/api/voiceGroups'
 import { useSettingsStore } from '@/stores/settings'
 import { useProjectState } from './data'
+import { GroupHeading, useGroupEditor, useGroupOpen } from './groups'
 import { UnavailablePopover, unavailableText, UnlistedProjects } from './ProjectNotices'
 import { matchesSearch, MODEL_SORTS, sortProjects, sortVoices, type ModelSort } from './listing'
 import { useModelSearch } from './search'
@@ -181,36 +191,94 @@ function UnavailableItem({ project }: { project: UnavailableProject }) {
   )
 }
 
-/** The projects and imported models the search finds, in the chosen order, and how many
- * there are in all. */
+type ListEntry =
+  | { kind: 'project'; project: ProjectSummary }
+  | { kind: 'unavailable'; project: UnavailableProject }
+  | { kind: 'voice'; voice: Voice }
+
+/** A part of the list: a category of the user's, or the models in none. */
+interface ListSection {
+  id: string
+  label: string
+  /** The category, which its heading can rename and delete. */
+  group?: VoiceGroup
+  entries: ListEntry[]
+  /** How many there are without the search. */
+  total: number
+  empty: string
+}
+
+/** The projects and imported models the search finds, in the chosen order and their
+ * categories. Without categories there are the two parts trained here and imported. */
 function useListing(projects: readonly ProjectSummary[], voices: readonly Voice[]) {
+  const { t } = useTranslation()
   const query = useModelSearch((state) => state.query)
   const sort = useSettingsStore((state) => state.modelSort)
   const { data: tasks } = useQuery(taskListQuery())
   const { data: notices } = useQuery(projectNoticesQuery())
+  const { groups, members } = useVoiceGroups()
   const trained = trainedModels(voices)
   const imported = voices.filter((voice) => voice.source === 'imported')
-  return {
-    query,
-    trained,
-    projects: sortProjects(
-      projects.filter((project) => matchesSearch(project.name, query)),
-      sort,
-      trained,
-      tasks,
-    ),
-    unavailable: (notices?.unavailable ?? []).filter((project) =>
-      matchesSearch(project.name, query),
-    ),
-    unlisted: query.trim() ? [] : (notices?.unlisted ?? []),
-    imported: sortVoices(
-      imported.filter((voice) => matchesSearch(voice.name, query)),
-      sort,
-    ),
-    totals: {
-      projects: projects.length + (notices?.unavailable.length ?? 0),
-      imported: imported.length,
+  const unavailable = notices?.unavailable ?? []
+  const groupOf = (id: string | null) => (id ? (members[id] ?? null) : null)
+
+  const section = (
+    group: string | null,
+    kinds: readonly ListEntry['kind'][],
+  ): Pick<ListSection, 'entries' | 'total'> => {
+    const own = {
+      project: projects.filter((item) => groupOf(item.id) === group),
+      unavailable: unavailable.filter((item) => groupOf(item.id) === group),
+      voice: imported.filter((item) => groupOf(item.id) === group),
+    }
+    const found = <T extends { name: string }>(items: T[]) =>
+      items.filter((item) => matchesSearch(item.name, query))
+    const entries: ListEntry[] = [
+      ...sortProjects(found(own.project), sort, trained, tasks).map(
+        (project) => ({ kind: 'project', project }) as const,
+      ),
+      ...found(own.unavailable).map((project) => ({ kind: 'unavailable', project }) as const),
+      ...sortVoices(found(own.voice), sort).map((voice) => ({ kind: 'voice', voice }) as const),
+    ]
+    return {
+      entries: entries.filter((entry) => kinds.includes(entry.kind)),
+      total: kinds.reduce((sum, kind) => sum + own[kind].length, 0),
+    }
+  }
+
+  const sections: ListSection[] = [
+    ...groups.map((group) => ({
+      id: group.id,
+      label: group.name,
+      group,
+      empty: t('page_models.group_empty'),
+      ...section(group.id, ['project', 'unavailable', 'voice']),
+    })),
+    {
+      id: 'trained',
+      label: t('page_models.trained_here'),
+      empty: t('page_models.no_projects'),
+      ...section(null, ['project', 'unavailable']),
     },
+    {
+      id: 'imported',
+      label: t('page_models.imported'),
+      empty: t('page_models.no_imported'),
+      ...section(null, ['voice']),
+    },
+  ]
+  const grouped = groups.length > 0
+  const unlisted = query.trim() ? [] : (notices?.unlisted ?? [])
+  return {
+    searching: query.trim() !== '',
+    trained,
+    grouped,
+    // With everything in categories, the parts for the rest have nothing to say.
+    sections: sections.filter(
+      (part) =>
+        !grouped || part.group || part.total > 0 || (part.id === 'trained' && unlisted.length > 0),
+    ),
+    unlisted,
   }
 }
 
@@ -221,8 +289,9 @@ const SORT_LABEL = {
   status: 'page_models.sort_status',
 } as const
 
-/** The order of the list, chosen from a menu; the choice is kept between sessions. */
-function SortMenu() {
+/** The order of the list, chosen from a menu that also makes a category; the choice is kept
+ * between sessions. */
+function SortMenu({ onCreateGroup }: { onCreateGroup: () => void }) {
   const { t } = useTranslation()
   const sort = useSettingsStore((state) => state.modelSort)
   const setSort = useSettingsStore((state) => state.setModelSort)
@@ -249,6 +318,8 @@ function SortMenu() {
           ))}
         </MenuRadioGroup>
       </MenuGroup>
+      <MenuSeparator />
+      <MenuItem onClick={onCreateGroup}>{t('page_models.group_new')}</MenuItem>
     </Menu>
   )
 }
@@ -290,30 +361,76 @@ function SearchField({ className }: { className?: string }) {
   )
 }
 
-/** A group's heading; while searching it says how many of the group match. */
-function GroupLabel({
-  label,
-  found,
-  total,
+/** A part of the list. Categories make the parts close; a search opens them all. */
+function Section({
+  section,
   searching,
-  className,
+  closable,
+  actions,
+  first,
+  hideEmpty,
+  children,
 }: {
-  label: string
-  found: number
-  total: number
+  section: ListSection
   searching: boolean
-  className?: string
+  closable: boolean
+  actions?: ReactNode
+  first: boolean
+  /** Say nothing about a part without models. */
+  hideEmpty?: boolean
+  children: ReactNode
+}) {
+  const { t } = useTranslation()
+  const [open, toggle] = useGroupOpen(section.id)
+  const shown = open || !closable || searching
+  const found = section.entries.length
+  if (hideEmpty && found === 0) return null
+  return (
+    <div role="group" aria-label={section.label} className="flex shrink-0 flex-col gap-1">
+      <GroupHeading
+        label={section.label}
+        note={
+          searching
+            ? t('page_models.found_count', { found, total: section.total })
+            : closable
+              ? section.total
+              : undefined
+        }
+        open={shown}
+        onToggle={closable && !searching ? toggle : undefined}
+        actions={actions}
+        className={cn('min-h-6 pb-0.5', !first && (closable ? 'pt-1.5' : 'pt-3'))}
+      />
+      {shown && children}
+    </div>
+  )
+}
+
+/** What the heading of a category offers. */
+function GroupMenu({
+  group,
+  editor,
+}: {
+  group: VoiceGroup
+  editor: Record<'rename' | 'remove', (group: VoiceGroup) => unknown>
 }) {
   const { t } = useTranslation()
   return (
-    <div className={cn('flex gap-1.5 px-2.5 text-xs font-bold text-muted', className)}>
-      <span className="min-w-0 truncate">{label}</span>
-      {searching && (
-        <span className="shrink-0 font-semibold">
-          {t('page_models.found_count', { found, total })}
-        </span>
-      )}
-    </div>
+    <Menu
+      align="end"
+      trigger={
+        <button
+          type="button"
+          aria-label={t('page_models.group_actions', { name: group.name })}
+          className="flex size-6 shrink-0 items-center justify-center rounded-control-sm border-0 bg-transparent p-0 text-muted hover:bg-fill hover:text-fg"
+        >
+          <MoreHorizontal16Regular aria-hidden />
+        </button>
+      }
+    >
+      <MenuItem onClick={() => void editor.rename(group)}>{t('page_models.group_rename')}</MenuItem>
+      <MenuItem onClick={() => void editor.remove(group)}>{t('page_models.group_delete')}</MenuItem>
+    </Menu>
   )
 }
 
@@ -327,11 +444,8 @@ export function ModelList({
   loading = false,
 }: ListProps) {
   const { t } = useTranslation()
-  const { query, trained, projects, unavailable, unlisted, imported, totals } = useListing(
-    allProjects,
-    voices,
-  )
-  const searching = query.trim() !== ''
+  const { searching, trained, grouped, sections, unlisted } = useListing(allProjects, voices)
+  const editor = useGroupEditor()
   return (
     <aside
       aria-label={t('page_models.list_label')}
@@ -348,61 +462,59 @@ export function ModelList({
       </div>
       <div className="flex items-center gap-1.5 pr-1 pb-2 pl-1">
         <SearchField />
-        <SortMenu />
+        <SortMenu onCreateGroup={editor.create} />
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-        <GroupLabel
-          label={t('page_models.trained_here')}
-          found={projects.length + unavailable.length}
-          total={totals.projects}
-          searching={searching}
-          className="py-1"
-        />
-        {projects.length + unavailable.length === 0 && !loading && (
-          <p className="m-0 px-2.5 text-xs text-muted">
-            {t(
-              searching && totals.projects > 0 ? 'page_models.no_match' : 'page_models.no_projects',
+        {sections.map((section, index) => (
+          <Section
+            key={section.id}
+            section={section}
+            searching={searching}
+            closable={grouped}
+            first={index === 0}
+            actions={section.group && <GroupMenu group={section.group} editor={editor} />}
+          >
+            {section.entries.length === 0 && !loading && (
+              <p className="m-0 px-2.5 text-xs text-muted">
+                {searching && section.total > 0 ? t('page_models.no_match') : section.empty}
+              </p>
             )}
-          </p>
-        )}
-        {projects.map((project) => (
-          <ProjectItem
-            key={project.id}
-            project={project}
-            trained={trained}
-            active={selected === `project:${project.id}`}
-            onSelect={() => onSelect(`project:${project.id}`)}
-          />
-        ))}
-        {unavailable.map((project) => (
-          <UnavailableItem key={project.location} project={project} />
-        ))}
-        <UnlistedProjects projects={unlisted} />
-        <GroupLabel
-          label={t('page_models.imported')}
-          found={imported.length}
-          total={totals.imported}
-          searching={searching}
-          className="pt-4 pb-1"
-        />
-        {imported.length === 0 && !loading && (
-          <p className="m-0 px-2.5 text-xs text-muted">
-            {t(
-              searching && totals.imported > 0 ? 'page_models.no_match' : 'page_models.no_imported',
-            )}
-          </p>
-        )}
-        {imported.map((voice) => (
-          <Item
-            key={voice.id}
-            avatar={voiceAvatar(voice)}
-            muted
-            active={selected === `voice:${voice.id}`}
-            onSelect={() => onSelect(`voice:${voice.id}`)}
-            line={<VoiceLine voice={voice} />}
-          />
+            {section.entries.map((entry) => {
+              switch (entry.kind) {
+                case 'project': {
+                  const { project } = entry
+                  return (
+                    <ProjectItem
+                      key={project.id}
+                      project={project}
+                      trained={trained}
+                      active={selected === `project:${project.id}`}
+                      onSelect={() => onSelect(`project:${project.id}`)}
+                    />
+                  )
+                }
+                case 'unavailable':
+                  return <UnavailableItem key={entry.project.location} project={entry.project} />
+                case 'voice': {
+                  const { voice } = entry
+                  return (
+                    <Item
+                      key={voice.id}
+                      avatar={voiceAvatar(voice)}
+                      muted
+                      active={selected === `voice:${voice.id}`}
+                      onSelect={() => onSelect(`voice:${voice.id}`)}
+                      line={<VoiceLine voice={voice} />}
+                    />
+                  )
+                }
+              }
+            })}
+            {section.id === 'trained' && <UnlistedProjects projects={unlisted} />}
+          </Section>
         ))}
       </div>
+      {editor.dialog}
     </aside>
   )
 }
@@ -418,15 +530,20 @@ export function ModelMenu({
 }: ListProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const { query, projects, unavailable, unlisted, imported, totals } = useListing(
-    allProjects,
-    voices,
-  )
-  const searching = query.trim() !== ''
+  const { searching, grouped, sections, unlisted } = useListing(allProjects, voices)
+  const editor = useGroupEditor()
   const choose = (key: ModelKey) => {
     setOpen(false)
     onSelect(key)
   }
+  /** The dialog of `action` takes the place of the list. */
+  const instead =
+    <Args extends unknown[]>(action: (...args: Args) => unknown) =>
+    (...args: Args) => {
+      setOpen(false)
+      void action(...args)
+    }
+  const actions = { rename: instead(editor.rename), remove: instead(editor.remove) }
   const item = (key: ModelKey, avatar: AvatarSource, muted?: boolean) => (
     <button
       key={key}
@@ -446,61 +563,68 @@ export function ModelMenu({
     </button>
   )
   return (
-    <Popover
-      open={open}
-      onOpenChange={setOpen}
-      aria-label={t('page_models.list_label')}
-      className="flex w-80 flex-col gap-0.5 p-[5px]"
-      trigger={
-        <Button size="pill">
-          {t('page_models.all_models')}
-          <ChevronDown16Regular aria-hidden />
-        </Button>
-      }
-    >
-      <div className="flex gap-1.5 p-1 pb-1.5">
-        <SearchField />
-        <SortMenu />
-      </div>
-      <GroupLabel
-        label={t('page_models.trained_here')}
-        found={projects.length + unavailable.length}
-        total={totals.projects}
-        searching={searching}
-        className="pt-1.5 pb-1"
-      />
-      {projects.map((project) => item(`project:${project.id}`, projectAvatar(project)))}
-      {unavailable.map((project) => (
-        <UnavailableItem key={project.location} project={project} />
-      ))}
-      <UnlistedProjects projects={unlisted} />
-      {(imported.length > 0 || (searching && totals.imported > 0)) && (
-        <GroupLabel
-          label={t('page_models.imported')}
-          found={imported.length}
-          total={totals.imported}
-          searching={searching}
-          className="pt-2.5 pb-1"
-        />
-      )}
-      {imported.map((voice) => item(`voice:${voice.id}`, voiceAvatar(voice), true))}
-      {searching && projects.length + unavailable.length + imported.length === 0 && (
-        <p className="m-0 px-2.5 py-1 text-xs text-muted">{t('page_models.no_match')}</p>
-      )}
-      <div className="mx-2 my-1 h-px shrink-0 bg-fill-strong" />
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(false)
-          onCreate()
-        }}
-        className={cn(
-          LIST_ITEM,
-          'w-full border-0 bg-transparent text-left text-fg hover:bg-accent-soft',
-        )}
+    <>
+      <Popover
+        open={open}
+        onOpenChange={setOpen}
+        aria-label={t('page_models.list_label')}
+        className="flex w-80 flex-col gap-0.5 p-[5px]"
+        trigger={
+          <Button size="pill">
+            {t('page_models.all_models')}
+            <ChevronDown16Regular aria-hidden />
+          </Button>
+        }
       >
-        {t('page_models.new_model')}
-      </button>
-    </Popover>
+        <div className="flex gap-1.5 p-1 pb-1.5">
+          <SearchField />
+          <SortMenu onCreateGroup={instead(editor.create)} />
+        </div>
+        {sections.map((section, index) => (
+          <Section
+            key={section.id}
+            section={section}
+            searching={searching}
+            closable={grouped}
+            first={index === 0}
+            hideEmpty={section.id !== 'trained' && !(searching ? section.total > 0 : section.group)}
+            actions={section.group && <GroupMenu group={section.group} editor={actions} />}
+          >
+            {section.group && section.entries.length === 0 && !searching && (
+              <p className="m-0 px-2.5 pb-1 text-xs text-muted">{section.empty}</p>
+            )}
+            {section.entries.map((entry) => {
+              switch (entry.kind) {
+                case 'project':
+                  return item(`project:${entry.project.id}`, projectAvatar(entry.project))
+                case 'unavailable':
+                  return <UnavailableItem key={entry.project.location} project={entry.project} />
+                case 'voice':
+                  return item(`voice:${entry.voice.id}`, voiceAvatar(entry.voice), true)
+              }
+            })}
+            {section.id === 'trained' && <UnlistedProjects projects={unlisted} />}
+          </Section>
+        ))}
+        {searching && sections.every((section) => section.entries.length === 0) && (
+          <p className="m-0 px-2.5 py-1 text-xs text-muted">{t('page_models.no_match')}</p>
+        )}
+        <div className="mx-2 my-1 h-px shrink-0 bg-fill-strong" />
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false)
+            onCreate()
+          }}
+          className={cn(
+            LIST_ITEM,
+            'w-full border-0 bg-transparent text-left text-fg hover:bg-accent-soft',
+          )}
+        >
+          {t('page_models.new_model')}
+        </button>
+      </Popover>
+      {editor.dialog}
+    </>
   )
 }

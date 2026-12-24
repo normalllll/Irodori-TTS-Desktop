@@ -185,6 +185,18 @@ export const editRecording = (projectId: string, id: string, edit: Schema<'EditR
 export const removeRecordings = (id: string, ids: string[]) =>
   api.post<Schema<'Count'>>(`${project(id)}/materials/remove`, { ids })
 
+/** Trains on these recordings or leaves them out; one with a problem stays out. */
+export const includeRecordings = (id: string, ids: string[], included: boolean) =>
+  api.post<Schema<'Count'>>(`${project(id)}/materials/included`, { ids, included })
+
+/** Marks the recordings as checked by a person. */
+export const reviewRecordings = (id: string, ids: string[]) =>
+  api.post<Schema<'Count'>>(`${project(id)}/materials/reviewed`, { ids })
+
+/** Takes what the check model heard as the text of these recordings. */
+export const adoptCheckTexts = (id: string, ids: string[]) =>
+  api.post<Schema<'Count'>>(`${project(id)}/materials/adopt-check`, { ids })
+
 export const setVoiceCaptions = (id: string, captions: string[]) =>
   api.put<Schema<'VoiceCaptions'>>(`${project(id)}/voice-captions`, { captions })
 

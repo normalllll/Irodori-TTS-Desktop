@@ -1,7 +1,8 @@
 import { ArrowSync16Regular, ArrowUndo16Regular, Delete16Regular } from '@fluentui/react-icons'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { historyAudioPath, type HistoryRecord } from '@/api/generation'
+import type { TFunction } from 'i18next'
+import { historyAudioPath, type HistoryRecord, type Voice } from '@/api/generation'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogClose } from '@/components/ui/dialog'
@@ -9,9 +10,23 @@ import { cn } from '@/components/ui/cn'
 import { TextField } from '@/components/ui/text-field'
 import { ModelAvatar } from '@/features/avatars/ModelAvatar'
 import { recordAvatar, recordSummary, recordVoiceName, timeAgo } from './format'
+import { ExportNames } from './ExportNames'
 import { useVoices } from './queries'
+import { ALL_VOICES, recordVoiceKey } from './recordVoices'
+import { VoiceFilter } from './VoiceFilter'
 import { PlayButton } from './PlayButton'
 import type { RecordActions } from './useRecordActions'
+
+/** Records of one voice, or of every one for `ALL_VOICES`. */
+export function recordsOfVoice(
+  t: TFunction,
+  records: readonly HistoryRecord[],
+  voices: readonly Voice[],
+  voice: string,
+): readonly HistoryRecord[] {
+  if (voice === ALL_VOICES) return records
+  return records.filter((record) => recordVoiceKey(t, record, voices) === voice)
+}
 
 /** Records whose text or model name holds every word of `filter`. */
 export function filterRecords(
@@ -58,12 +73,17 @@ export function HistoryDialog({
   open,
   onOpenChange,
   records,
+  voice,
+  onVoiceChange,
   actions,
   running,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   records: readonly HistoryRecord[]
+  /** The voice whose records are listed, as the page's column has it. */
+  voice: string
+  onVoiceChange: (voice: string) => void
   actions: RecordActions
   running: boolean
 }) {
@@ -71,19 +91,33 @@ export function HistoryDialog({
   const [filter, setFilter] = useState('')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [deleting, setDeleting] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const voices = useVoices().data ?? []
   const voiceName = (record: HistoryRecord) => recordVoiceName(t, record, voices)
-  const found = open ? filterRecords(records, filter, voiceName) : []
+  const matching = (voiceKey: string, text: string) =>
+    filterRecords(recordsOfVoice(t, records, voices, voiceKey), text, voiceName)
+  const found = open ? matching(voice, filter) : []
+  const filtered = filter.trim() !== '' || voice !== ALL_VOICES
   // Only rows on screen count: a record the filter hides, or one deleted meanwhile, is never
   // deleted unseen.
   const chosen = found.filter((record) => selected.has(record.id))
   const allChosen = chosen.length > 0 && chosen.length === found.length
   const everything = allChosen && chosen.length === records.length
 
+  /** What the filters hide is no longer selected, also when it is shown again. */
+  const keepShown = (voiceKey: string, text: string) => {
+    const shown = new Set(matching(voiceKey, text).map((record) => record.id))
+    setSelected((current) => new Set([...current].filter((id) => shown.has(id))))
+  }
+
   const changeFilter = (value: string) => {
     setFilter(value)
-    const shown = new Set(filterRecords(records, value, voiceName).map((record) => record.id))
-    setSelected((current) => new Set([...current].filter((id) => shown.has(id))))
+    keepShown(voice, value)
+  }
+
+  const changeVoice = (value: string) => {
+    onVoiceChange(value)
+    keepShown(value, filter)
   }
 
   const toggle = (id: string, on: boolean) =>
@@ -103,6 +137,15 @@ export function HistoryDialog({
     }
   }
 
+  const exportChosen = async () => {
+    setExporting(true)
+    try {
+      await actions.exportMany(chosen)
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const changeOpen = (next: boolean) => {
     if (!next) setSelected(new Set())
     onOpenChange(next)
@@ -113,7 +156,7 @@ export function HistoryDialog({
       open={open}
       onOpenChange={changeOpen}
       title={t('page_generate.history_title')}
-      className="w-[min(46rem,calc(100vw-2rem))]!"
+      className="w-[min(48rem,calc(100vw-2rem))]!"
       footer={
         <>
           {chosen.length > 0 && (
@@ -129,6 +172,12 @@ export function HistoryDialog({
                 {t('page_generate.select_none')}
               </button>
             </span>
+          )}
+          {chosen.length > 0 && <ExportNames className="mr-1" />}
+          {chosen.length > 0 && (
+            <Button disabled={exporting} onClick={() => void exportChosen()}>
+              {t('page_generate.export_count', { count: chosen.length })}
+            </Button>
           )}
           {chosen.length > 0 && (
             <Button variant="destructive" disabled={deleting} onClick={() => void removeChosen()}>
@@ -160,7 +209,14 @@ export function HistoryDialog({
             onChange={(event) => changeFilter(event.target.value)}
             className="min-w-0 flex-1"
           />
-          {filter.trim() && (
+          <VoiceFilter
+            records={records}
+            voices={voices}
+            value={voice}
+            onChange={changeVoice}
+            className="w-44 shrink-0"
+          />
+          {filtered && (
             <span className="shrink-0 text-xs font-medium whitespace-nowrap text-muted">
               {t('page_generate.filtered_count', { shown: found.length, total: records.length })}
             </span>

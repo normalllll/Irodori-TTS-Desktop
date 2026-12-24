@@ -101,6 +101,13 @@ export const generationApi = {
   /** Deletes several records; those that could not be deleted come back in `failed`. */
   removeRecords: (recordIds: string[]) =>
     api.post<Schema<'Removed'>>('/v1/history/remove', { record_ids: recordIds }),
+  /** The file name a record's audio is saved under unless the user chooses another. */
+  exportName: async (id: string, candidate: number | null) =>
+    (
+      await api.get<Schema<'ExportName'>>(
+        `${recordPath(id)}/export-name${candidate === null ? '' : `?candidate=${candidate}`}`,
+      )
+    ).name,
   exportRecord: (id: string, destination: string, candidate: number | null) =>
     api.post<Schema<'Accepted'>>(`${recordPath(id)}/export`, { destination, candidate }),
   exportRecords: (recordIds: string[], folder: string) =>

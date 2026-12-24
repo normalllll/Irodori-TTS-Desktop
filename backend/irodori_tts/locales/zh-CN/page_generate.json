@@ -133,5 +133,13 @@
   "voice_caption_hint": "例如：落ち着いた、自然な女性の声",
   "voice_caption_with_reference": "声音描述不能和参考音频同时使用，请去掉其中一个。",
   "voices_imported": "导入的",
-  "voices_trained": "我训练的"
+  "voices_trained": "我训练的",
+  "filter_voice": "声线",
+  "all_voices": "全部声线",
+  "voice_records": "{count} 条",
+  "voice_records_gone": "{count} 条，模型已不存在",
+  "export_line_names": "文件名包含台词开头",
+  "export_count": "导出 {count} 条",
+  "export_missing": "{count} 条的音频已不在磁盘上，没有导出",
+  "search_voices": "搜索模型或项目"
 }

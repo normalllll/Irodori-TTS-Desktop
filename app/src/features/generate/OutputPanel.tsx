@@ -42,7 +42,7 @@ function Output({ record }: { record: HistoryRecord }) {
   const exportWav = async () => {
     try {
       const destination = await pickSaveFile({
-        defaultPath: `${record.id}.wav`,
+        defaultPath: await generationApi.exportName(record.id, chosen),
         filters: [{ name: 'WAV', extensions: ['wav'] }],
       })
       if (!destination) return

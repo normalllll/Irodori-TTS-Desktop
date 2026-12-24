@@ -145,13 +145,17 @@ describe('the tag editor', () => {
     expect(await problems.locator('li').allInnerTexts()).toEqual([
       expect.stringContaining('“放慢”没有结束的位置'),
     ])
-    await expect(page.getByRole('button', { name: '生成' }).isDisabled()).resolves.toBe(true)
+    await expect(
+      page.getByRole('button', { name: '生成', exact: true }).isDisabled(),
+    ).resolves.toBe(true)
     await problems.getByRole('button', { name: '在句尾结束' }).click()
     await waitForCheck()
     expect(await problems.count()).toBe(0)
     expect(await page.getByText('没有问题').count()).toBe(1)
     expect(await rawText()).toBe('<slow>あいう</slow>')
-    await expect(page.getByRole('button', { name: '生成' }).isDisabled()).resolves.toBe(false)
+    await expect(
+      page.getByRole('button', { name: '生成', exact: true }).isDisabled(),
+    ).resolves.toBe(false)
   }, 60_000)
 
   it('turns a phrase written as a scope into a tag', async () => {

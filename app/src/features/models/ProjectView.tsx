@@ -12,18 +12,17 @@ import {
   renameProject,
 } from '@/api/projects'
 import { runListQuery } from '@/api/training'
-import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm'
-import { Dialog, DialogClose } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Menu, MenuItem, MenuSeparator } from '@/components/ui/menu'
-import { TextField } from '@/components/ui/text-field'
 import { projectAvatar } from '@/features/avatars/avatar'
 import { HeaderAvatar } from '@/features/avatars/HeaderAvatar'
 import { useAvatarEditor } from '@/features/avatars/useAvatarEditor'
 import { pickSaveFile, revealPath } from '@/platform/files'
 import type { ModelStep } from '@/routes/router'
 import { useProjectTask, useStartPreprocess } from './data'
+import { MoveToGroupDialog } from './groups'
+import { NameDialog } from './NameDialog'
 import { PreprocessStep } from './PreprocessStep'
 import { RecordingsStep } from './RecordingsStep'
 import { splitDuration } from './state'
@@ -51,7 +50,8 @@ export function ProjectView({
   const task = useProjectTask(project?.root)
   const [selection, setSelection] = useState<RunSelection>(null)
   const [focus, setFocus] = useState<{ id: string | null } | null>(null)
-  const [renaming, setRenaming] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState(false)
+  const [moving, setMoving] = useState(false)
   const preprocess = useStartPreprocess(projectId)
   const avatar = useAvatarEditor({ kind: 'project', id: projectId })
 
@@ -73,15 +73,14 @@ export function ProjectView({
 
   const refresh = () => void client.invalidateQueries({ queryKey: projectKeys.all })
 
-  const rename = async () => {
-    const name = renaming?.trim()
-    if (!name) return
+  const rename = async (name: string) => {
     try {
       await renameProject(project.id, name)
-      setRenaming(null)
       refresh()
+      return true
     } catch (failure) {
       showApiError(t, t('page_models.rename_failed'), failure)
+      return false
     }
   }
 
@@ -154,7 +153,8 @@ export function ProjectView({
               </button>
             }
           >
-            <MenuItem onClick={() => setRenaming(project.name)}>{t('page_models.rename')}</MenuItem>
+            <MenuItem onClick={() => setRenaming(true)}>{t('page_models.rename')}</MenuItem>
+            <MenuItem onClick={() => setMoving(true)}>{t('page_models.group_move')}</MenuItem>
             <MenuItem onClick={() => void avatar.change()}>
               {t('page_models.avatar_change')}
             </MenuItem>
@@ -235,32 +235,18 @@ export function ProjectView({
         />
       )}
 
-      <Dialog
-        open={renaming !== null}
-        onOpenChange={(open) => !open && setRenaming(null)}
-        title={t('page_models.rename')}
-        footer={
-          <>
-            <DialogClose render={<Button size="pill">{t('ui.cancel')}</Button>} />
-            <Button
-              variant="primary"
-              size="pill"
-              disabled={!renaming?.trim()}
-              onClick={() => void rename()}
-            >
-              {t('page_models.save')}
-            </Button>
-          </>
-        }
-      >
-        <TextField
+      {renaming && (
+        <NameDialog
+          title={t('page_models.rename')}
           label={t('page_models.model_name')}
-          value={renaming ?? ''}
-          maxLength={200}
-          onChange={(event) => setRenaming(event.target.value)}
-          onKeyDown={(event) => event.key === 'Enter' && void rename()}
+          initial={project.name}
+          onSave={rename}
+          onClose={() => setRenaming(false)}
         />
-      </Dialog>
+      )}
+      {moving && (
+        <MoveToGroupDialog id={project.id} name={project.name} onClose={() => setMoving(false)} />
+      )}
     </>
   )
 }

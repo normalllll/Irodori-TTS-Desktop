@@ -10,7 +10,8 @@ import {
 } from '@/api/generation'
 import { showApiError } from '@/api/messages'
 import { confirm } from '@/components/ui/confirm'
-import { showError } from '@/components/ui/toasts'
+import { showError, showNotice } from '@/components/ui/toasts'
+import { pickFolder } from '@/platform/files'
 import { currentSettings, KEYS, parametersQuery, writeSettings } from './queries'
 import { defaultMode, effectiveSettings, recordMode, recordSettings, recordVoice } from './settings'
 import { useGenerateStore } from './store'
@@ -140,9 +141,28 @@ export function useRecordActions(voices: readonly Voice[], generation: Generatio
     }
   }
 
+  /** Writes the records' audio into a folder the user chooses, oldest first. */
+  const exportMany = async (records: readonly HistoryRecord[]) => {
+    try {
+      const folder = await pickFolder()
+      if (!folder) return
+      const { files } = await generationApi.exportRecords(
+        records.map((record) => record.id),
+        folder,
+      )
+      const missing = records.length - files.length
+      showNotice(
+        t('page_generate.batch_exported', { count: files.length, folder }),
+        missing ? t('page_generate.export_missing', { count: missing }) : undefined,
+      )
+    } catch (error) {
+      showApiError(t, t('page_generate.export_failed'), error)
+    }
+  }
+
   const show = (record: HistoryRecord) => useGenerateStore.setState({ outputId: record.id })
 
-  return { fillBack, regenerate, remove, removeMany, show }
+  return { fillBack, regenerate, remove, removeMany, exportMany, show }
 }
 
 export type RecordActions = ReturnType<typeof useRecordActions>

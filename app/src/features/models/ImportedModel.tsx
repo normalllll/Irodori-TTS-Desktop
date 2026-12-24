@@ -7,6 +7,7 @@ import { isMessage, showApiError, translateMessage } from '@/api/messages'
 import {
   deleteVoice,
   exportVoice,
+  renameVoice,
   sampleVoice,
   voiceKeys,
   voicePreviewPath,
@@ -23,7 +24,9 @@ import { useAvatarEditor } from '@/features/avatars/useAvatarEditor'
 import { MiniWaveform } from '@/features/audio/MiniWaveform'
 import { pickSaveFile } from '@/platform/files'
 import { useBusy } from './data'
+import { MoveToGroupDialog } from './groups'
 import { voiceStateText } from './ModelList'
+import { NameDialog } from './NameDialog'
 import { formatLearningRate } from './state'
 import { PlayButton, SectionLabel, WELL } from './ui'
 import { usePlayer } from './usePlayer'
@@ -38,6 +41,8 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
   const busy = useBusy()
   const avatar = useAvatarEditor({ kind: 'voice', id: voice.id })
   const [version, setVersion] = useState(0)
+  const [renaming, setRenaming] = useState(false)
+  const [moving, setMoving] = useState(false)
   const path = voice.preview ? `${voicePreviewPath(voice.id)}?v=${version}` : null
   // The waveform fills its row, as wide as the window makes it.
   const box = useRef<HTMLSpanElement>(null)
@@ -90,6 +95,17 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
       await exportVoice(voice.id, destination)
     } catch (error) {
       showApiError(t, t('page_models.export_failed'), error)
+    }
+  }
+
+  const rename = async (name: string) => {
+    try {
+      await renameVoice(voice.id, name)
+      await client.invalidateQueries({ queryKey: voiceKeys.all })
+      return true
+    } catch (error) {
+      showApiError(t, t('page_models.rename_failed'), error)
+      return false
     }
   }
 
@@ -157,6 +173,8 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
               </button>
             }
           >
+            <MenuItem onClick={() => setRenaming(true)}>{t('page_models.rename')}</MenuItem>
+            <MenuItem onClick={() => setMoving(true)}>{t('page_models.group_move')}</MenuItem>
             <MenuItem onClick={() => void avatar.change()}>
               {t('page_models.avatar_change')}
             </MenuItem>
@@ -168,6 +186,18 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
           </Menu>
         </span>
         {avatar.dialog}
+        {renaming && (
+          <NameDialog
+            title={t('page_models.rename')}
+            label={t('page_models.model_name')}
+            initial={voice.name}
+            onSave={rename}
+            onClose={() => setRenaming(false)}
+          />
+        )}
+        {moving && (
+          <MoveToGroupDialog id={voice.id} name={voice.name} onClose={() => setMoving(false)} />
+        )}
         <span className="flex-1" />
         <span className="text-xs font-semibold text-muted">{voiceStateText(t, voice)}</span>
       </header>

@@ -14,12 +14,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useTranslation } from 'react-i18next'
 import { showApiError, translateMessage, isMessage } from '@/api/messages'
 import {
+  adoptCheckTexts,
   editRecording,
+  includeRecordings,
   materialAudioPath,
   peaksSignature,
   projectKeys,
   projectPeaksQuery,
   removeRecordings,
+  reviewRecordings,
   setVoiceCaptions,
   transcriptTemplate,
   type Material,
@@ -32,7 +35,7 @@ import { confirm } from '@/components/ui/confirm'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Menu, MenuCheckboxItem, MenuItem, MenuSeparator } from '@/components/ui/menu'
 import { Switch } from '@/components/ui/switch'
-import { showError } from '@/components/ui/toasts'
+import { showError, showNotice } from '@/components/ui/toasts'
 import { MiniWaveform } from '@/features/audio/MiniWaveform'
 import { CompactTagEditor } from '@/features/tag-editor/CompactTagEditor'
 import { stripTags } from '@/features/tag-editor/tags'
@@ -40,6 +43,7 @@ import { onFileDrop, pickFiles, pickFolder } from '@/platform/files'
 import { useSettingsStore } from '@/stores/settings'
 import { useBusy, useProjectTask } from './data'
 import {
+  canAdoptCheck,
   cleanCaptions,
   draftOf,
   filterRecordings,
@@ -147,6 +151,43 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
     }
   }
 
+  /** Changes the listed recordings the action is for, and tells how many it did. */
+  const changeListed = async (action: () => Promise<{ count: number }>, done: string) => {
+    try {
+      const { count } = await action()
+      showNotice(t(done, { count }))
+      await refresh()
+    } catch (error) {
+      showApiError(t, t('page_models.save_failed'), error)
+    }
+  }
+  const idsOf = (items: readonly Material[]) => items.map((item) => item.id)
+  const includeListed = (included: boolean) =>
+    changeListed(
+      () => includeRecordings(project.id, idsOf(rows), included),
+      included ? 'page_models.included_count' : 'page_models.excluded_count',
+    )
+  const unreviewed = rows.filter(
+    (item) => item.text && !item.transcribing && (item.needs_review || item.edited !== true),
+  )
+  const adoptable = rows.filter(canAdoptCheck)
+  const adoptListed = async () => {
+    const kept = rows.filter((item) => item.check_text).length - adoptable.length
+    const lines = [t('page_models.adopt_description', { count: adoptable.length })]
+    if (kept) lines.push(t('page_models.adopt_kept', { count: kept }))
+    const agreed = await confirm({
+      title: t('page_models.adopt_title'),
+      description: lines.join('\n'),
+      confirmLabel: t('page_models.adopt_confirm'),
+    })
+    if (agreed)
+      await changeListed(
+        () => adoptCheckTexts(project.id, idsOf(adoptable)),
+        'page_models.adopted_count',
+      )
+  }
+  const includedRows = rows.filter((item) => item.included).length
+
   const importAndTranscribe = async () => {
     const folder = await pickFolder()
     if (folder) await importFolder(folder, null, false)
@@ -253,6 +294,30 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
               {t('page_models.retranscribe_listed', { count: rows.length })}
             </MenuItem>
             <MenuItem
+              disabled={unreviewed.length === 0}
+              onClick={() =>
+                void changeListed(
+                  () => reviewRecordings(project.id, idsOf(unreviewed)),
+                  'page_models.reviewed_count',
+                )
+              }
+            >
+              {t('page_models.review_listed', { count: unreviewed.length })}
+            </MenuItem>
+            <MenuItem disabled={adoptable.length === 0} onClick={() => void adoptListed()}>
+              {t('page_models.adopt_listed', { count: adoptable.length })}
+            </MenuItem>
+            <MenuItem
+              disabled={includedRows === rows.length}
+              onClick={() => void includeListed(true)}
+            >
+              {t('page_models.include_listed', { count: rows.length - includedRows })}
+            </MenuItem>
+            <MenuItem disabled={includedRows === 0} onClick={() => void includeListed(false)}>
+              {t('page_models.exclude_listed', { count: includedRows })}
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem
               danger
               disabled={project.materials.length === 0}
               onClick={() => void clearAll()}
@@ -347,8 +412,15 @@ export function RecordingsStep({ project, busy, focus }: RecordingsStepProps) {
               role="row"
               className="flex h-[30px] shrink-0 items-center gap-3.5 px-3.5 text-[11.5px] font-bold text-muted"
             >
-              <span className="w-[17px] shrink-0" title={t('page_models.included')}>
-                <span className="sr-only">{t('page_models.column_train')}</span>
+              <span className="flex w-[17px] shrink-0 justify-center">
+                <Checkbox
+                  aria-label={t('page_models.include_all')}
+                  title={t('page_models.include_all')}
+                  checked={rows.length > 0 && includedRows === rows.length}
+                  indeterminate={includedRows > 0 && includedRows < rows.length}
+                  disabled={busy || rows.length === 0}
+                  onCheckedChange={(included) => void includeListed(included)}
+                />
               </span>
               <span className="w-7 shrink-0" />
               <span className="min-w-0 flex-1">{t('page_models.column_text')}</span>
@@ -720,7 +792,7 @@ function RecordingDetail({
                 {t('page_models.recording_language')}
               </TextBadge>
             )}
-            {status === 'ok' && asr?.check_text && (
+            {status === 'ok' && asr?.check_text && !item.check_text && (
               <TextBadge className="bg-success-bg text-success-fg">
                 {t('page_models.asr_agrees')}
               </TextBadge>
@@ -742,13 +814,22 @@ function RecordingDetail({
               {t('page_models.not_japanese_note')}
             </p>
           )}
-          {(status === 'review' || status === 'language') && asr?.check_text && (
-            <p className="m-0 text-xs break-words text-fg-4">
-              {t('page_models.check_reading')}{' '}
-              <span lang="ja" className="font-ja select-text">
-                {asr.check_text}
-              </span>
-            </p>
+          {item.check_text && (
+            <div className="flex items-start gap-2">
+              <p className="m-0 min-w-0 flex-1 pt-1 text-xs break-words text-fg-4">
+                {t('page_models.check_reading')}{' '}
+                <span lang="ja" className="font-ja select-text">
+                  {item.check_text}
+                </span>
+              </p>
+              <Button
+                size="sm"
+                disabled={busy || draft.text === item.check_text}
+                onClick={() => setDraft((value) => ({ ...value, text: item.check_text! }))}
+              >
+                {t('page_models.adopt_one')}
+              </Button>
+            </div>
           )}
           <span className="text-xs text-muted">{t('page_models.text_hint')}</span>
         </div>

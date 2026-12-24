@@ -10,6 +10,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { TextAreaField } from '@/components/ui/text-field'
 import { pickFiles, pickFolder } from '@/platform/files'
 import { batchSummary, itemProblem, parseRequest, usedColumns } from './batch'
+import { ExportNames } from './ExportNames'
 import { useGenerateStore, type BatchState } from './store'
 import type { Batch } from './useBatch'
 
@@ -123,8 +124,7 @@ export function BatchDialog({
       const folder = await pickFolder()
       if (!folder) return
       const { files } = await generationApi.exportRecords(
-        // The history lists the newest first; the files are numbered in the order made.
-        [...batch.results].reverse().map((record) => record.id),
+        batch.results.map((record) => record.id),
         folder,
       )
       setExported(t('page_generate.batch_exported', { count: files.length, folder }))
@@ -156,9 +156,12 @@ export function BatchDialog({
           ) : (
             <>
               {batch.results.length > 0 && (
-                <Button onClick={() => void exportResults()}>
-                  {t('page_generate.batch_export')}
-                </Button>
+                <>
+                  <ExportNames className="order-first mr-auto" />
+                  <Button onClick={() => void exportResults()}>
+                    {t('page_generate.batch_export')}
+                  </Button>
+                </>
               )}
               <Button
                 variant="primary"

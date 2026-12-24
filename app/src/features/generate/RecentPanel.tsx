@@ -6,10 +6,12 @@ import { apiErrorMessage } from '@/api/messages'
 import { cn } from '@/components/ui/cn'
 import { ModelAvatar } from '@/features/avatars/ModelAvatar'
 import { recordAvatar, recordMeta, recordSummary, recordVoiceName } from './format'
-import { HistoryDialog } from './HistoryDialog'
+import { HistoryDialog, recordsOfVoice } from './HistoryDialog'
 import { Panel, PANEL_TITLE } from './Panel'
 import { PlayButton } from './PlayButton'
 import { useVoices } from './queries'
+import { ALL_VOICES, recordVoiceKey, recordVoices } from './recordVoices'
+import { VoiceFilter } from './VoiceFilter'
 import type { RecordActions } from './useRecordActions'
 
 /** How many generations the column lists; the dialog has all of them. */
@@ -90,6 +92,13 @@ export function RecentPanel({
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const voices = useVoices().data ?? []
+  const [wanted, setWanted] = useState(ALL_VOICES)
+  const all = records ?? []
+  // The last record of the chosen voice may be deleted: every voice is shown again.
+  const voice = all.some((record) => recordVoiceKey(t, record, voices) === wanted)
+    ? wanted
+    : ALL_VOICES
+  const several = recordVoices(t, all, voices).length > 1
 
   return (
     <Panel
@@ -101,6 +110,15 @@ export function RecentPanel({
         <h2 id="generate-recent" className={cn(PANEL_TITLE, 'min-w-0 flex-1 truncate')}>
           {t('page_generate.recent_title')}
         </h2>
+        {several && (
+          <VoiceFilter
+            records={all}
+            voices={voices}
+            value={voice}
+            onChange={setWanted}
+            className="w-32 shrink [&>button]:h-7 [&>button]:bg-fill [&>button]:text-xs"
+          />
+        )}
         {records && records.length > 0 && (
           <button
             type="button"
@@ -119,21 +137,25 @@ export function RecentPanel({
         <p className="m-0 py-2 text-xs text-muted">{t('page_generate.history_empty')}</p>
       ) : (
         <ul className="m-0 min-h-0 flex-1 list-none overflow-x-hidden overflow-y-auto p-0">
-          {records?.slice(0, RECENT).map((record) => (
-            <RecentRow
-              key={record.id}
-              record={record}
-              shown={record.id === shownId}
-              actions={actions}
-              voices={voices}
-            />
-          ))}
+          {recordsOfVoice(t, all, voices, voice)
+            .slice(0, RECENT)
+            .map((record) => (
+              <RecentRow
+                key={record.id}
+                record={record}
+                shown={record.id === shownId}
+                actions={actions}
+                voices={voices}
+              />
+            ))}
         </ul>
       )}
       <HistoryDialog
         open={open}
         onOpenChange={setOpen}
-        records={records ?? []}
+        records={all}
+        voice={voice}
+        onVoiceChange={setWanted}
         actions={actions}
         running={running}
       />

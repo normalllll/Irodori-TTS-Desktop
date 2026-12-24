@@ -8,6 +8,7 @@ import type {
   UnlistedProject,
 } from '@/api/projects'
 import type { Run, TrainValues } from '@/api/training'
+import type { VoiceGroups } from '@/api/voiceGroups'
 import type { Voice } from '@/api/voices'
 import { emitTaskEvent } from '@/api/taskEvents'
 import type { TaskEvent } from '@/api/types'
@@ -122,6 +123,8 @@ function seedProjects(): MockProject[] {
   // Two transcripts a person corrected, and one from before that was recorded.
   for (const index of [0, 1]) Object.assign(yui[index]!, { edited: true, protected: true })
   Object.assign(yui[3]!, { edited: null, protected: true })
+  yui[2]!.check_text = 'ふふ、やっぱりそう言うと思ったよ。'
+  yui[8]!.check_text = 'ありがとう。本当に嬉しかった。'
   // A line in another language: the transcription heard it and flagged it.
   yui[5]!.not_japanese = true
 
@@ -347,8 +350,10 @@ let unavailable = seedUnavailable()
 let unlisted = seedUnlisted()
 let runs = seedRuns()
 let voices = seedVoices()
+let groups: VoiceGroups = { groups: [], members: {} }
 const tasks = new Map<string, MockTask>()
 let taskNumber = 0
+let groupNumber = 0
 
 /** Returns the mock data to its first state; tests call it between cases. */
 export function resetModelsMock(): void {
@@ -359,6 +364,7 @@ export function resetModelsMock(): void {
   unlisted = seedUnlisted()
   runs = seedRuns()
   voices = seedVoices()
+  groups = { groups: [], members: {} }
   tasks.clear()
   taskNumber = 0
   startSeededTraining()
@@ -1026,6 +1032,41 @@ export const modelsHandlers: HttpHandler[] = [
     }),
   ),
 
+  http.post(
+    mockUrl('/v1/projects/:id/materials/adopt-check'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      const { ids } = (await request.json()) as { ids: string[] }
+      const items = project.materials.filter((item) => ids.includes(item.id) && item.check_text)
+      for (const item of items)
+        Object.assign(item, {
+          text: item.check_text,
+          check_text: null,
+          needs_review: false,
+          edited: true,
+          protected: true,
+        })
+      if (items.length) project.initialized = false
+      return json({ count: items.length })
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/projects/:id/materials/included'),
+    guarded(async ({ params, request }) => {
+      const project = findProject(params.id)
+      if (!project) return error(404, 'api.unknown_project')
+      const { ids, included } = (await request.json()) as { ids: string[]; included: boolean }
+      const items = project.materials.filter(
+        (item) => ids.includes(item.id) && item.included !== included && !(included && item.error),
+      )
+      for (const item of items) item.included = included
+      if (items.length) project.initialized = false
+      return json({ count: items.length })
+    }),
+  ),
+
   http.get(
     mockUrl('/v1/projects/:id/materials/:material/audio'),
     guarded(({ params }) => {
@@ -1381,6 +1422,64 @@ export const modelsHandlers: HttpHandler[] = [
         preview: `${run.run_root}\\samples\\step-${step}\\sample.wav`,
       })
       return json({ voice_id: id })
+    }),
+  ),
+
+  http.get(
+    mockUrl('/v1/voice-groups'),
+    guarded(() => json(groups)),
+  ),
+
+  http.put(
+    mockUrl('/v1/voice-groups/members'),
+    guarded(async ({ request }) => {
+      const { ids, group } = (await request.json()) as { ids: string[]; group: string | null }
+      const members = { ...groups.members }
+      for (const id of ids) {
+        if (group) members[id] = group
+        else delete members[id]
+      }
+      groups = { ...groups, members }
+      return json(groups)
+    }),
+  ),
+
+  http.post(
+    mockUrl('/v1/voice-groups'),
+    guarded(async ({ request }) => {
+      const name = ((await request.json()) as { name: string }).name.trim()
+      if (groups.groups.some((item) => item.name.toLowerCase() === name.toLowerCase()))
+        return error(400, 'page_models.group_name_taken', { name })
+      groupNumber += 1
+      const group = { id: `group-${groupNumber}`, name }
+      groups = { ...groups, groups: [...groups.groups, group] }
+      return json(group)
+    }),
+  ),
+
+  http.patch(
+    mockUrl('/v1/voice-groups/:id'),
+    guarded(async ({ params, request }) => {
+      const { name } = (await request.json()) as { name: string }
+      const group = { id: String(params.id), name: name.trim() }
+      groups = {
+        ...groups,
+        groups: groups.groups.map((item) => (item.id === group.id ? group : item)),
+      }
+      return json(group)
+    }),
+  ),
+
+  http.delete(
+    mockUrl('/v1/voice-groups/:id'),
+    guarded(({ params }) => {
+      groups = {
+        groups: groups.groups.filter((item) => item.id !== params.id),
+        members: Object.fromEntries(
+          Object.entries(groups.members).filter(([, group]) => group !== params.id),
+        ),
+      }
+      return json(groups)
     }),
   ),
 
