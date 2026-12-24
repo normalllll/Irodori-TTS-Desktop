@@ -589,6 +589,68 @@ class FakeWorkerTests(unittest.TestCase):
         self.assertEqual(answers, [True])
         self.assertIsNone(self.manager.process)
 
+    def speak(self):
+        """Run a generation that loads the speech model, up to its end."""
+        events = [["loaded", {"process_id": 1}], ["result", {"result": {}}]]
+        task = self.manager.start({"kind": "generate", "fake": {"events": events}})
+        wait_until(self.manager, self.finished(task))
+        return task
+
+    def test_the_loaded_model_is_known_until_its_process_is_gone(self):
+        changes = []
+        self.manager.model_listeners.append(changes.append)
+        self.assertFalse(self.manager.model_loaded)
+        self.speak()
+        self.assertTrue(self.manager.model_loaded)
+        pid = self.manager.process.pid
+        self.speak()
+        self.assertEqual(self.manager.process.pid, pid)
+        self.assertEqual(changes, [True])
+        # A crash counts as well.
+        self.manager.process.kill()
+        wait_until(self.manager, lambda: self.manager.process is None)
+        self.assertEqual(changes, [True, False])
+        # The next generation loads it again, and other work takes its place.
+        self.speak()
+        other = self.manager.start(
+            {"kind": "initialize", "fake": {"events": [["result", {"result": {}}]]}}
+        )
+        wait_until(self.manager, self.finished(other))
+        self.assertEqual(changes, [True, False, True, False])
+        self.assertFalse(self.new_manager().model_loaded)
+
+    def test_an_idle_model_is_unloaded_after_the_time_the_settings_give(self):
+        self.speak()
+        process = self.manager.process
+        self.manager.idle_since -= 6 * 60
+        self.manager.tick()
+        self.assertIsNone(self.manager.release_deadline)
+        self.store.settings["unload_after_minutes"] = 15
+        self.manager.tick()
+        self.assertIsNone(self.manager.release_deadline)
+        self.store.settings["unload_after_minutes"] = 5
+        self.manager.tick()
+        self.assertIsNotNone(self.manager.release_deadline)
+        # A generation started while it goes waits for a new process instead of being lost.
+        task = self.speak()
+        self.assertEqual(task["status"], TaskState.COMPLETED)
+        self.assertIsNot(self.manager.process, process)
+        self.assertTrue(self.manager.model_loaded)
+        self.manager.tick()
+        self.assertIsNone(self.manager.release_deadline)
+
+    def test_a_running_task_is_never_unloaded(self):
+        self.store.settings["unload_after_minutes"] = 5
+        self.speak()
+        task = self.manager.start({"kind": "generate", "fake": {"wait_stop": True}})
+        self.manager.idle_since -= 60 * 60
+        for _ in range(3):
+            self.manager.tick()
+        self.assertIsNone(self.manager.release_deadline)
+        self.manager.stop()
+        wait_until(self.manager, self.finished(task))
+        self.assertTrue(self.manager.model_loaded)
+
     def test_stop_waits_for_the_worker_to_reach_a_safe_point(self):
         task = self.manager.start(
             {

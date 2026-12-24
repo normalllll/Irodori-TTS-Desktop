@@ -237,6 +237,10 @@ class TaskManager:
         # Who waits for the compute process to exit (release), and until when.
         self.releasing: list[Callable[[bool], None]] = []
         self.release_deadline: float | None = None
+        # Whether the compute process holds a speech model, and who is told when that changes.
+        self.model_loaded = False
+        self.model_listeners: list[Callable[[bool], None]] = []
+        self.idle_since = time.monotonic()
         self.event_listeners: list[EventListener] = []
         self.change_listeners: list[TaskListener] = []
         self.finish_listeners: list[TaskListener] = []
@@ -267,6 +271,12 @@ class TaskManager:
         """Send an event about a task that the worker did not write (a follow-up that failed)."""
         with self.lock:
             self._event(task, event, **fields)
+
+    def _model_loaded(self, loaded: bool) -> None:
+        if loaded != self.model_loaded:
+            self.model_loaded = loaded
+            for listener in list(self.model_listeners):
+                listener(loaded)
 
     # Records
 
@@ -584,15 +594,31 @@ class TaskManager:
                 self._check_handoff()
                 if self.release_deadline is not None and time.monotonic() >= self.release_deadline:
                     self._release_timed_out()
+                self._unload_when_idle()
                 for task, _changes, _event in list(self.amendments.values()):
                     self._amend(task, {})
             self._deliver_finished()
+
+    def _unload_when_idle(self) -> None:
+        """Release a speech model nobody has used for as long as the settings keep one. The
+        pass holds the lock, so a task that starts now waits for the process to go."""
+        minutes = self.store.settings.get("unload_after_minutes")
+        if (
+            minutes
+            and self.model_loaded
+            and not self.busy
+            and not self.held
+            and self.release_deadline is None
+            and time.monotonic() - self.idle_since >= minutes * 60
+        ):
+            self.release(lambda _released: None)
 
     def _exited(self, process: Worker, code) -> None:
         self._poll()
         self.exited_workers.append(process)
         if self.process is process:
             self.process = None
+            self._model_loaded(False)
             self._released(True)
         if self.pending:
             task, payload = self.pending
@@ -707,6 +733,9 @@ class TaskManager:
                     break
                 self.offsets[task["id"]] = after
                 task["sequence"] = event["sequence"]
+                if kind in {"loaded", "unloaded"}:
+                    # Of the worker this backend runs: an earlier one's has gone with it.
+                    self._model_loaded(kind == "loaded" and self.process is not None)
                 self._event(task, kind, **fields)
                 if kind == "stopped":
                     task.update(step=event["step"], message=t("tasks.complete_checkpoint_saved"))
@@ -749,6 +778,7 @@ class TaskManager:
         if not self._write(task, {**task, **changes}):
             return False
         task.update(changes)
+        self.idle_since = time.monotonic()
         if announce:
             if status == TaskState.STOPPED:
                 self._event(task, "cancelled", message=message, status=status)

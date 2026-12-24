@@ -425,6 +425,12 @@ def match_record(record, bases: list[InstalledBase]) -> Match:
     return match_architecture(architecture, bases)
 
 
+def runs_on(record, base: InstalledBase) -> bool:
+    """Whether a voice made on the base of record has the shape of this one."""
+    architecture = (normalize_record(record) or {}).get("architecture")
+    return bool(architecture) and base.architecture == architecture
+
+
 def describe(record) -> str:
     """A base record's name, or its shape when it has none (a voice trained elsewhere)."""
     record = normalize_record(record) or {}
@@ -576,6 +582,17 @@ def import_base(source: Path, root: Path, *, cancel=None, progress=None) -> Inst
     )
     save_base(root, base)
     return base
+
+
+def installed_size(base: InstalledBase) -> int:
+    """The bytes of a base's checkpoints, variants included."""
+    total = 0
+    for path in (base.checkpoint, *base.variants.values()):
+        try:
+            total += Path(path).stat().st_size if path else 0
+        except OSError:
+            continue
+    return total
 
 
 def delete_imported(root: Path, base: InstalledBase) -> None:

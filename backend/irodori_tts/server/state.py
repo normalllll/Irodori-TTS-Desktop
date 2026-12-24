@@ -65,6 +65,7 @@ class ServerState:
             lane.event_listeners.append(self.hub.task_event)
             lane.finish_listeners.append(self.task_finished)
             lane.hand_on = self.hand_on
+        self.tasks.model_listeners.append(self.model_changed)
         self.store.busy_projects = self.busy_projects
         self.device: dict | None = None
         self.device_lock = threading.Lock()
@@ -72,6 +73,12 @@ class ServerState:
         self.external = None
         self.external_problem = None
         recover_records(self.store, busy_projects=self.busy_projects())
+
+    def model_changed(self, loaded: bool) -> None:
+        """Tell the clients that the speech model was loaded or is gone; no task's event."""
+        self.hub.publish(
+            {"task_id": "", "kind": "compute", "event": "model_state", "loaded": loaded}
+        )
 
     # Shared lookups
 

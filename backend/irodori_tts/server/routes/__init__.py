@@ -9,6 +9,7 @@ from . import (
     tags,
     tasks,
     training,
+    voice_groups,
     voices,
 )
 
@@ -17,6 +18,7 @@ ROUTERS = [
     environment.router,
     resources.router,
     voices.router,
+    voice_groups.router,
     projects.router,
     training.router,
     generation.router,

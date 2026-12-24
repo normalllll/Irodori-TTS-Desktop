@@ -221,6 +221,12 @@ def needs_review(item: dict) -> bool:
     return bool((item.get("asr") or {}).get("needs_review"))
 
 
+def check_text(item: dict) -> str:
+    """What the second recognizer heard, when it is not what the transcript says."""
+    text = clean_field((item.get("asr") or {}).get("check_text"))
+    return text if text != clean_field(item.get("text")) else ""
+
+
 def text_edited(item: dict) -> bool | None:
     """Whether a person wrote, changed or checked the transcript. False when it is what speech
     recognition last wrote, None when an older version of the app did not record it."""
@@ -661,6 +667,56 @@ def mark_reviewed(root: Path, item_ids: list[str]) -> int:
             # Review state is not training data: the revision (and so the initialization) stays.
             save_project(root, project)
         return cleared
+
+
+def adopt_check(root: Path, item_ids: list[str]) -> int:
+    """Take the text the second recognizer heard instead of the transcript: somebody compared
+    the two, so it counts as checked. Returns how many this changed."""
+    wanted = set(item_ids)
+    with project_lock(root):
+        project = load_project(root)
+        changed = 0
+        for item in project["materials"]:
+            text = check_text(item)
+            if item["id"] not in wanted or not text:
+                continue
+            item.update(text=text, edited=True)
+            item["asr"] = {**item["asr"], "needs_review": False}
+            _include_when_fixed(item)
+            changed += 1
+        if changed:
+            project["revision"] += 1
+            save_project(root, project)
+        return changed
+
+
+def include_materials(root: Path, item_ids: list[str], included: bool) -> int:
+    """Train on these recordings, or leave them out. One that cannot be trained on as it is
+    stays out. Returns how many this changed."""
+    wanted = set(item_ids)
+    with project_lock(root):
+        project = load_project(root)
+        changed = 0
+        for item in project["materials"]:
+            if item["id"] not in wanted or item["included"] == included:
+                continue
+            if included and material_problem(item):
+                continue
+            item["included"] = included
+            item.pop("auto_excluded", None)
+            changed += 1
+        if changed:
+            project["revision"] += 1
+            save_project(root, project)
+        return changed
+
+
+def _include_when_fixed(item: dict) -> None:
+    """Take a recording back in that the app left out for a problem that is gone, or for a
+    language somebody has checked now; the user's own choice is kept."""
+    if item.get("auto_excluded") and not material_problem(item) and not not_japanese(item):
+        item.pop("auto_excluded")
+        item["included"] = True
 
 
 def edit_material(

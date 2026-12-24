@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from irodori_tts.desktop import batch_input, model_files
-from irodori_tts.desktop.exports import export_audio_file, export_batch
+from irodori_tts.desktop.exports import export_audio_file, export_records, record_path
 from irodori_tts.desktop.generation_request import (
     build_request,
     check_ready,
@@ -313,6 +313,18 @@ class ExportAudio(BaseModel):
     candidate: int | None = None
 
 
+class ExportName(BaseModel):
+    name: str
+
+
+@router.get("/v1/history/{record_id}/export-name", response_model=ExportName)
+def export_name(state: State, record_id: str, candidate: int = 0):
+    """The file name to offer when a generation (or one of its candidates) is saved."""
+    with_line = state.store.settings["export_line_names"]
+    path = record_path(record_of(state, record_id), Path("export"), with_line=with_line)
+    return {"name": f"{path.stem} {candidate + 1}{path.suffix}" if candidate else path.name}
+
+
 @router.post("/v1/history/{record_id}/export", response_model=Accepted)
 def export_record(state: State, record_id: str, body: ExportAudio):
     record = record_of(state, record_id)
@@ -336,7 +348,10 @@ class ExportedFiles(BaseModel):
 
 
 @router.post("/v1/history/export", response_model=ExportedFiles)
-def export_records(state: State, body: ExportBatch):
-    """Several generations into a folder, named after their batch file names."""
-    records = [record_of(state, record_id) for record_id in body.record_ids]
-    return {"files": [str(path) for path in export_batch(records, Path(body.folder))]}
+def export_several(state: State, body: ExportBatch):
+    """Several generations into a folder, under the file names of their batch or named after
+    their voice, line and time."""
+    records = [record_of(state, record_id) for record_id in dict.fromkeys(body.record_ids)]
+    with_line = state.store.settings["export_line_names"]
+    files = export_records(records, Path(body.folder), with_line=with_line)
+    return {"files": [str(path) for path in files]}

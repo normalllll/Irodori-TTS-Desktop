@@ -60,6 +60,44 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/compute': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Compute */
+    get: operations['compute_v1_compute_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/compute/unload': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Unload
+     * @description End the idle compute process, which gives all of its memory back; the next generation
+     *     starts it again. Refused while compute work runs; downloads go on.
+     */
+    post: operations['unload_v1_compute_unload_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/tasks/{task_id}/detail': {
     parameters: {
       query?: never
@@ -385,7 +423,10 @@ export interface paths {
     get?: never
     put?: never
     post?: never
-    /** Remove Asr Models */
+    /**
+     * Remove Asr Models
+     * @description Delete a speech recognition model, and its add-on when no other installed one needs it.
+     */
     delete: operations['remove_asr_models_v1_asr_models__key__delete']
     options?: never
     head?: never
@@ -596,6 +637,62 @@ export interface paths {
     post?: never
     /** Remove Voice Avatar */
     delete: operations['remove_voice_avatar_v1_voices__voice_id__avatar_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/voice-groups': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Groups */
+    get: operations['list_groups_v1_voice_groups_get']
+    put?: never
+    /** Create Group */
+    post: operations['create_group_v1_voice_groups_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/voice-groups/{group_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Remove Group
+     * @description Delete a category; the models in it stay, without one.
+     */
+    delete: operations['remove_group_v1_voice_groups__group_id__delete']
+    options?: never
+    head?: never
+    /** Rename Group */
+    patch: operations['rename_group_v1_voice_groups__group_id__patch']
+    trace?: never
+  }
+  '/v1/voice-groups/members': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Move Members */
+    put: operations['move_members_v1_voice_groups_members_put']
+    post?: never
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -828,6 +925,46 @@ export interface paths {
      * @description Mark transcripts as read: they no longer need review.
      */
     post: operations['reviewed_v1_projects__project_id__materials_reviewed_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/projects/{project_id}/materials/adopt-check': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Adopt
+     * @description Take what the second recognizer heard as the transcript of these recordings.
+     */
+    post: operations['adopt_v1_projects__project_id__materials_adopt_check_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/v1/projects/{project_id}/materials/included': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Include
+     * @description Train on these recordings, or leave them out; one with a problem stays out.
+     */
+    post: operations['include_v1_projects__project_id__materials_included_post']
     delete?: never
     options?: never
     head?: never
@@ -1431,6 +1568,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/v1/history/{record_id}/export-name': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Export Name
+     * @description The file name to offer when a generation (or one of its candidates) is saved.
+     */
+    get: operations['export_name_v1_history__record_id__export_name_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/v1/history/{record_id}/export': {
     parameters: {
       query?: never
@@ -1458,10 +1615,11 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Export Records
-     * @description Several generations into a folder, named after their batch file names.
+     * Export Several
+     * @description Several generations into a folder, under the file names of their batch or named after
+     *     their voice, line and time.
      */
-    post: operations['export_records_v1_history_export_post']
+    post: operations['export_several_v1_history_export_post']
     delete?: never
     options?: never
     head?: never
@@ -1703,6 +1861,8 @@ export interface components {
       models_ready: boolean
       /** Ready */
       ready: boolean
+      /** Frees */
+      frees: number
       /** Recommended */
       recommended: boolean
       /** Hint */
@@ -1905,6 +2065,11 @@ export interface components {
        */
       kind: string
     }
+    /** ComputeState */
+    ComputeState: {
+      /** Model Loaded */
+      model_loaded: boolean
+    }
     /** Count */
     Count: {
       /** Count */
@@ -2053,6 +2218,11 @@ export interface components {
       /** Folder */
       folder: string
     }
+    /** ExportName */
+    ExportName: {
+      /** Name */
+      name: string
+    }
     /** ExportResponse */
     ExportResponse: {
       /** Path */
@@ -2169,6 +2339,21 @@ export interface components {
       /** Compute Cap */
       compute_cap?: number | null
     }
+    /**
+     * GroupMembers
+     * @description `group` is null to take them out of their category.
+     */
+    GroupMembers: {
+      /** Ids */
+      ids: string[]
+      /** Group */
+      group: string | null
+    }
+    /** GroupName */
+    GroupName: {
+      /** Name */
+      name: string
+    }
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -2279,12 +2464,21 @@ export interface components {
       /** Folder */
       folder?: string | null
     }
+    /** IncludeRecordings */
+    IncludeRecordings: {
+      /** Ids */
+      ids: string[]
+      /** Included */
+      included: boolean
+    }
     /** InitializeRequest */
     InitializeRequest: {
       train?: components['schemas']['TrainAfter'] | null
     }
     /** InstalledBaseView */
     InstalledBaseView: {
+      /** Bytes */
+      bytes: number
       /** Id */
       id: string
       /** Name */
@@ -2346,6 +2540,8 @@ export interface components {
        * @default false
        */
       needs_review: boolean
+      /** Check Text */
+      check_text?: string | null
       /**
        * Not Japanese
        * @default false
@@ -2760,6 +2956,16 @@ export interface components {
       generation_base?: string | null
       /** Generation Model */
       generation_model?: string | null
+      /**
+       * Export Line Names
+       * @default false
+       */
+      export_line_names: boolean
+      /**
+       * Unload After Minutes
+       * @default 0
+       */
+      unload_after_minutes: number
     } & {
       [key: string]: unknown
     }
@@ -2793,7 +2999,11 @@ export interface components {
       /** Generation Base */
       generation_base?: string | null
       /** Generation Model */
-      generation_model?: string | null
+      generation_model?: ('standard' | 'low_vram' | 'fast') | null
+      /** Export Line Names */
+      export_line_names?: boolean | null
+      /** Unload After Minutes */
+      unload_after_minutes?: (0 | 5 | 15 | 30) | null
       asr?: components['schemas']['AsrChoice'] | null
       /** Ui */
       ui?: {
@@ -3170,6 +3380,22 @@ export interface components {
       /** Captions */
       captions: string[]
     }
+    /** VoiceGroup */
+    VoiceGroup: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+    }
+    /** VoiceGroups */
+    VoiceGroups: {
+      /** Groups */
+      groups: components['schemas']['VoiceGroup'][]
+      /** Members */
+      members: {
+        [key: string]: string
+      }
+    }
     /** VoiceList */
     VoiceList: {
       /** Voices */
@@ -3311,6 +3537,46 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['BusyState']
+        }
+      }
+    }
+  }
+  compute_v1_compute_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ComputeState']
+        }
+      }
+    }
+  }
+  unload_v1_compute_unload_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ComputeState']
         }
       }
     }
@@ -4291,6 +4557,158 @@ export interface operations {
       }
     }
   }
+  list_groups_v1_voice_groups_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['VoiceGroups']
+        }
+      }
+    }
+  }
+  create_group_v1_voice_groups_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GroupName']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['VoiceGroup']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_group_v1_voice_groups__group_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        group_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['VoiceGroups']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  rename_group_v1_voice_groups__group_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        group_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GroupName']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['VoiceGroup']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  move_members_v1_voice_groups_members_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GroupMembers']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['VoiceGroups']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   list_projects_v1_projects_get: {
     parameters: {
       query?: never
@@ -4761,6 +5179,76 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['RecordingIds']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Count']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  adopt_v1_projects__project_id__materials_adopt_check_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        project_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordingIds']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Count']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  include_v1_projects__project_id__materials_included_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        project_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['IncludeRecordings']
       }
     }
     responses: {
@@ -5928,6 +6416,39 @@ export interface operations {
       }
     }
   }
+  export_name_v1_history__record_id__export_name_get: {
+    parameters: {
+      query?: {
+        candidate?: number
+      }
+      header?: never
+      path: {
+        record_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ExportName']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   export_record_v1_history__record_id__export_post: {
     parameters: {
       query?: never
@@ -5963,7 +6484,7 @@ export interface operations {
       }
     }
   }
-  export_records_v1_history_export_post: {
+  export_several_v1_history_export_post: {
     parameters: {
       query?: never
       header?: never

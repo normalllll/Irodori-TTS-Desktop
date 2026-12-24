@@ -15,6 +15,8 @@ import time
 import unittest
 import zipfile
 from contextlib import contextmanager
+from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -23,6 +25,7 @@ from fastapi.testclient import TestClient
 from irodori_tts.desktop import asr, messages, model_files
 from irodori_tts.desktop.base_models import base_record
 from irodori_tts.desktop.storage import (
+    AppStore,
     create_project,
     load_project,
     read_json,
@@ -256,6 +259,157 @@ class ResourceTests(ServerCase):
         self.assertTrue(listing["backends"])
         answer = self.post("/v1/model-packs/import", {"source": "pack.zip"})
         self.assertEqual(self.payload(answer.json()["task_id"])["source"], "pack.zip")
+
+    def test_a_transcription_model_goes_with_the_add_on_only_it_needs(self):
+        key = "qwen3-asr"
+        backend = asr.backend_for(key)
+        removed, addons = [], []
+        with (
+            patch.object(asr.catalog, "remove_snapshot", side_effect=removed.append),
+            patch.object(asr.catalog, "remove_addon", side_effect=addons.append),
+            patch.object(asr.catalog, "snapshot_size", return_value=10),
+            patch.object(asr.catalog, "addon_state", return_value={"ready": True, "size": 5}),
+            patch_asr("missing_models", side_effect=lambda b: [] if b[0] is backend else [1]),
+        ):
+            listing = self.get("/v1/asr").json()
+            view = next(item for item in listing["backends"] if item["key"] == key)
+            self.assertEqual(view["frees"], 10 * len(backend.models) + 5)
+            self.state.tasks.current = {
+                "id": "t", "kind": "transcribe", "status": TaskState.RUNNING
+            }  # fmt: skip
+            refused = self.client.delete(f"/v1/asr/models/{key}", headers=AUTH)
+            self.assertEqual(refused.status_code, 409)
+            self.assertEqual(removed, [])
+            # Work that does not read speech recognition files is no obstacle.
+            self.state.tasks.current["kind"] = "train"
+            answer = self.client.delete(f"/v1/asr/models/{key}", headers=AUTH)
+        self.assertEqual(answer.status_code, 200)
+        self.assertEqual((removed, addons), (list(backend.models), [backend.addon]))
+        # Another downloaded model that needs the add-on keeps it.
+        sharing = replace(backend, key="sharing")
+        with (
+            patch_asr("missing_models", return_value=[]),
+            patch.object(asr.catalog, "BACKENDS", (backend, sharing)),
+        ):
+            self.assertIsNone(asr.catalog.spare_addon(backend))
+
+
+class ComputeTests(ServerCase):
+    fake_worker = True
+    poll = True
+
+    def speak(self):
+        with patch("irodori_tts.server.tasks.require_ready"):
+            fake = {"events": [["loaded", {}], ["result", {"result": {}}]]}
+            task = self.state.tasks.start({"kind": "generate", "fake": fake})
+        self.until(lambda: task["status"] == TaskState.COMPLETED)
+
+    def until(self, met):
+        deadline = time.monotonic() + 30
+        while not met():
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.05)
+
+    def test_the_model_is_unloaded_on_request_and_loaded_again(self):
+        self.assertEqual(self.get("/v1/compute").json(), {"model_loaded": False})
+        self.assertEqual(self.post("/v1/compute/unload").json(), {"model_loaded": False})
+        with self.client.websocket_connect(f"/events?token={TOKEN}") as socket:
+            self.speak()
+            self.assertEqual(self.get("/v1/compute").json(), {"model_loaded": True})
+            answer = self.post("/v1/compute/unload")
+            self.assertEqual((answer.status_code, answer.json()), (200, {"model_loaded": False}))
+            self.assertIsNone(self.state.tasks.process)
+            states = []
+            while len(states) < 2:
+                event = json.loads(socket.receive_text())
+                if event["event"] == "model_state":
+                    states.append((event["task_id"], event["loaded"]))
+        self.assertEqual(states, [("", True), ("", False)])
+        self.speak()
+        self.assertTrue(self.get("/v1/compute").json()["model_loaded"])
+
+    def test_compute_work_keeps_its_model_and_a_download_does_not_matter(self):
+        self.speak()
+        with patch("irodori_tts.server.tasks.require_ready"):
+            running = self.state.tasks.start({"kind": "generate", "fake": {"wait_stop": True}})
+            download = self.state.downloads.start({"kind": "models", "fake": {"wait_stop": True}})
+        refused = self.post("/v1/compute/unload")
+        self.assertEqual(refused.status_code, 409)
+        self.state.tasks.stop()
+        self.until(lambda: running["status"] == TaskState.STOPPED)
+        self.assertEqual(self.post("/v1/compute/unload").status_code, 200)
+        self.assertTrue(self.state.downloads.busy)
+        self.state.downloads.stop()
+        self.until(lambda: download["status"] == TaskState.STOPPED)
+
+
+class VoiceGroupTests(ServerCase):
+    """The user's categories of models."""
+
+    def group(self, name):
+        return self.post("/v1/voice-groups", {"name": name})
+
+    def move(self, ids, group):
+        return self.client.put(
+            "/v1/voice-groups/members", json={"ids": ids, "group": group}, headers=AUTH
+        )
+
+    def test_categories_are_made_renamed_filled_and_deleted(self):
+        self.assertEqual(self.get("/v1/voice-groups").json(), {"groups": [], "members": {}})
+        heroines = self.group("  ヒロイン ").json()
+        self.assertEqual(heroines["name"], "ヒロイン")
+        side = self.group("Side").json()
+        for name in ("side", "  ", "x" * 41):
+            self.assertEqual(self.group(name).status_code, 400)
+        path = f"/v1/voice-groups/{side['id']}"
+        self.assertEqual(
+            self.client.patch(path, json={"name": "SIDE"}, headers=AUTH).json()["name"], "SIDE"
+        )
+        self.assertEqual(
+            self.client.patch(path, json={"name": "ヒロイン"}, headers=AUTH).status_code, 400
+        )
+        self.assertEqual(self.move(["p1", "v1"], heroines["id"]).status_code, 200)
+        self.assertEqual(self.move(["p1"], "nope").status_code, 404)
+        members = self.move(["v1"], side["id"]).json()["members"]
+        self.assertEqual(members, {"p1": heroines["id"], "v1": side["id"]})
+        self.assertNotIn("voice_groups", self.get("/v1/settings").json()["settings"])
+
+        # They are there after a restart, and what was in a deleted one has none.
+        again = AppStore(self.root)
+        self.assertEqual(again.settings["voice_groups"]["members"], members)
+        left = self.client.delete(f"/v1/voice-groups/{heroines['id']}", headers=AUTH).json()
+        self.assertEqual(
+            left, {"groups": [{**side, "name": "SIDE"}], "members": {"v1": side["id"]}}
+        )
+        self.assertEqual(self.move(["v1"], None).json()["members"], {})
+
+    def test_damaged_categories_do_not_stop_the_app(self):
+        path = self.root / "settings.json"
+        self.state.store.save()
+        settings = read_json(path)
+        settings["voice_groups"] = {
+            "groups": [{"id": "a", "name": "A"}, {"id": "a", "name": "B"}, {"name": "C"}, 3],
+            "members": {"p": "a", "q": "gone", "r": 5},
+        }
+        write_json(path, settings)
+        self.assertEqual(
+            AppStore(self.root).settings["voice_groups"],
+            {"groups": [{"id": "a", "name": "A"}], "members": {"p": "a"}},
+        )
+
+    def test_a_project_that_comes_back_is_in_its_category(self):
+        project = self.post("/v1/projects", {"name": "Hina"}).json()
+        group = self.group("A").json()
+        self.move([project["id"]], group["id"])
+        package = Path(self.temp.name) / "hina.zip"
+        self.post(f"/v1/projects/{project['id']}/export", {"destination": str(package)})
+        # Neither the package nor the project's folder says anything about categories.
+        with zipfile.ZipFile(package) as archive:
+            text = b"".join(archive.read(name) for name in archive.namelist())
+        self.assertNotIn(group["id"].encode(), text)
+        self.assertEqual(
+            self.get("/v1/voice-groups").json()["members"], {project["id"]: group["id"]}
+        )
 
 
 class LaneTests(ServerCase):
@@ -694,6 +848,55 @@ def picture(path: Path, size=(40, 20), mode="RGB") -> Path:
     Image.new(mode, size, (255, 0, 0)).save(path)
     return path
 
+    def test_several_recordings_are_changed_at_once(self):
+        import numpy as np
+        import soundfile as sf
+
+        pid = self.post("/v1/projects", {"name": "Bulk"}).json()["id"]
+        root = Path(self.get(f"/v1/projects/{pid}").json()["root"])
+        sources = Path(self.temp.name) / "clips"
+        sources.mkdir()
+        for index, name in enumerate("abc"):
+            tone = np.full(16000 * 3, 0.1 + index / 100, dtype=np.float32)
+            sf.write(sources / f"{name}.wav", tone, 16000)
+        self.post(f"/v1/projects/{pid}/materials/import", {"folder": str(sources)})
+        project = load_project(root)
+        items = {item["file_name"]: item for item in project["materials"]}
+        for name, heard in (("a.wav", "別の文。"), ("b.wav", "同じ。")):
+            items[name].update(
+                text="同じ。",
+                included=True,
+                edited=False,
+                asr={"text": "同じ。", "check_text": heard, "needs_review": name == "a.wav"},
+            )
+        save_project(root, project)
+        ids = {name: item["id"] for name, item in items.items()}
+
+        def listed():
+            rows = self.get(f"/v1/projects/{pid}").json()["materials"]
+            return {row["file_name"]: row for row in rows}
+
+        self.assertEqual(listed()["a.wav"]["check_text"], "別の文。")
+        self.assertIsNone(listed()["b.wav"]["check_text"])
+        path = f"/v1/projects/{pid}/materials"
+        everything = list(ids.values())
+        left = self.post(f"{path}/included", {"ids": everything, "included": False})
+        self.assertEqual(left.json(), {"count": 2})
+        # The one without a text cannot be trained on.
+        taken = self.post(f"{path}/included", {"ids": everything, "included": True})
+        self.assertEqual(taken.json(), {"count": 2})
+        self.assertFalse(listed()["c.wav"]["included"])
+
+        revision = load_project(root)["revision"]
+        self.assertEqual(self.post(f"{path}/adopt-check", {"ids": everything}).json(), {"count": 1})
+        row = listed()["a.wav"]
+        self.assertEqual(
+            (row["text"], row["edited"], row["needs_review"]), ("別の文。", True, False)
+        )
+        self.assertIsNone(row["check_text"])
+        self.assertEqual(load_project(root)["revision"], revision + 1)
+        self.assertEqual(self.post(f"{path}/adopt-check", {"ids": everything}).json(), {"count": 0})
+
 
 class AvatarTests(ServerCase):
     def test_a_project_picture_is_cropped_served_and_removed(self):
@@ -989,6 +1192,42 @@ class GenerationTests(ServerCase):
         self.assertTrue(exported.is_file())
         self.assertEqual(self.client.delete("/v1/history/rec-1", headers=AUTH).status_code, 200)
         self.assertFalse(folder.exists())
+
+    def test_exported_speech_is_named_after_its_voice_line_and_time(self):
+        for record_id in ("one", "two"):
+            folder = self.root / "generations" / record_id
+            folder.mkdir(parents=True)
+            shutil.copyfile(FIXTURES / "voice_design.wav", folder / "audio.wav")
+            write_json(
+                folder / "generation.json",
+                {
+                    "id": record_id,
+                    "created": datetime(2026, 1, 2, 3, 4, 5).astimezone().isoformat(),
+                    "voice": "ひなた",
+                    "voice_id": "v1",
+                    "request": {"text": "おはよう、みんな。"},
+                    "audio": str(folder / "audio.wav"),
+                },
+            )
+        offered = self.get("/v1/history/one/export-name")
+        self.assertEqual(offered.json(), {"name": "ひなた_20260102-030405.wav"})
+        self.client.patch("/v1/settings", json={"export_line_names": True}, headers=AUTH)
+        offered = self.get("/v1/history/one/export-name", params={"candidate": 1})
+        self.assertEqual(
+            offered.json(), {"name": "ひなた_おはよう、みんな。_20260102-030405 2.wav"}
+        )
+        out = Path(self.temp.name) / "out"
+        answer = self.post(
+            "/v1/history/export", {"record_ids": ["one", "two", "one"], "folder": str(out)}
+        )
+        self.assertEqual(
+            [Path(path).name for path in answer.json()["files"]],
+            [
+                "ひなた_おはよう、みんな。_20260102-030405.wav",
+                "ひなた_おはよう、みんな。_20260102-030405 2.wav",
+            ],
+        )
+        self.assertEqual(self.get("/v1/history/none/export-name").status_code, 404)
 
     def test_history_records_are_removed_together(self):
         for name in ("rec-1", "rec-2", "rec-3"):

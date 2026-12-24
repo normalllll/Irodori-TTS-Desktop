@@ -17,6 +17,7 @@ from irodori_tts.desktop.messages import BusinessError, fmt, restore, t
 from . import APP_VERSION
 from .avatars import AVATAR_FILE
 from .base_models import CATALOG, architecture_of_config, normalize_record
+from .file_names import named_path, speech_path
 from .project_upgrade import BACKUP, upgrade_project
 from .resources import RESOURCE_SPEC, hf_home
 from .storage import (
@@ -36,7 +37,8 @@ from .storage import (
 
 
 def export_audio_file(source: Path, destination: Path):
-    temporary = destination.with_name(f".{destination.name}.{identity()}.partial")
+    # Short: the destination may be as long as Windows allows.
+    temporary = destination.with_name(f".{identity()[:8]}.tmp")
     try:
         shutil.copyfile(source, temporary)
         temporary.replace(destination)
@@ -44,22 +46,31 @@ def export_audio_file(source: Path, destination: Path):
         temporary.unlink(missing_ok=True)
 
 
-def export_batch(records: list[dict], folder: Path) -> list[Path]:
-    """Copy the audio of a batch's records into folder, in batch order: <file_name>.wav, or
-    <NNN>.wav (the item's number) for an item without a file name. A file that exists is never
-    overwritten: the name gets " (2)", " (3)"... Records without audio on disk are skipped."""
+def record_path(record: dict, folder: Path, *, with_line: bool) -> Path:
+    """Where a generation is exported to in folder: under the file name its batch gave it, else
+    its voice, the beginning of its line (with_line) and its time. Never a file that exists."""
+    given = (record.get("batch") or {}).get("file_name")
+    if given:
+        return named_path(folder, given, ".wav")
+    text = (record.get("request") or {}).get("text") if with_line else None
+    return speech_path(folder, str(record.get("voice") or ""), record.get("created"), text)
+
+
+def export_records(records: list[dict], folder: Path, *, with_line: bool) -> list[Path]:
+    """Copy the audio of generations into folder, oldest first and a batch in its order.
+    Records without audio on disk are skipped."""
     folder.mkdir(parents=True, exist_ok=True)
-    ordered = sorted(records, key=lambda record: record["batch"]["index"])
+
+    def order(record):
+        batch = record.get("batch") or {}
+        return str(batch.get("id") or record.get("created")), batch.get("index") or 0
+
     written = []
-    for record in ordered:
+    for record in sorted(records, key=order):
         source = Path(record["audio"])
         if not source.is_file():
             continue
-        batch = record["batch"]
-        stem = batch.get("file_name") or f"{batch['index']:03d}"
-        destination, number = folder / f"{stem}.wav", 2
-        while destination.exists():
-            destination, number = folder / f"{stem} ({number}).wav", number + 1
+        destination = record_path(record, folder, with_line=with_line)
         export_audio_file(source, destination)
         written.append(destination)
     return written

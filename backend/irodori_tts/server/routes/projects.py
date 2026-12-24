@@ -22,8 +22,11 @@ from irodori_tts.desktop.exports import export_project, import_project
 from irodori_tts.desktop.materials import (
     AUDIO_SUFFIXES,
     PEAK_COUNT,
+    adopt_check,
+    check_text,
     edit_material,
     import_materials,
+    include_materials,
     mark_reviewed,
     material_issues,
     needs_review,
@@ -65,6 +68,8 @@ class Material(Record):
     duration: float | None = None
     error: str | dict | None = None
     needs_review: bool = False
+    # What the second recognizer heard, when it differs from the text.
+    check_text: str | None = None
     # Whisper heard another language; the speech model only speaks Japanese.
     not_japanese: bool = False
     # The audio's content hash; its waveform outline is drawn from it.
@@ -180,6 +185,7 @@ def project_view(state: ServerState, root: Path, project: dict | None = None) ->
             **json_value(item),
             "style_captions": item.get("style_captions") or [],
             "needs_review": needs_review(item),
+            "check_text": check_text(item) or None,
             "not_japanese": not_japanese(item),
             "edited": text_edited(item),
             "protected": text_protected(item),
@@ -503,6 +509,27 @@ def reviewed(state: State, project_id: str, body: RecordingIds):
     root = project_root(state, project_id)
     editable(state, root)
     return {"count": mark_reviewed(root, body.ids)}
+
+
+@router.post("/v1/projects/{project_id}/materials/adopt-check", response_model=Count)
+def adopt(state: State, project_id: str, body: RecordingIds):
+    """Take what the second recognizer heard as the transcript of these recordings."""
+    root = project_root(state, project_id)
+    editable(state, root)
+    return {"count": adopt_check(root, body.ids)}
+
+
+class IncludeRecordings(BaseModel):
+    ids: list[str]
+    included: bool
+
+
+@router.post("/v1/projects/{project_id}/materials/included", response_model=Count)
+def include(state: State, project_id: str, body: IncludeRecordings):
+    """Train on these recordings, or leave them out; one with a problem stays out."""
+    root = project_root(state, project_id)
+    editable(state, root)
+    return {"count": include_materials(root, body.ids, body.included)}
 
 
 @router.get(

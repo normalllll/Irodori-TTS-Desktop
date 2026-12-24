@@ -21,5 +21,6 @@
   "unknown_project": "没有这个项目。",
   "unknown_run": "没有这条训练记录。",
   "unknown_task": "没有这个任务。",
-  "unknown_voice": "没有这个声音：{voice}"
+  "unknown_voice": "没有这个声音：{voice}",
+  "unknown_group": "这个分类已不存在。"
 }

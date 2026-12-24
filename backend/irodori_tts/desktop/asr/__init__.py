@@ -27,6 +27,8 @@ from .catalog import (
     installed,
     missing_downloads,
     missing_models,
+    removal_size,
+    remove_backend,
     selection,
     usable_choice,
 )
@@ -52,7 +54,9 @@ __all__ = [
     "missing_addons",
     "missing_downloads",
     "missing_models",
+    "removal_size",
     "remove_addon",
+    "remove_backend",
     "required_addons",
     "run_import",
     "selection",

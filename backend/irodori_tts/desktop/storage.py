@@ -274,6 +274,7 @@ def reconcile_sources(root: Path, project: dict) -> bool:
 # How long a project that could not be upgraded is left alone before it is tried again.
 UPGRADE_RETRY_SECONDS = 5.0
 
+UNLOAD_MINUTES = (0, 5, 15, 30)
 THEMES = ("system", "light", "dark")
 
 
@@ -311,6 +312,12 @@ def default_settings() -> dict:
         # The folder last exported to or imported from, where the next file picker opens.
         "files_folder": "",
         "asr": {"main": ASR_DEFAULT_MAIN, "check": ASR_DEFAULT_CHECK},
+        # The user's categories of models (voice_groups).
+        "voice_groups": {"groups": [], "members": {}},
+        # Whether exported speech is named after the beginning of its line as well.
+        "export_line_names": False,
+        # The speech model is unloaded after this many idle minutes; 0 keeps it.
+        "unload_after_minutes": 0,
     }
 
 
@@ -365,6 +372,12 @@ class AppStore:
         self.settings["projects"] = [
             value for value in self.settings["projects"] if isinstance(value, str) and value
         ]
+        # It builds on this module.
+        from .voice_groups import tidy
+
+        self.settings["voice_groups"] = tidy(self.settings["voice_groups"])
+        if self.settings["unload_after_minutes"] not in UNLOAD_MINUTES:
+            self.settings["unload_after_minutes"] = 0
         self.settings["ignored_projects"] = [
             value for value in self.settings["ignored_projects"] if isinstance(value, str)
         ]

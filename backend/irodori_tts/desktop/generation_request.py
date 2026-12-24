@@ -72,11 +72,13 @@ def check_text(text: str) -> str:
 
 
 def resolve_base(voice: dict | None, bases: list, chosen: str | None) -> str | None:
-    """The id of the base a voice speaks with, None when it is not installed. A trained voice
-    runs on the base it matches; the default voice on the chosen base, else the first one."""
-    if voice:
-        return voice.get("base_id")
+    """The id of the base a voice speaks with, None when it is not installed: the chosen base
+    where the voice can run on it, else the one it was made on (the default voice: the first)."""
     installed = next((base for base in bases if base.id == chosen), None)
+    if voice:
+        if installed and base_models.runs_on(voice.get("base"), installed):
+            return installed.id
+        return voice.get("base_id")
     installed = installed or (bases[0] if bases else None)
     return installed.id if installed else None
 
@@ -85,9 +87,9 @@ def resolve_model(
     wanted: str | None, bases: list, base_id: str | None, memory_gb: int | None = None
 ) -> str | None:
     """The variant the settings choose, when the voice's base has it installed; None is the
-    base's standard checkpoint. A base installed with variants only uses one of them. On a
-    card of memory_gb the chosen checkpoint does not fit, the installed low video memory
-    variant takes its place when that one fits."""
+    base's standard checkpoint. A base installed with variants only uses one of them. Unless
+    the standard checkpoint was asked for by name, the installed low video memory variant takes
+    the place of a checkpoint that does not fit on a card of memory_gb, when that one fits."""
     base = next((base for base in bases if base.id == base_id), None)
     if base is None:
         return None
@@ -95,6 +97,7 @@ def resolve_model(
     low = model_files.LOW_VRAM
     if (
         model != low
+        and not (wanted == model_files.STANDARD and base.has_standard)
         and low in base.variants
         and not model_files.checkpoint_fits(base.id, model, memory_gb)
         and model_files.checkpoint_fits(base.id, low, memory_gb)

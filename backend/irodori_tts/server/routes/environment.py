@@ -142,6 +142,8 @@ class Settings(Record):
     language: str | None = None
     generation_base: str | None = None
     generation_model: str | None = None
+    export_line_names: bool = False
+    unload_after_minutes: int = 0
 
 
 class SettingsResponse(BaseModel):
@@ -165,8 +167,12 @@ class SettingsPatch(BaseModel):
     api_enabled: StrictBool | None = None
     api_port: StrictInt | None = Field(None, ge=1024, le=65535)
     project_root: StrictStr | None = None
+    # The base speech is generated on where a voice can run on it, and its variant; null lets
+    # the app choose.
     generation_base: StrictStr | None = None
-    generation_model: StrictStr | None = None
+    generation_model: Literal["standard", "low_vram", "fast"] | None = None
+    export_line_names: StrictBool | None = None
+    unload_after_minutes: Literal[0, 5, 15, 30] | None = None
     asr: AsrChoice | None = None
     ui: dict | None = None
     tour_done: StrictBool | None = None
@@ -176,7 +182,7 @@ def settings_view(state) -> dict:
     settings = {
         key: value
         for key, value in json_value(state.store.settings).items()
-        if key not in {"projects", "presets", "project_records", "ignored_projects"}
+        if key not in {"projects", "presets", "project_records", "ignored_projects", "voice_groups"}
     }
     settings["pytorch_source"] = pytorch_layer.chosen_source(state.store.settings)
     return {

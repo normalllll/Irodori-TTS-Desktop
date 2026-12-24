@@ -21,5 +21,6 @@
   "unknown_project": "No such project.",
   "unknown_run": "No such training run.",
   "unknown_task": "No such task.",
-  "unknown_voice": "No such voice: {voice}"
+  "unknown_voice": "No such voice: {voice}",
+  "unknown_group": "This category no longer exists."
 }

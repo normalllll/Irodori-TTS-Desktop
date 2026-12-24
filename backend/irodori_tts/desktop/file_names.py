@@ -108,6 +108,13 @@ def recording_path(folder: Path, name: str, suffix: str, taken=()) -> Path:
     return free_path(folder, safe_stem(stem), suffix, taken)
 
 
+def named_path(folder: Path, name: str, suffix: str, taken=()) -> Path:
+    """Where a file somebody chose a name for goes: under that name, shortened when the folder
+    leaves too little room."""
+    stem = _shorten(name, max(_room(folder, suffix), 1)) or name[:1]
+    return free_path(folder, safe_stem(stem), suffix, taken)
+
+
 def moment(created) -> str:
     """A record's time on this computer's clock, as names carry it: 20261224-153012."""
     try:

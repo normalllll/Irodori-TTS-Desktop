@@ -382,5 +382,8 @@
   "nothing_included": "No recording is included in training",
   "select_a_complete_checkpoint": "Select a complete checkpoint",
   "select_a_recording_first": "Select a recording first",
-  "transcript_missing": "Transcript missing"
+  "transcript_missing": "Transcript missing",
+  "group_name_empty": "Enter a name for the category.",
+  "group_name_too_long": "The name can have at most {limit} characters.",
+  "group_name_taken": "There is already a category named \"{name}\"."
 }

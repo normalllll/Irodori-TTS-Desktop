@@ -81,6 +81,25 @@ def stop_current(state: State):
     return busy(state)
 
 
+class ComputeState(BaseModel):
+    # The compute process keeps a speech model loaded between generations.
+    model_loaded: bool
+
+
+@router.get("/v1/compute", response_model=ComputeState)
+def compute(state: State):
+    return {"model_loaded": state.tasks.model_loaded}
+
+
+@router.post("/v1/compute/unload", response_model=ComputeState)
+async def unload(state: State):
+    """End the idle compute process, which gives all of its memory back; the next generation
+    starts it again. Refused while compute work runs; downloads go on."""
+    if not await state.tasks.released():
+        raise ApiError(409, t("api.busy"))
+    return {"model_loaded": state.tasks.model_loaded}
+
+
 @router.get("/v1/tasks/{task_id}/detail", response_model=TaskView)
 def detail(state: State, task_id: str):
     lane, task = state.find_task(task_id)

@@ -355,5 +355,8 @@
   "nothing_included": "没有参与训练的录音",
   "select_a_complete_checkpoint": "请选择完整的检查点",
   "select_a_recording_first": "请先选择一条素材",
-  "transcript_missing": "缺少文本"
+  "transcript_missing": "缺少文本",
+  "group_name_empty": "请输入分类名称。",
+  "group_name_too_long": "名称最多 {limit} 个字符。",
+  "group_name_taken": "已有名为“{name}”的分类。"
 }

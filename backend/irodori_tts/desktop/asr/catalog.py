@@ -8,9 +8,15 @@ from pathlib import Path
 
 from irodori_tts.desktop import ASR_DEFAULT_CHECK, ASR_DEFAULT_MAIN
 from irodori_tts.desktop.messages import BusinessError, Message, fmt, t
-from irodori_tts.desktop.resources import ModelSpec, cached_snapshot, fetch_snapshot
+from irodori_tts.desktop.resources import (
+    ModelSpec,
+    cached_snapshot,
+    fetch_snapshot,
+    remove_snapshot,
+    snapshot_size,
+)
 
-from .addons import ADDONS, missing_addons
+from .addons import ADDONS, addon_state, missing_addons, remove_addon
 
 
 @dataclass(frozen=True)
@@ -204,6 +210,29 @@ def missing_downloads(backends: Iterable[Backend]) -> list[dict]:
         {"key": key, "title": key, "size": ADDONS[key].size} for key in missing_addons(backends)
     ]
     return models + addons
+
+
+def spare_addon(backend: Backend) -> str | None:
+    """The add-on of a model that no other downloaded one needs."""
+    others = [other for other in BACKENDS if other is not backend and not missing_models([other])]
+    shared = any(other.addon == backend.addon for other in others)
+    return None if shared else backend.addon
+
+
+def removal_size(backend: Backend) -> int:
+    """The bytes `remove_backend` frees, 0 when nothing of it is there."""
+    size = sum(snapshot_size(model) for model in backend.models)
+    addon = spare_addon(backend)
+    return size + (addon_state(addon)["size"] if addon else 0)
+
+
+def remove_backend(backend: Backend) -> None:
+    """Delete a model's files, and its add-on when nothing else needs it."""
+    addon = spare_addon(backend)
+    for model in backend.models:
+        remove_snapshot(model)
+    if addon:
+        remove_addon(addon)
 
 
 def missing_models(backends: Iterable[Backend]) -> list[ModelSpec]:

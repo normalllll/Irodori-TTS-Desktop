@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from irodori_tts.desktop import asr, base_models, model_files, pytorch_layer
 from irodori_tts.desktop.messages import BusinessError, t
-from irodori_tts.desktop.resources import remove_snapshot, resource_state
+from irodori_tts.desktop.resources import resource_state
 
 from ..common import Accepted, State, TaskStarted, json_value, started
 from ..errors import ApiError
@@ -20,6 +20,8 @@ router = APIRouter(tags=["resources"])
 
 
 class InstalledBaseView(BaseModel):
+    # What deleting it frees.
+    bytes: int
     id: str
     name: str
     source: str
@@ -63,6 +65,7 @@ class ResourcesResponse(BaseModel):
 def base_view(base) -> dict:
     return {
         "id": base.id,
+        "bytes": base_models.installed_size(base),
         "name": base.name,
         "source": base.source,
         "repo": base.repo,
@@ -258,6 +261,8 @@ class AsrBackendView(BaseModel):
     models_ready: bool
     # Its models are downloaded and its add-on installed.
     ready: bool
+    # What deleting it frees, with an add-on nothing else needs then.
+    frees: int
     recommended: bool
     hint: str | dict
 
@@ -301,6 +306,7 @@ def speech_recognition(state: State):
                 "size": backend.size,
                 "models_ready": not asr.missing_models([backend]),
                 "ready": asr.installed(backend),
+                "frees": asr.removal_size(backend),
                 "recommended": backend.recommended,
                 "hint": json_value(backend.hint),
             }
@@ -309,22 +315,31 @@ def speech_recognition(state: State):
     }
 
 
+def require_files_free(state: State) -> None:
+    """Before speech recognition files go: nothing downloads, and no transcription runs."""
+    if state.downloads.busy or (state.tasks.busy and state.tasks.current["kind"] == "transcribe"):
+        state.require_all_idle()
+
+
 @router.delete("/v1/asr/addons/{key}", response_model=Accepted)
 def remove_addon(state: State, key: str):
-    state.require_all_idle()
     if key not in asr.ADDONS:
         raise ApiError(404, t("api.not_found"))
-    asr.remove_addon(key)
+    # No task starts until the files are gone.
+    with state.tasks.lock:
+        require_files_free(state)
+        asr.remove_addon(key)
     return {}
 
 
 @router.delete("/v1/asr/models/{key}", response_model=Accepted)
 def remove_asr_models(state: State, key: str):
-    state.require_all_idle()
+    """Delete a speech recognition model, and its add-on when no other installed one needs it."""
     if key not in asr.BACKEND_BY_KEY:
         raise ApiError(404, t("api.not_found"))
-    for model in asr.backend_for(key).models:
-        remove_snapshot(model)
+    with state.tasks.lock:
+        require_files_free(state)
+        asr.remove_backend(asr.backend_for(key))
     return {}
 
 

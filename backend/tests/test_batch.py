@@ -5,13 +5,14 @@ from __future__ import annotations
 import shutil
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
 import soundfile as sf
 
 from irodori_tts.desktop import batch_input, worker
-from irodori_tts.desktop.exports import export_batch
+from irodori_tts.desktop.exports import export_records
 from irodori_tts.desktop.messages import BusinessError, render
 from irodori_tts.desktop.storage import read_json
 from irodori_tts.task_control import TaskCancelled
@@ -246,37 +247,62 @@ class ExportTests(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root, True)
 
-    def record(self, index, file_name=None):
+    def record(self, index, file_name=None, **fields):
         audio = self.root / f"item{index}" / "audio.wav"
         audio.parent.mkdir(parents=True, exist_ok=True)
         sf.write(str(audio), [0.0] * 100, 24000)
         return {
             "audio": str(audio),
+            "voice": "ひなた",
+            "created": datetime(2026, 1, 2, 3, 4, 5).astimezone().isoformat(),
+            "request": {"text": "[breath]おはよう。今日もいい天気。"},
             "batch": {"id": "b", "index": index, "count": 3, "file_name": file_name},
+            **fields,
         }
 
-    def test_files_are_named_by_file_name_or_item_number(self):
-        records = [self.record(2), self.record(1, "intro"), self.record(3, "end")]
+    def names(self, records, folder="out", *, with_line=False):
+        written = export_records(records, self.root / folder, with_line=with_line)
+        self.assertTrue(all(path.is_file() for path in written))
+        return [path.name for path in written]
+
+    def test_files_are_named_by_file_name_or_voice_and_time(self):
+        records = [self.record(2), self.record(1, "intro"), self.record(3)]
+        self.assertEqual(
+            self.names(records),
+            ["intro.wav", "ひなた_20260102-030405.wav", "ひなた_20260102-030405 2.wav"],
+        )
+
+    def test_the_beginning_of_the_line_is_added_when_asked_for(self):
+        records = [self.record(1, "intro"), self.record(2), self.record(3, batch=None)]
+        names = self.names(records, with_line=True)
+        self.assertIn("intro.wav", names)
+        self.assertIn("ひなた_おはよう。今日もいい天気。_20260102-030405.wav", names)
+
+    def test_a_long_folder_still_takes_every_file(self):
         folder = self.root / "out"
-        written = export_batch(records, folder)
-        self.assertEqual([p.name for p in written], ["intro.wav", "002.wav", "end.wav"])
-        self.assertTrue(all(p.is_file() for p in written))
+        while len(str(folder)) < 215:
+            folder = folder / ("d" * min(40, 215 - len(str(folder))))
+        records = [self.record(1), self.record(2, "名" * 80)]
+        written = export_records(records, folder, with_line=True)
+        self.assertEqual(len(written), 2)
+        for path in written:
+            self.assertLessEqual(len(str(path)), 259)
+            self.assertTrue(path.is_file())
+            self.assertEqual(path.suffix, ".wav")
+        self.assertEqual({path.name for path in folder.iterdir()}, {p.name for p in written})
 
     def test_existing_files_are_never_overwritten(self):
         folder = self.root / "out"
         folder.mkdir()
         (folder / "intro.wav").write_bytes(b"keep")
         records = [self.record(1, "intro"), self.record(2, "intro")]
-        written = export_batch(records, folder)
-        self.assertEqual([p.name for p in written], ["intro (2).wav", "intro (3).wav"])
+        self.assertEqual(self.names(records), ["intro 2.wav", "intro 3.wav"])
         self.assertEqual((folder / "intro.wav").read_bytes(), b"keep")
 
     def test_a_record_without_audio_is_skipped(self):
         record = self.record(1)
         Path(record["audio"]).unlink()
-        self.assertEqual(
-            export_batch([record, self.record(2)], self.root / "out")[0].name, "002.wav"
-        )
+        self.assertEqual(self.names([record, self.record(2, "b")]), ["b.wav"])
 
 
 if __name__ == "__main__":

@@ -106,6 +106,8 @@ class Download:
 SPEECH = "speech"
 LOW_VRAM = "low_vram"
 FAST = "fast"
+# The settings' name of a base's standard checkpoint, chosen rather than left to the app.
+STANDARD = "standard"
 # The generation variants a setting can choose instead of a base's standard checkpoint.
 GENERATION_MODELS = (LOW_VRAM, FAST)
 

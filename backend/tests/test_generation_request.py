@@ -6,10 +6,19 @@ import dataclasses
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from irodori_tts.desktop.base_models import (
+    CATALOG,
+    SMALL_ARCHITECTURE,
+    InstalledBase,
+    base_record,
+)
 from irodori_tts.desktop.generation_request import (
     build_request,
     preview_request,
+    resolve_base,
+    resolve_model,
     task_payload,
 )
 from irodori_tts.desktop.messages import BusinessError
@@ -20,6 +29,49 @@ UPSTREAM_DEFAULTS = {field.name: field.default for field in dataclasses.fields(S
 
 def build(**settings):
     return build_request(settings, text="こんにちは。", voice=None, model=None, steps_when_fast=0)
+
+
+def installed(base_id, *, source="imported", dim=1024, standard=True, variants=()):
+    return InstalledBase(
+        id=base_id,
+        name=base_id,
+        source=source,
+        repo=None,
+        revision="r",
+        checkpoint=Path("model.safetensors") if standard else None,
+        architecture={**SMALL_ARCHITECTURE, "model_dim": dim},
+        variants={key: Path(f"{key}.safetensors") for key in variants},
+    )
+
+
+class ChosenBaseTests(unittest.TestCase):
+    """The base and checkpoint a generation uses, from what the settings choose."""
+
+    def test_a_trained_voice_takes_the_chosen_base_only_where_it_fits(self):
+        bases = [installed("made-on"), installed("same-shape"), installed("other", dim=2048)]
+        voice = {"base_id": "made-on", "base": base_record(bases[0])}
+        self.assertEqual(resolve_base(voice, bases, None), "made-on")
+        self.assertEqual(resolve_base(voice, bases, "same-shape"), "same-shape")
+        self.assertEqual(resolve_base(voice, bases, "other"), "made-on")
+        self.assertEqual(resolve_base(voice, bases, "deleted"), "made-on")
+        self.assertEqual(resolve_base({"base_id": "made-on"}, bases, "same-shape"), "made-on")
+        self.assertEqual(resolve_base(None, bases, "other"), "other")
+        self.assertEqual(resolve_base(None, bases, "deleted"), "made-on")
+
+    def test_a_chosen_checkpoint_is_not_swapped_for_a_smaller_one(self):
+        entry = CATALOG[0]
+        bases = [installed(entry.id, source="catalog", variants=("low_vram",))]
+        fits = patch(
+            "irodori_tts.desktop.model_files.checkpoint_fits",
+            side_effect=lambda _base, variant, _memory: variant == "low_vram",
+        )
+        with fits:
+            self.assertEqual(resolve_model(None, bases, entry.id, 4), "low_vram")
+            self.assertIsNone(resolve_model("standard", bases, entry.id, 4))
+            self.assertEqual(resolve_model("low_vram", bases, entry.id, 24), "low_vram")
+        # What is chosen but not installed gives way to what is.
+        light = [installed(entry.id, standard=False, variants=("low_vram",))]
+        self.assertEqual(resolve_model("standard", light, entry.id, 24), "low_vram")
 
 
 class GenerationRequestTests(unittest.TestCase):
