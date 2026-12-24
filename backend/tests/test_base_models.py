@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import struct
 import tempfile
 import unittest
@@ -613,6 +614,21 @@ class ImportBaseTests(TempRootCase):
         self.assertEqual([b.id for b in loaded], [base.id])
         self.assertEqual(loaded[0].source, "imported")
         self.assertEqual(loaded[0].architecture, SMALL)
+
+    def test_import_from_a_download_cache_whose_files_are_links(self):
+        blobs = self.make_source("blobs")
+        folder = self.root / "models--someone--my-base" / "snapshots" / "0123abc"
+        for path in [item for item in blobs.rglob("*") if item.is_file()]:
+            link = folder / path.relative_to(blobs)
+            link.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                link.symlink_to(os.path.relpath(path, link.parent))
+            except OSError:
+                self.skipTest("symbolic links are not allowed here")
+        base = import_base(folder, self.dest)
+        self.assertEqual([b.id for b in load_registry(self.dest)], [base.id])
+        self.assertFalse(base.checkpoint.is_symlink())
+        self.assertEqual(base.name, "my-base")
 
     def test_import_from_model_file_path(self):
         folder = self.make_source()

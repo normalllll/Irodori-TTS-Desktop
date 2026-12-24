@@ -492,7 +492,8 @@ def _link_or_copy(source: Path, target: Path, *, cancel=None, progress=None) -> 
     partial = target.with_name(f".{target.name}.{identity()}.partial")
     try:
         try:
-            os.link(source, partial)
+            # Resolved: a download cache holds links, and a link to a link would lead nowhere.
+            os.link(source.resolve(), partial)
             if progress:
                 progress(source.stat().st_size)
         except OSError:
@@ -514,6 +515,9 @@ def _base_source(source: Path) -> tuple[Path, Path, str]:
         if not model.is_file():
             found = sorted(source.glob("*.safetensors"))
             model = found[0] if len(found) == 1 else model
+        if source.parent.name == "snapshots":
+            # A download cache names the folder after the commit and its repository above that.
+            name = source.parent.parent.name.rpartition("--")[2]
         return folder, model, name
     name = source.stem if source.stem.lower() != "model" else source.parent.name
     return source.parent, source, name
