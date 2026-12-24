@@ -129,43 +129,45 @@ export function GeneratePage() {
             onChange={setText}
             onIssuesChange={(_issues, hasErrors) => setBlocked(hasErrors)}
             footer={
-              <div
-                className={`flex shrink-0 items-center gap-2.5 pr-4 pl-5 ${short ? 'py-2' : 'pt-3.5 pb-4'}`}
-              >
-                <Button onClick={() => setText(EXAMPLE_TEXT)}>
-                  {t('tag_editor.fill_example')}
-                </Button>
-                <Button onClick={() => setText('')}>{t('tag_editor.clear')}</Button>
-                <Button title={t('page_generate.batch_title')} onClick={() => setBatchOpen(true)}>
-                  {t('page_generate.batch_open')}
-                </Button>
-                <div className="min-w-0 flex-1 text-right">
-                  {notice ? (
-                    <p
-                      role="alert"
-                      className="m-0 line-clamp-2 text-xs font-bold break-words text-danger-text"
-                      title={notice}
-                    >
-                      {notice}
-                    </p>
-                  ) : (
-                    generation.stage && (
+              <>
+                {/* A line of its own: beside the buttons a small window leaves room for two words. */}
+                {notice && (
+                  <p
+                    role="alert"
+                    className="m-0 line-clamp-2 shrink-0 px-5 pt-2 text-right text-xs font-bold text-balance break-words text-danger-text"
+                    title={notice}
+                  >
+                    {notice}
+                  </p>
+                )}
+                <div
+                  className={`flex shrink-0 items-center gap-2.5 pr-4 pl-5 ${short ? 'py-2' : 'pt-3.5 pb-4'}`}
+                >
+                  <Button onClick={() => setText(EXAMPLE_TEXT)}>
+                    {t('tag_editor.fill_example')}
+                  </Button>
+                  <Button onClick={() => setText('')}>{t('tag_editor.clear')}</Button>
+                  <Button title={t('page_generate.batch_title')} onClick={() => setBatchOpen(true)}>
+                    {t('page_generate.batch_open')}
+                  </Button>
+                  <div className="min-w-0 flex-1 text-right">
+                    {!notice && generation.stage && (
                       <p
                         role="status"
                         className="m-0 line-clamp-2 text-xs font-medium break-words text-muted"
                       >
                         {generation.stage}
                       </p>
-                    )
-                  )}
+                    )}
+                  </div>
+                  <GenerateButton
+                    generation={generation}
+                    disabled={disabled}
+                    compact={short}
+                    onGenerate={generate}
+                  />
                 </div>
-                <GenerateButton
-                  generation={generation}
-                  disabled={disabled}
-                  compact={short}
-                  onGenerate={generate}
-                />
-              </div>
+              </>
             }
           />
         </section>
