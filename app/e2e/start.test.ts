@@ -70,7 +70,7 @@ describe('start page', () => {
     expect(await top(site)).toBeGreaterThan(button.y + button.height)
 
     await settle(page)
-    await row.getByRole('button', { name: `Import wheels… ${title}` }).click()
+    await row.getByRole('button', { name: `Import wheels ${title}` }).click()
     await row
       .getByText(/^Downloading/)
       .first()

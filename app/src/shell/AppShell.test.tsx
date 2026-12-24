@@ -89,7 +89,7 @@ describe('status in the title bar', () => {
     await userEvent.click(within(bar).getByRole('button'))
     await userEvent.click(await screen.findByRole('button', { name: 'Save and stop' }))
     expect(cancel).toHaveBeenCalledWith('a')
-    expect(bar).toHaveTextContent('Stopping…')
+    expect(bar).toHaveTextContent('Stopping')
     cancel.mockRestore()
     offline.mockRestore()
   })

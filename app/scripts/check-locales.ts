@@ -5,6 +5,7 @@
  * - every language has the same keys;
  * - every key named in the code exists;
  * - every key is named somewhere, in full or by a template (`page_models.step_${step}`);
+ * - no text has an ellipsis: it reads as if it had been cut off;
  * - a renamed key kept for old records (`moved_messages.py`) leads to a key that exists.
  *
  * A key therefore has to stand in the code as one string. A template needs something after the
@@ -21,6 +22,15 @@ const SOURCES = ['app/src', 'app/src-tauri/src', 'backend/irodori_tts', 'backend
 /** Endings of file names, which look like the key of a namespace: `worker.log`. */
 const FILE_ENDINGS = new Set(['json', 'log', 'md', 'py', 'txt', 'wav'])
 
+const ELLIPSIS = /…|⋯|\.{3}|。{3}/
+/** Where an ellipsis belongs: it is part of Japanese lines or of how they are read. */
+const ELLIPSIS_ALLOWED = new Set([
+  // The recordings of the example projects.
+  'app/src/mocks/models.ts',
+  // Where long texts may be cut.
+  'backend/irodori_tts/desktop/long_text.py',
+])
+
 type Node = { [name: string]: string | Node }
 
 function flatten(prefix: string, node: Node, into: Set<string>): Set<string> {
@@ -31,12 +41,16 @@ function flatten(prefix: string, node: Node, into: Set<string>): Set<string> {
   return into
 }
 
+const problems: string[] = []
+
 /** The keys as the code names them: a counted text is one key, not one for each plural form. */
 async function keysOf(language: string): Promise<Set<string>> {
   const written = new Set<string>()
   for (const file of await readdir(path.join(locales, language))) {
     const text = await readFile(path.join(locales, language, file), 'utf8')
     flatten(`${path.basename(file, '.json')}.`, JSON.parse(text) as Node, written)
+    for (const line of text.split('\n'))
+      if (ELLIPSIS.test(line)) problems.push(`${language}/${file}: ellipsis in ${line.trim()}`)
   }
   const keys = new Set<string>()
   for (const key of written) {
@@ -67,7 +81,6 @@ async function sources(): Promise<{ name: string; text: string }[]> {
   )
 }
 
-const problems: string[] = []
 const [english, ...others] = await Promise.all(['en', 'zh-CN'].map(keysOf))
 const keys = english!
 for (const other of others) {
@@ -80,6 +93,8 @@ const quoted = new RegExp(`(["'\`])((?:${namespaces})\\.[A-Za-z0-9_.]+)\\1`, 'g'
 const template = new RegExp(`(["\`])((?:${namespaces})\\.[A-Za-z0-9_.]*\\$?\\{[^"\`\\n]*)\\1`, 'g')
 const used = new Set<string>()
 for (const { name, text } of await sources()) {
+  if (text.includes('…') && !ELLIPSIS_ALLOWED.has(name))
+    problems.push(`${name}: an ellipsis; texts are written out`)
   // The mock backend repeats messages of the real one; they do not keep a key alive.
   const counts = !name.startsWith('app/src/mocks/')
   for (const [, , key] of text.matchAll(quoted)) {

@@ -5,7 +5,7 @@
   "file_missing": "{path} 已经不在了。",
   "from_after": "下载",
   "from_before": "从",
-  "import": "从 wheel 文件导入…",
+  "import": "从 wheel 文件导入",
   "import_failed_title": "没能导入计算环境",
   "import_filter": "PyTorch wheel 文件",
   "needed": "需要先在“开始使用”页下载计算环境。",

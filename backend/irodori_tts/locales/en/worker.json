@@ -6,7 +6,7 @@
   "encoding_failed": "Encoding {file} failed: {reason}",
   "initialization_data_already_exists_confirm_reinitialization": "Preprocessed data already exists. Confirm to run again.",
   "insufficient_space_keep_at_least_mb_free": "Insufficient space. Keep at least {p1} MB free.",
-  "loading_voice_model": "Loading the voice model, this takes a few seconds…",
+  "loading_voice_model": "Loading the voice model. This takes a few seconds.",
   "no_nvidia_cuda_device_detected_check_the": "No NVIDIA CUDA device detected. Check the GPU driver and the runtime info in Settings.",
   "preparing_training_data": "Preparing training data",
   "task_stopped_at_a_safe_boundary": "Task saved and stopped",
@@ -14,5 +14,5 @@
   "this_device_does_not_support_this_run": "This device does not support this run's BF16 precision. Resume on a BF16 device, or create a new run using FP32.",
   "training_did_not_publish_a_complete_checkpoint": "Training did not publish a complete checkpoint",
   "writing_manifest": "Writing the training list",
-  "checking_model_files": "Checking the model files…"
+  "checking_model_files": "Checking the model files"
 }

@@ -4,7 +4,7 @@
   "downloading": "Downloading the compute environment: {done} / {total} GB",
   "file_missing": "{path} is not there anymore.",
   "from_before": "Download from",
-  "import": "Import wheels…",
+  "import": "Import wheels",
   "import_failed_title": "Could not import the compute environment",
   "import_filter": "PyTorch wheels",
   "needed": "Download the compute environment on the Start page first.",

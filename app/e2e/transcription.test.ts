@@ -139,7 +139,7 @@ describe('the list of models', () => {
     await missing.click()
     await page.getByRole('dialog').getByText('D:\\Voices\\rin').waitFor()
     await shot(page, 'missing')
-    await page.getByRole('button', { name: 'Locate…' }).click()
+    await page.getByRole('button', { name: 'Locate' }).click()
     await missing.getByText('Folder not found').waitFor({ state: 'detached' })
     expect(sent('/relocate').map(({ body }) => body.location)).toEqual(['D:\\Voices\\rin'])
 

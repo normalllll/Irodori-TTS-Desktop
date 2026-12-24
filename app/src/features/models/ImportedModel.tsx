@@ -237,7 +237,7 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
               className="bg-transparent px-1"
               onClick={() => void remove()}
             >
-              {t('page_models.delete_files_ellipsis')}
+              {t('page_models.delete_files')}
             </Button>
             <span className="flex-1" />
             <Button size="pill" onClick={() => void exportPack()}>

@@ -210,21 +210,21 @@ describe('the history', () => {
 describe('batch generation', () => {
   it('reads pasted lines, runs them and exports the results', async () => {
     await open()
-    await button('批量…').click()
+    await button('批量生成').click()
     await dialog().getByRole('textbox', { name: '批量文本' }).fill('一つ目\n二つ目\n三つ目')
     await dialog().getByText('共 3 段').waitFor()
     await dialog().getByRole('button', { name: '开始' }).click()
     await dialog().getByText('第 1 / 3 段').waitFor()
     await dialog().getByText('已完成 3 段').waitFor({ timeout: 20_000 })
     await page.screenshot({ path: path.join(OUTPUT, 'generate-batch-zh-CN-light.png') })
-    await dialog().getByRole('button', { name: '导出结果…' }).click()
+    await dialog().getByRole('button', { name: '导出结果' }).click()
     await dialog().getByText('已导出 3 个文件到 C:\\Mock\\Folder').waitFor()
   }, 90_000)
 
   it('shows every problem of an imported file and does not start', async () => {
     await open({ viewport: MINIMUM })
-    await button('批量…').click()
-    await dialog().getByRole('button', { name: '导入文件…' }).click()
+    await button('批量生成').click()
+    await dialog().getByRole('button', { name: '导入文件' }).click()
     await dialog().getByText('已导入 sample_01.txt').waitFor()
     await dialog().getByText('共 4 段，2 段有问题').waitFor()
     await dialog().getByText('文件名重复').waitFor()

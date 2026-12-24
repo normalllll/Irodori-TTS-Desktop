@@ -6,7 +6,7 @@
   "encoding_failed": "编码 {file} 时失败：{reason}",
   "initialization_data_already_exists_confirm_reinitialization": "已有预处理数据，请确认重新预处理",
   "insufficient_space_keep_at_least_mb_free": "空间不足，请至少保留 {p1} MB",
-  "loading_voice_model": "正在加载语音模型，需要几秒…",
+  "loading_voice_model": "正在加载语音模型，需要几秒",
   "no_nvidia_cuda_device_detected_check_the": "未检测到可用的 NVIDIA CUDA 设备。请检查显卡驱动，并在“设置”中查看运行环境。",
   "preparing_training_data": "准备训练数据",
   "task_stopped_at_a_safe_boundary": "任务已保存并停止",
@@ -14,5 +14,5 @@
   "this_device_does_not_support_this_run": "当前设备不支持此运行使用的 BF16 精度。请在支持 BF16 的设备继续，或创建新运行使用 FP32。",
   "training_did_not_publish_a_complete_checkpoint": "训练未发布完整检查点",
   "writing_manifest": "正在写入训练清单",
-  "checking_model_files": "正在检查模型文件…"
+  "checking_model_files": "正在检查模型文件"
 }
