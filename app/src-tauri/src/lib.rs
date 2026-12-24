@@ -4,7 +4,7 @@ mod diagnostics;
 mod job;
 mod paths;
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WebviewWindowBuilder};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
 const MAIN_WINDOW: &str = "main";
@@ -50,9 +50,13 @@ pub fn run() {
             backend::restart_backend
         ])
         .setup(|app| {
-            if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-                diagnostics::watch_webview(&window);
-            }
+            // The configuration cannot give the page the clipboard; without it, every "Paste" of
+            // the page's own menu would ask for permission first.
+            let config = &app.config().app.windows[0];
+            let window = WebviewWindowBuilder::from_config(app, config)?
+                .enable_clipboard_access()
+                .build()?;
+            diagnostics::watch_webview(&window);
             backend::start(app.handle());
             Ok(())
         })

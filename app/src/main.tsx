@@ -13,12 +13,16 @@ import { api } from './api/client'
 import type { BackendEndpoint } from './api/types'
 import { createErrorReporter, installErrorHandlers } from './diagnostics/errorReporter'
 import { startI18n } from './i18n'
+import { TextMenu } from './features/text-menu/TextMenu'
 import { setWindowTheme, writeErrorLog } from './platform/tauri'
 import { createAppRouter } from './routes/router'
 import { useBackendStore } from './stores/backend'
 import { startAppearanceSync } from './theme/appearance'
 
 async function start(container: HTMLElement) {
+  // The web view's own menu offers what this app does not have, such as going back or printing.
+  window.addEventListener('contextmenu', (event) => event.preventDefault(), { capture: true })
+
   const report = createErrorReporter({
     isBackendReady: () => useBackendStore.getState().status === 'ready',
     send: api.reportClientError,
@@ -51,6 +55,7 @@ async function start(container: HTMLElement) {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={createAppRouter()} />
+        <TextMenu />
       </QueryClientProvider>
     </StrictMode>,
   )

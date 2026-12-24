@@ -2,14 +2,18 @@
   "audio_failed": "Could not play the audio",
   "cancel": "Cancel",
   "confirm": "OK",
+  "copy": "Copy",
+  "cut": "Cut",
   "error_backend_unavailable": "The background service is not running",
   "error_http": "The request failed (HTTP {status})",
   "error_network": "Could not reach the background service",
   "error_unknown": "An unknown error occurred",
   "more": "More",
+  "paste": "Paste",
   "pause": "Pause",
   "play": "Play",
   "position": "Playback position",
   "reset": "Reset to default",
-  "reset_name": "Reset {name} to default"
+  "reset_name": "Reset {name} to default",
+  "select_all": "Select all"
 }
