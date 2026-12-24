@@ -4,6 +4,7 @@ from a fake worker, and starting the server on a free port."""
 from __future__ import annotations
 
 import base64
+import http.client
 import io
 import json
 import os
@@ -1050,13 +1051,6 @@ class TranscriptionModelTests(ServerCase):
         item = load_project(root)["materials"][0]
         self.assertFalse(text_replaceable(item, payload["replaceable"]))
 
-
-def picture(path: Path, size=(40, 20), mode="RGB") -> Path:
-    from PIL import Image
-
-    Image.new(mode, size, (255, 0, 0)).save(path)
-    return path
-
     def test_several_recordings_are_changed_at_once(self):
         import numpy as np
         import soundfile as sf
@@ -1105,6 +1099,13 @@ def picture(path: Path, size=(40, 20), mode="RGB") -> Path:
         self.assertIsNone(row["check_text"])
         self.assertEqual(load_project(root)["revision"], revision + 1)
         self.assertEqual(self.post(f"{path}/adopt-check", {"ids": everything}).json(), {"count": 0})
+
+
+def picture(path: Path, size=(40, 20), mode="RGB") -> Path:
+    from PIL import Image
+
+    Image.new(mode, size, (255, 0, 0)).save(path)
+    return path
 
 
 class AvatarTests(ServerCase):
@@ -1726,6 +1727,26 @@ class ExternalPortTests(ServerCase):
             urllib.request.urlopen(request, timeout=10)
         self.assertEqual(refused.exception.code, 400)
         self.assertIsInstance(json.loads(refused.exception.read())["error"], str)
+        # A client that is still sending when it is refused gets to read why.
+        for path, headers, size, status in (
+            ("/v1/generate", {"Content-Type": "text/plain"}, 2, 400),
+            ("/v1/generate", {"Content-Type": "application/json", "Host": "example.org"}, 2, 403),
+            ("/nope", {"Content-Type": "application/json"}, 2, 404),
+        ):
+            with self.subTest(status=status):
+                connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+                self.addCleanup(connection.close)
+                connection.putrequest("POST", path, skip_host="Host" in headers)
+                for name, value in {**headers, "Connection": "close"}.items():
+                    connection.putheader(name, value)
+                connection.putheader("Content-Length", str(size))
+                connection.endheaders()
+                time.sleep(0.1)
+                connection.send(b"x" * size)
+                time.sleep(0.1)
+                answer = connection.getresponse()
+                self.assertEqual(answer.status, status)
+                self.assertIsInstance(json.loads(answer.read())["error"], str)
         # Switched off, it stops listening.
         self.client.patch("/v1/settings", json={"api_enabled": False}, headers=AUTH)
         with self.assertRaises(OSError):

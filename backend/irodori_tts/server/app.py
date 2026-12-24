@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.requests import ClientDisconnect
 
 from irodori_tts.api_changes import RENAMED_PARAMETERS, renamed
 from irodori_tts.desktop import APP_VERSION
@@ -152,21 +153,25 @@ def create_external_app(state: ServerState, port: int = EXTERNAL_PORT) -> FastAP
             headers={"Cache-Control": "no-store"},
         )
 
-    @app.middleware("http")
-    async def protect(request: Request, call_next):
+    def refused(request: Request) -> JSONResponse | None:
         if not allowed_host(request.headers.get("host"), port):
             return failure(403, t("api.forbidden"))
         if request.method in {"POST", "PUT", "PATCH"}:
             content_type = request.headers.get("content-type", "").lower()
             if not content_type.startswith("application/json"):
                 return failure(400, t("api.invalid_json"))
-            try:
-                length = int(request.headers.get("content-length") or 0)
-            except ValueError:
-                length = -1
-            if length < 0 or length > MAX_BODY:
-                return failure(413, t("api.too_large"))
-        response = await call_next(request)
+        return None
+
+    @app.middleware("http")
+    async def protect(request: Request, call_next):
+        # A request without a valid length does not get past the HTTP server.
+        if int(request.headers.get("content-length", 0)) > MAX_BODY:
+            return failure(413, t("api.too_large"))
+        # Read before anything answers: a connection closed with unread data is reset, and the
+        # client gets a connection error instead of the answer.
+        with contextlib.suppress(ClientDisconnect):
+            await request.body()
+        response = refused(request) or await call_next(request)
         response.headers.setdefault("Cache-Control", "no-store")
         return response
 

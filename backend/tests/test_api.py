@@ -285,6 +285,12 @@ class ExternalCase(unittest.TestCase):
             "content-type", ""
         ).startswith("application/json") else answer
 
+    def test_a_large_body_is_refused_whatever_the_method(self):
+        for method, path in (("GET", "/v1/status"), ("DELETE", "/v1/voices/x"), ("POST", "/nope")):
+            with self.subTest(method=method):
+                answer = self.client.request(method, path, content=b"x" * (2 * 1024 * 1024 + 1))
+                self.assertEqual(answer.status_code, 413)
+
     def started(self):
         return [
             read_json(self.state.tasks.task_dir(task) / "request.json")
