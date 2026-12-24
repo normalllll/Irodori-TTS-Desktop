@@ -487,7 +487,7 @@ def header_digest(raw: bytes) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def _link_or_copy(source: Path, target: Path, *, cancel=None, progress=None) -> None:
+def link_or_copy(source: Path, target: Path, *, cancel=None, progress=None) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(f".{target.name}.{identity()}.partial")
     try:
@@ -559,11 +559,11 @@ def import_base(source: Path, root: Path, *, cancel=None, progress=None) -> Inst
     target = Path(root) / IMPORTED_FOLDER / base_id
     stage = target.with_name(f".{base_id}.{identity()}.partial")
     try:
-        _link_or_copy(model, stage / "model.safetensors", cancel=cancel, progress=progress)
+        link_or_copy(model, stage / "model.safetensors", cancel=cancel, progress=progress)
         for path in sorted(tokenizer.rglob("*")):
             if path.is_file():
                 check_cancel(cancel)
-                _link_or_copy(
+                link_or_copy(
                     path,
                     stage / "tokenizer" / path.relative_to(tokenizer),
                     cancel=cancel,
@@ -637,18 +637,19 @@ def _spec(repo: str, revision: str, files: tuple[str, ...], size: int = 0):
     return ModelSpec(repo, revision, tuple(files), size)
 
 
-def cached_revision(repo: str, files: tuple[str, ...]) -> str | None:
-    """A commit of the repository whose files are all in the cache, without network access:
-    the one main points to when there is one, else the newest."""
-    from .resources import cached_snapshot, hf_home
+def cached_revision(repo: str, files: tuple[str, ...], hub: Path | None = None) -> str | None:
+    """A commit of the repository whose files are all in the cache (or in hub, the hub folder
+    of another one), without network access: the one main points to when there is one, else
+    the newest."""
+    from .resources import hf_home
 
-    folder = hf_home() / "hub" / ("models--" + repo.replace("/", "--"))
+    folder = (hub or hf_home() / "hub") / ("models--" + repo.replace("/", "--"))
     candidates = [path for path in (folder / "snapshots").glob("*") if path.is_dir()]
     main = folder / "refs" / "main"
     preferred = main.read_text(encoding="utf-8").strip() if main.is_file() else None
     candidates.sort(key=lambda path: (path.name != preferred, -path.stat().st_mtime))
     for path in candidates:
-        if cached_snapshot(_spec(repo, path.name, files)) is not None:
+        if all((path / name).is_file() for name in files):
             return path.name
     return None
 

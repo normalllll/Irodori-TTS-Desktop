@@ -1284,6 +1284,60 @@ class StoreReviewTests(unittest.TestCase):
             with zipfile.ZipFile(package) as archive:
                 self.assertIn("v5-small", json.loads(archive.read(model_files.MANIFEST))["bases"])
 
+    def test_import_takes_the_base_of_a_download_cache_as_the_catalog_one(self):
+        import hashlib
+
+        from irodori_tts.desktop import model_files
+        from irodori_tts.desktop.base_models import load_registry
+        from irodori_tts.desktop.resources import ModelSpec
+
+        repo, codec = "Aratako/Irodori-TTS-v5-Small", b"codec weights"
+        pins = {
+            "org/codec": {
+                "revision": "r1",
+                "files": {
+                    "weights.pth": {
+                        "size": len(codec),
+                        "sha256": hashlib.sha256(codec).hexdigest(),
+                    }
+                },
+            }
+        }
+        spec = ModelSpec("org/codec", "r1", ("weights.pth",), len(codec))
+        source = self.root / "models"
+        self.fake_hub_base(source, repo, "c1", SMALL_ARCHITECTURE)
+        weights = source / "hub/models--org--codec/snapshots/r1/weights.pth"
+        weights.parent.mkdir(parents=True)
+        weights.write_bytes(codec)
+        for index, chosen in enumerate((source, source / "hub")):
+            target = self.root / f"hf-{index}"
+            resources = self.root / f"resources-{index}"
+            progress = []
+            with (
+                self.subTest(chosen=chosen.name),
+                patch.object(model_files, "load_pins", return_value=pins),
+                patch.object(model_files, "pinned_models", return_value=[spec]),
+                patch.dict(os.environ, {"HF_HOME": str(target)}),
+            ):
+                result = model_files.import_model_files(
+                    chosen, resources, progress=lambda *value, seen=progress: seen.append(value)
+                )
+                self.assertIn(f"{repo}/model.safetensors", result["imported"])
+                self.assertIn("org/codec/weights.pth", result["imported"])
+                self.assertIn(model_files.SPEECH, result["complete"])
+                self.assertEqual(progress[-1][0], progress[-1][1])
+                (base,) = load_registry(resources)
+                self.assertEqual(
+                    (base.id, base.source, base.revision), ("v5-small", "catalog", "c1")
+                )
+                self.assertTrue(Path(base.checkpoint).is_relative_to(target))
+                self.assertTrue(model_files.speech_ready(resources))
+
+                # An installed base stays as it is, whatever commit the folder holds.
+                again = model_files.import_model_files(chosen, resources)
+                self.assertEqual((again["imported"], again["kept"]), ([], ["v5-small"]))
+                self.assertEqual(load_registry(resources), [base])
+
     def test_imported_bases_survive_a_moved_data_folder(self):
         from irodori_tts.desktop.base_models import import_base, load_registry
         from tests.test_base_models import SMALL, write_checkpoint, write_tokenizer

@@ -450,6 +450,36 @@ def _package_target(root: Path, arcname: str) -> Path | None:
     return None
 
 
+def _cached_bases(source: Path, root: Path) -> tuple[list[tuple[str, Path, Path]], list[str]]:
+    """The catalog base files of source when it is a Hugging Face cache or the hub folder of
+    one, each with its label and its place in the download cache, and the ids of the bases
+    that are installed already and stay as they are."""
+    hub = source / "hub" if (source / "hub").is_dir() else source
+    files, kept = [], []
+    for entry in base_models.CATALOG:
+        installed = base_models.installed_base(root, entry.id)
+        parts = [(entry.repo, entry.files, installed is not None and installed.has_standard)]
+        parts += [
+            (
+                variant.repo,
+                variant.files,
+                installed is not None and variant.key in installed.variants,
+            )
+            for variant in entry.variants
+        ]
+        for repo, names, present in parts:
+            revision = base_models.cached_revision(repo, names, hub)
+            if revision is None:
+                continue
+            if present:
+                kept.append(entry.id)
+                continue
+            for name in names:
+                path = hub / _arcname(repo, revision, name)
+                files.append((f"{repo}/{name}", path, snapshot_path(repo, revision, name)))
+    return files, sorted(set(kept))
+
+
 def import_model_files(
     source: Path,
     root: Path,
@@ -458,11 +488,12 @@ def import_model_files(
     progress: Callable[[int, int], None] | None = None,
 ) -> dict:
     """Place every file of source that is a known model file where it belongs, and register
-    the base models the package carries.
+    the base models the package or the download cache carries.
 
     Pinned files are recognised by name and size, then accepted only with the pinned SHA-256.
     Base model files are accepted with the SHA-256 the package's own manifest records for
-    them. A file already in place is left alone. Returns what was imported, already present,
+    them; those of a download cache are taken as they are, like an imported base model. A
+    file already in place is left alone. Returns what was imported, already present,
     rejected, and which downloads are now complete."""
     source = first_volume(source)
     by_name: dict[tuple[str, int], list[tuple[Path, str, str, str]]] = {}
@@ -493,15 +524,35 @@ def import_model_files(
                 continue
             key = (Path(arcname).name, info.get("size"))
             by_name.setdefault(key, []).append((target, arcname, info.get("sha256"), arcname))
+    cached, cached_kept = ([], []) if bases or kept else _cached_bases(source, root)
+    kept += cached_kept
+    base_present = [label for label, _, target in cached if target.is_file()]
+    cached = [item for item in cached if not item[2].is_file()]
+    base_size = sum(path.stat().st_size for _, path, _ in cached)
+    base_done = 0
+
+    def report(done, total):
+        if progress:
+            progress(base_done + done, base_size + total)
+
+    def linked(amount):
+        nonlocal base_done
+        base_done += amount
+        report(0, 0)
+
+    for _label, path, target in cached:
+        base_models.link_or_copy(path, target, cancel=cancel, progress=linked)
+    if cached or base_present:
+        base_models.adopt_cached_bases(root)
     with _source_files(source, cancel) as files:
         candidates = [c for c in files if (Path(c[0]).name, c[1]) in by_name]
-        imported, present, rejected = _import(candidates, by_name, cancel, progress)
+        imported, present, rejected = _import(candidates, by_name, cancel, report)
     registered = _register_package_bases(root, bases, installed)
     complete = [item.key for item in downloads(root) if item.installed()]
     complete += [f"imported:{base.id}" for base in registered if base.source == "imported"]
     return {
-        "imported": imported,
-        "present": present + [f"base:{base_id}" for base_id in kept],
+        "imported": [label for label, _, _ in cached] + imported,
+        "present": base_present + present + [f"base:{base_id}" for base_id in kept],
         "kept": kept,
         "rejected": [(name, str(reason)) for name, reason in rejected],
         "complete": complete,
