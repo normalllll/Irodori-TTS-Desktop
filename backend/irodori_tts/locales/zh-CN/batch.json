@@ -3,10 +3,10 @@
   "cannot_read_file": "无法读取文件：{reason}",
   "duplicate_file_name": "文件名重复",
   "invalid_file_name": "文件名无效",
-  "item_failed": "第 {index}/{count} 段生成失败：{reason}",
-  "item_progress": "第 {index}/{count} 段",
+  "item_failed": "第 {index}/{count} 条生成失败：{reason}",
+  "item_progress": "第 {index}/{count} 条",
   "text_is_empty": "文本为空",
-  "text_too_long": "超过 {limit} 字",
-  "too_many_items": "超过 {limit} 段上限",
+  "text_too_long": "超过 {limit} 个字符",
+  "too_many_items": "超过 {limit} 条的上限",
   "unsupported_file": "不支持 {suffix} 文件，请使用 .txt、.csv 或 .tsv。"
 }

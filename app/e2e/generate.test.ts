@@ -76,7 +76,7 @@ describe('generating', () => {
     await setText('こんにちは。')
     await button('生成').click()
     await stopButton().waitFor()
-    await main().getByText('正在加载语音模型').waitFor()
+    await main().getByText('正在加载模型').waitFor()
     // The ring counts the steps.
     await stopButton().getByText(/^\d+$/).waitFor()
     await button('生成').waitFor({ timeout: 20_000 })
@@ -128,24 +128,27 @@ describe('generating', () => {
 describe('the voice and its source', () => {
   it('chooses a model from the title row', async () => {
     await open()
-    await button('选择声音').click()
-    const picker = page.getByRole('dialog', { name: '选择声音' })
-    expect(await picker.getByRole('group', { name: '我训练的' }).count()).toBe(1)
-    await picker.getByRole('group', { name: '导入的' }).getByText('kaede-narration').click()
-    await button('选择声音').getByText('kaede-narration').waitFor()
+    await button('选择模型').click()
+    const picker = page.getByRole('dialog', { name: '选择模型' })
+    expect(await picker.getByRole('group', { name: '本机训练的 LoRA 模型' }).count()).toBe(1)
+    await picker
+      .getByRole('group', { name: '导入的 LoRA 模型' })
+      .getByText('kaede-narration')
+      .click()
+    await button('选择模型').getByText('kaede-narration').waitFor()
   }, 60_000)
 
   it('keeps the references while a caption is used instead', async () => {
     await open()
-    await main().getByRole('radio', { name: '用文字描述' }).click()
+    await main().getByRole('radio', { name: '声音描述' }).click()
     await button('低沉男声').click()
-    const caption = main().getByRole('textbox', { name: '声音描述' })
+    const caption = main().getByRole('textbox', { name: '声音描述' }).first()
     await waitForValue(caption, '低く落ち着いた男性の声')
     // Typing in the middle of the text leaves the cursor where it is.
     await caption.press('Home')
     await caption.pressSequentially('若い')
     await waitForValue(caption, '若い低く落ち着いた男性の声')
-    await main().getByRole('slider', { name: '描述' }).waitFor()
+    await main().getByRole('slider', { name: '声音描述' }).waitFor()
     expect(await page.getByText('yui_calm_01.wav').count()).toBe(0)
 
     await main().getByRole('radio', { name: '参考音频' }).click()
@@ -161,34 +164,32 @@ describe('the voice and its source', () => {
 
   it('does not generate with a missing reference', async () => {
     await open()
-    await button('选择声音').click()
-    await page.getByRole('dialog', { name: '选择声音' }).getByText('Run 1').click()
+    await button('选择模型').click()
+    await page.getByRole('dialog', { name: '选择模型' }).getByText('Run 1').click()
     await main().getByText('文件缺失').waitFor()
     await setText('こんにちは。')
     expect(await button('生成').isDisabled()).toBe(true)
-    expect(await main().getByRole('alert').innerText()).toBe(
-      '部分参考录音已缺失，请先移除后再生成。',
-    )
+    expect(await main().getByRole('alert').innerText()).toBe('部分参考音频已缺失，请移除后再生成。')
   }, 60_000)
 })
 
 describe('the history', () => {
   it('filters and fills a record back into every input', async () => {
     await open()
-    await button('选择声音').click()
-    await page.getByRole('dialog', { name: '选择声音' }).getByText('kaede-narration').click()
+    await button('选择模型').click()
+    await page.getByRole('dialog', { name: '选择模型' }).getByText('kaede-narration').click()
     await button('全部 24 条').click()
-    await dialog().getByRole('textbox', { name: '筛选文本或模型' }).fill('雪')
+    await dialog().getByRole('textbox', { name: '按文本或模型筛选' }).fill('雪')
     const rows = dialog().getByRole('listitem')
     expect(await rows.count()).toBe(1)
-    await rows.getByRole('button', { name: '填回参数' }).click()
+    await rows.getByRole('button', { name: '复用参数' }).click()
     await dialog().waitFor({ state: 'detached' })
 
-    await button('选择声音').getByText('sora').waitFor()
+    await button('选择模型').getByText('sora').waitFor()
     await page.locator('.cm-content .cm-tag-chip').waitFor()
     expect(await editor().innerText()).toContain('その夜、町には雪が降りはじめた。')
-    await waitForValue(main().getByRole('textbox', { name: '种子' }), '1001')
-    await waitForValue(main().getByRole('textbox', { name: '整句怎么说 可选' }), '')
+    await waitForValue(main().getByRole('textbox', { name: '随机种子（Seed）' }), '1001')
+    await waitForValue(main().getByRole('textbox', { name: '风格描述 可选' }), '')
   }, 90_000)
 
   it('deletes a record after asking, and generates one again', async () => {
@@ -212,10 +213,10 @@ describe('batch generation', () => {
     await open()
     await button('批量生成').click()
     await dialog().getByRole('textbox', { name: '批量文本' }).fill('一つ目\n二つ目\n三つ目')
-    await dialog().getByText('共 3 段').waitFor()
+    await dialog().getByText('共 3 条').waitFor()
     await dialog().getByRole('button', { name: '开始' }).click()
-    await dialog().getByText('第 1 / 3 段').waitFor()
-    await dialog().getByText('已完成 3 段').waitFor({ timeout: 20_000 })
+    await dialog().getByText('第 1 / 3 条').waitFor()
+    await dialog().getByText('已完成 3 条').waitFor({ timeout: 20_000 })
     await page.screenshot({ path: path.join(OUTPUT, 'generate-batch-zh-CN-light.png') })
     await dialog().getByRole('button', { name: '导出结果' }).click()
     await dialog().getByText('已导出 3 个文件到 C:\\Mock\\Folder').waitFor()
@@ -226,7 +227,7 @@ describe('batch generation', () => {
     await button('批量生成').click()
     await dialog().getByRole('button', { name: '导入文件' }).click()
     await dialog().getByText('已导入 sample_01.txt').waitFor()
-    await dialog().getByText('共 4 段，2 段有问题').waitFor()
+    await dialog().getByText('共 4 条，2 条有问题').waitFor()
     await dialog().getByText('文件名重复').waitFor()
     await dialog().getByText('文本为空').waitFor()
     expect(await dialog().getByRole('button', { name: '开始' }).isDisabled()).toBe(true)
@@ -309,7 +310,7 @@ describe('the right column', () => {
     const rows = (await main().getByRole('switch').boundingBox())!
     const card = (await main().locator('[aria-labelledby=generate-guidance]').boundingBox())!
     expect(rows.y + rows.height).toBeLessThanOrEqual(card.y + card.height)
-    for (const mode of ['参考音频', '用文字描述']) {
+    for (const mode of ['参考音频', '声音描述']) {
       await main().getByRole('radio', { name: mode }).click()
       await page.waitForTimeout(500)
       const now = await column()
@@ -341,7 +342,7 @@ describe('layout', () => {
       await page.waitForTimeout(500)
       await expectFits(viewport, '生成')
       // The status line keeps its view switch.
-      const raw = (await button('原文').boundingBox())!
+      const raw = (await button('源文本').boundingBox())!
       const card = (await main().locator('section').first().boundingBox())!
       expect(raw.x + raw.width).toBeLessThanOrEqual(card.x + card.width)
       await page.screenshot({

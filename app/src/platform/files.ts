@@ -10,8 +10,8 @@ export interface FileFilter {
 }
 
 /**
- * Outside the desktop shell the mock build answers the dialogs with fixed paths, so the flows
- * behind them can be exercised; a plain browser has no paths to give.
+ * The mock build answers the dialogs with fixed paths, in the desktop shell as well, so the flows
+ * behind them can be exercised without a system dialog; a plain browser has no paths to give.
  */
 function isMock(): boolean {
   return import.meta.env.MODE === 'mock'
@@ -28,25 +28,27 @@ export async function pickFiles(
   options: { multiple?: boolean; filters?: FileFilter[] } = {},
 ): Promise<string[] | null> {
   const { multiple = false, filters } = options
-  if (!isTauri()) {
-    if (!isMock()) return null
+  if (isMock()) {
     const first = mockFile(filters, 'sample_01')
     return multiple ? [first, mockFile(filters, 'sample_02')] : [first]
   }
+  if (!isTauri()) return null
   const chosen = await open({ multiple, filters })
   if (chosen === null) return null
   return Array.isArray(chosen) ? chosen : [chosen]
 }
 
 export async function pickFolder(): Promise<string | null> {
-  if (!isTauri()) return isMock() ? MOCK_FOLDER : null
+  if (isMock()) return MOCK_FOLDER
+  if (!isTauri()) return null
   return open({ directory: true })
 }
 
 export async function pickSaveFile(
   options: { defaultPath?: string; filters?: FileFilter[] } = {},
 ): Promise<string | null> {
-  if (!isTauri()) return isMock() ? mockFile(options.filters, 'export') : null
+  if (isMock()) return mockFile(options.filters, 'export')
+  if (!isTauri()) return null
   return save(options)
 }
 

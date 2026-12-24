@@ -39,7 +39,9 @@ async function open(query: string, scenario = 'ready', look: Look = {}, viewport
       headers: { Authorization: 'Bearer mock-token' },
     }),
   )
-  await opened.page.getByText('Starts once the current task ends.').waitFor({ state: 'detached' })
+  await opened.page
+    .getByText('Available once the current task ends.')
+    .waitFor({ state: 'detached' })
   const sent = (end: string) => requests.filter((item) => item.path.endsWith(end))
   return { ...opened, sent }
 }
@@ -75,7 +77,7 @@ describe('transcription', () => {
     }
     let dialog = await again()
     await dialog.getByText('The text of 83 recordings will be replaced.').waitFor()
-    await dialog.getByText('3 were edited or checked by hand').waitFor()
+    await dialog.getByText('3 were edited or reviewed by hand').waitFor()
     await shot(page, 'replace')
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     expect(sent('/transcribe')).toEqual([])
@@ -106,22 +108,25 @@ describe('transcription', () => {
 
   it('uses one choice of models on the recordings page and in Settings', async () => {
     const { page, errors } = await open(recordings('p-yui'))
-    await page.getByRole('button', { name: 'Transcription models' }).click()
-    const check = page.getByRole('combobox', { name: 'Second model to check against' })
+    await page.getByRole('button', { name: 'ASR models' }).click()
+    const check = page.getByRole('combobox', { name: 'Cross-check model' })
     await check.getByText('Qwen3-ASR 1.7B').waitFor()
     await check.click()
     await page.getByRole('option', { name: /Anime Whisper/ }).waitFor()
     await shot(page, 'models')
-    await page.getByRole('option', { name: 'No check' }).click()
-    await page.getByText('does not mark sentences that were misheard').waitFor()
+    await page.getByRole('option', { name: 'No cross-check' }).click()
+    await page.getByText('possible recognition errors are not marked').waitFor()
     // One that is not installed is downloaded only after a yes.
     await check.click()
     await page.getByRole('option', { name: /Anime Whisper/ }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
     await page.keyboard.press('Escape')
     await page.getByRole('link', { name: 'Settings' }).click()
-    const card = page.getByRole('region', { name: 'Transcription models' })
-    await card.getByRole('combobox', { name: 'Second model' }).getByText('No check').waitFor()
+    const card = page.getByRole('region', { name: 'ASR models' })
+    await card
+      .getByRole('combobox', { name: 'Cross-check model' })
+      .getByText('No cross-check')
+      .waitFor()
     await card.scrollIntoViewIfNeeded()
     await shot(page, 'settings')
     await expectNothingCut(page, 'main')
@@ -143,7 +148,7 @@ describe('the list of models', () => {
     await missing.getByText('Folder not found').waitFor({ state: 'detached' })
     expect(sent('/relocate').map(({ body }) => body.location)).toEqual(['D:\\Voices\\rin'])
 
-    await list.getByRole('button', { name: /1 model in the project folder/ }).click()
+    await list.getByRole('button', { name: /1 project in the project folder/ }).click()
     await page.getByRole('button', { name: 'Add hina · Test lines to the list' }).click()
     await list.getByRole('button', { name: /^hina · Test lines/ }).waitFor()
     expect(errors).toEqual([])
@@ -154,13 +159,13 @@ describe('the list of models', () => {
     const { page, errors, sent } = await open(recordings('p-yui'), 'ready', {}, SIZES.design)
     await page.getByRole('button', { name: 'New', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('button', { name: 'Import model package' }).click()
-    await dialog.getByRole('heading', { name: 'Choose what to import' }).waitFor()
+    await dialog.getByRole('button', { name: 'Import LoRA model package' }).click()
+    await dialog.getByRole('heading', { name: 'Choose LoRA models to import' }).waitFor()
     const unusable = dialog.getByRole('listitem').filter({ hasText: 'other-voice' })
     expect(await unusable.getByRole('checkbox').getAttribute('aria-disabled')).toBe('true')
     await dialog.getByText('akane-story 1000').click()
     await shot(page, 'package')
-    await dialog.getByRole('button', { name: 'Import 2 models' }).click()
+    await dialog.getByRole('button', { name: 'Import 2 LoRA models' }).click()
     await dialog.waitFor({ state: 'detached' })
     expect(sent('/import').map(({ body }) => body.folder)).toEqual([
       'akane-story',

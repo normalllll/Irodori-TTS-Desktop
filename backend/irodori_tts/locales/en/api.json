@@ -7,7 +7,7 @@
   "item_problem": "Item {index}: {problem}",
   "method_not_allowed": "This endpoint does not accept that method.",
   "no_projects_found": "No project folders were found there.",
-  "not_an_imported_voice": "Only an imported voice can do this; a trained voice belongs to its training run.",
+  "not_an_imported_voice": "Only an imported LoRA model supports this; a trained one belongs to its training run.",
   "not_found": "No such endpoint.",
   "not_running": "That task is not running.",
   "nothing_to_download": "Choose something to download.",

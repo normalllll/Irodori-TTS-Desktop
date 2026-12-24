@@ -123,6 +123,28 @@ Do not write an ellipsis in interface texts, in either language: it reads as tex
 off. `bun run lint` refuses it in the locale files and in texts written in the code; the files
 that may hold one, for Japanese lines, are listed in `app/scripts/check-locales.ts`.
 
+Use the terms that PyTorch, Hugging Face, similar tools and upstream Irodori-TTS use. Do not coin
+colloquial names, and do not invent a word to make a label shorter: when there is no common term,
+describe the thing in full. Training parameters show their English name beside the Chinese one.
+
+| Thing | English | Chinese |
+|---|---|---|
+| A trained or imported adapter | LoRA model | LoRA 模型 |
+| What holds recordings and training runs | Project | 项目 |
+| The checkpoint everything builds on | Base model | 基础模型 |
+| A model that transcribes recordings | Speech recognition (ASR) model; the action is "transcribe" | 语音识别（ASR）模型；动作叫“转写” |
+| A second ASR model that compares the text | Cross-check | 交叉校验（人工检查叫“校对”） |
+| `cfg_scale_*` | CFG scale, with its condition: text, voice caption, speaker, style, tags | CFG 引导强度，写明对应的条件 |
+| `voice_caption`, `style_caption` | Voice caption, Style caption | 声音描述、风格描述 |
+| Bracketed instructions in the text | Tag; scope tag for `<slow>…</slow>` | 标签；范围标签 |
+| `seed` | Seed | 随机种子（Seed） |
+| Sampling and training steps | Sampling steps, Training steps | 采样步数、训练步数 |
+| Batch size, warmup | Batch size, Warmup steps | 批大小（Batch Size）、预热步数（Warmup） |
+| A state saved during training | Checkpoint | 检查点（Checkpoint） |
+| The downloaded PyTorch files | PyTorch runtime | PyTorch 运行环境 |
+| The `low_vram` base model | INT8 quantized (lower VRAM use) | INT8 量化（显存占用低） |
+| The `fast` base model | MeanFlow (4 sampling steps) | MeanFlow（4 步采样） |
+
 ## Project folders
 
 `PROJECT_VERSION` in `backend/irodori_tts/desktop/storage.py` is the version of a project's

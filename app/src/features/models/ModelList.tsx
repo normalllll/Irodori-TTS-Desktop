@@ -570,7 +570,7 @@ export function ModelMenu({
         aria-label={t('page_models.list_label')}
         className="flex w-80 flex-col gap-0.5 p-[5px]"
         trigger={
-          <Button size="pill">
+          <Button size="pill" title={t('page_models.list_label')}>
             {t('page_models.all_models')}
             <ChevronDown16Regular aria-hidden />
           </Button>

@@ -54,7 +54,7 @@
     },
     {
      "id": "amused",
-     "zh": "逗乐微笑",
+     "zh": "愉悦带笑",
      "en": "Amused"
     },
     {
@@ -81,7 +81,7 @@
     },
     {
      "id": "affection",
-     "zh": "亲昵宠爱",
+     "zh": "亲昵宠溺",
      "en": "Affectionate"
     },
     {
@@ -113,7 +113,7 @@
     },
     {
      "id": "cute",
-     "zh": "撒娇卖萌",
+     "zh": "撒娇可爱",
      "en": "Cute"
     },
     {
@@ -150,7 +150,7 @@
     },
     {
      "id": "manner",
-     "zh": "正式或随意",
+     "zh": "正式与随意",
      "en": "Formal or casual"
     }
    ]
@@ -302,7 +302,7 @@
     },
     {
      "id": "realizing",
-     "zh": "恍然",
+     "zh": "恍然大悟",
      "en": "Realizing"
     },
     {
@@ -391,8 +391,8 @@
   },
   {
    "id": "voice",
-   "zh": "音色",
-   "en": "Voice",
+   "zh": "嗓音",
+   "en": "Voice quality",
    "subgroups": [
     {
      "id": "breathy",
@@ -421,12 +421,12 @@
     },
     {
      "id": "strained",
-     "zh": "吃力发颤",
+     "zh": "紧张发颤",
      "en": "Strained"
     },
     {
      "id": "articulation",
-     "zh": "口齿与共鸣",
+     "zh": "咬字与共鸣",
      "en": "Articulation"
     }
    ]
@@ -438,12 +438,12 @@
    "subgroups": [
     {
      "id": "fast",
-     "zh": "快",
+     "zh": "快速",
      "en": "Fast"
     },
     {
      "id": "slow",
-     "zh": "慢与拖长",
+     "zh": "慢速与拖长",
      "en": "Slow"
     },
     {
@@ -485,13 +485,13 @@
     },
     {
      "id": "breathing",
-     "zh": "呼吸与哈欠",
+     "zh": "呼吸声与哈欠",
      "en": "Breathing and yawns"
     },
     {
      "id": "sequence",
-     "zh": "两种连着",
-     "en": "Two in a row"
+     "zh": "组合呼吸",
+     "en": "Combined breaths"
     }
    ]
   },
@@ -820,7 +820,7 @@
   },
   {
    "en": "analytical",
-   "zh": "分析的口吻",
+   "zh": "分析性的语气",
    "category": "tone",
    "tier": 1,
    "group": "serious",
@@ -1540,7 +1540,7 @@
   },
   {
    "en": "breathy moans",
-   "zh": "连声气声呻吟",
+   "zh": "连续的气声呻吟",
    "category": "sound",
    "tier": 2,
    "group": "adult",
@@ -1603,7 +1603,7 @@
   },
   {
    "en": "breathy realization",
-   "zh": "气声地恍然",
+   "zh": "带气声的恍然大悟",
    "category": "tone",
    "tier": 1,
    "group": "surprise",
@@ -1801,7 +1801,7 @@
   },
   {
    "en": "breathy vocalized sigh",
-   "zh": "出声的叹气",
+   "zh": "带声的叹气",
    "category": "sound",
    "tier": 1,
    "group": "breath",
@@ -1882,7 +1882,7 @@
   },
   {
    "en": "brief vocalized hesitation",
-   "zh": "出声的短暂迟疑",
+   "zh": "带声的短暂迟疑",
    "category": "pause",
    "tier": 1,
    "group": "pause",
@@ -1918,7 +1918,7 @@
   },
   {
    "en": "calculating",
-   "zh": "算计",
+   "zh": "工于心计",
    "category": "tone",
    "tier": 1,
    "group": "cold",
@@ -2089,7 +2089,7 @@
   },
   {
    "en": "choked",
-   "zh": "哽住",
+   "zh": "哽咽",
    "category": "tone",
    "tier": 1,
    "group": "sad",
@@ -2368,7 +2368,7 @@
   },
   {
    "en": "conversational",
-   "zh": "聊天般",
+   "zh": "闲聊",
    "category": "tone",
    "tier": 1,
    "group": "calm",
@@ -2512,7 +2512,7 @@
   },
   {
    "en": "deadpan",
-   "zh": "冷面平淡",
+   "zh": "面无表情",
    "category": "tone",
    "tier": 1,
    "group": "cold",
@@ -2962,7 +2962,7 @@
   },
   {
    "en": "dry",
-   "zh": "干巴巴",
+   "zh": "平淡干涩",
    "category": "tone",
    "tier": 1,
    "group": "cold",
@@ -3475,7 +3475,7 @@
   },
   {
    "en": "frantic",
-   "zh": "手忙脚乱",
+   "zh": "慌张",
    "category": "tone",
    "tier": 1,
    "group": "fear",
@@ -3583,7 +3583,7 @@
   },
   {
    "en": "gasping moans",
-   "zh": "连声喘息般的呻吟",
+   "zh": "连续喘息般的呻吟",
    "category": "sound",
    "tier": 2,
    "group": "adult",
@@ -3853,7 +3853,7 @@
   },
   {
    "en": "gravelly",
-   "zh": "沙砾嗓",
+   "zh": "粗哑嗓音",
    "category": "tone",
    "tier": 1,
    "group": "voice",
@@ -3862,7 +3862,7 @@
   },
   {
    "en": "gravelly tone",
-   "zh": "沙哑粗粝的语气",
+   "zh": "粗哑的语气",
    "category": "tone",
    "tier": 1,
    "group": "voice",
@@ -3889,7 +3889,7 @@
   },
   {
    "en": "groggy",
-   "zh": "迷迷糊糊",
+   "zh": "睡意朦胧",
    "category": "tone",
    "tier": 1,
    "group": "calm",
@@ -4285,7 +4285,7 @@
   },
   {
    "en": "high-pitched squeak",
-   "zh": "尖细的吱声",
+   "zh": "尖细的短叫",
    "category": "sound",
    "tier": 1,
    "group": "vocal",
@@ -4402,7 +4402,7 @@
   },
   {
    "en": "higher-pitched character voice",
-   "zh": "更高的角色音",
+   "zh": "音调更高的角色音",
    "category": "tone",
    "tier": 1,
    "group": "voice",
@@ -4798,7 +4798,7 @@
   },
   {
    "en": "lingering",
-   "zh": "拖着余音",
+   "zh": "尾音拖长",
    "category": "tone",
    "tier": 1,
    "group": "pace",
@@ -5086,7 +5086,7 @@
   },
   {
    "en": "matter-of-fact",
-   "zh": "就事论事",
+   "zh": "平铺直叙",
    "category": "tone",
    "tier": 1,
    "group": "calm",
@@ -5095,7 +5095,7 @@
   },
   {
    "en": "matter-of-fact narrative tone",
-   "zh": "就事论事的叙述语气",
+   "zh": "平铺直叙的叙述语气",
    "category": "tone",
    "tier": 1,
    "group": "narration",
@@ -5356,7 +5356,7 @@
   },
   {
    "en": "muffled vocalizations with wet mouth sounds",
-   "zh": "闷声连连伴口腔声",
+   "zh": "持续闷声伴口腔声",
    "category": "sound",
    "tier": 2,
    "group": "adult",
@@ -5374,7 +5374,7 @@
   },
   {
    "en": "mumbled",
-   "zh": "含糊嘟囔",
+   "zh": "含糊低语",
    "category": "tone",
    "tier": 1,
    "group": "voice",
@@ -5536,7 +5536,7 @@
   },
   {
    "en": "overwhelmed",
-   "zh": "不堪重负",
+   "zh": "难以承受",
    "category": "tone",
    "tier": 1,
    "group": "fear",
@@ -5851,7 +5851,7 @@
   },
   {
    "en": "playfully scolding",
-   "zh": "俏皮地数落",
+   "zh": "俏皮地埋怨",
    "category": "tone",
    "tier": 1,
    "group": "playful",
@@ -6364,7 +6364,7 @@
   },
   {
    "en": "quiet realization",
-   "zh": "默默恍然",
+   "zh": "默默醒悟",
    "category": "tone",
    "tier": 1,
    "group": "surprise",
@@ -6580,7 +6580,7 @@
   },
   {
    "en": "realizing",
-   "zh": "恍然",
+   "zh": "恍然大悟",
    "category": "tone",
    "tier": 1,
    "group": "surprise",
@@ -6805,7 +6805,7 @@
   },
   {
    "en": "secretive",
-   "zh": "神神秘秘",
+   "zh": "故作神秘",
    "category": "tone",
    "tier": 1,
    "group": "intimate",
@@ -7498,7 +7498,7 @@
   },
   {
    "en": "sharp vocalized gasp",
-   "zh": "出声的倒抽气",
+   "zh": "带声的倒抽气",
    "category": "sound",
    "tier": 1,
    "group": "breath",
@@ -7705,7 +7705,7 @@
   },
   {
    "en": "short vocalized gasp",
-   "zh": "短促出声的抽气",
+   "zh": "短促带声的抽气",
    "category": "sound",
    "tier": 1,
    "group": "breath",
@@ -8443,7 +8443,7 @@
   },
   {
    "en": "soft breathy vocalized sigh",
-   "zh": "轻柔地出声叹气",
+   "zh": "轻柔带声的叹气",
    "category": "sound",
    "tier": 1,
    "group": "breath",
@@ -8947,7 +8947,7 @@
   },
   {
    "en": "soft vocalized gasp",
-   "zh": "轻声出声的抽气",
+   "zh": "轻声带声的抽气",
    "category": "sound",
    "tier": 1,
    "group": "breath",
@@ -8956,7 +8956,7 @@
   },
   {
    "en": "soft vocalized moan",
-   "zh": "轻轻出声的呻吟",
+   "zh": "轻柔带声的呻吟",
    "category": "sound",
    "tier": 2,
    "group": "adult",
@@ -8965,7 +8965,7 @@
   },
   {
    "en": "soft vocalized sigh",
-   "zh": "轻声出声的叹气",
+   "zh": "轻声带声的叹气",
    "category": "sound",
    "tier": 1,
    "group": "breath",
@@ -9397,7 +9397,7 @@
   },
   {
    "en": "strained vocal catch",
-   "zh": "声音一哽",
+   "zh": "声音哽咽",
    "category": "sound",
    "tier": 1,
    "group": "cry",
@@ -9433,7 +9433,7 @@
   },
   {
    "en": "strained vocalized gasp",
-   "zh": "吃力出声的抽气",
+   "zh": "吃力带声的抽气",
    "category": "sound",
    "tier": 1,
    "group": "breath",
@@ -9523,7 +9523,7 @@
   },
   {
    "en": "sulky",
-   "zh": "闹别扭",
+   "zh": "赌气",
    "category": "tone",
    "tier": 1,
    "group": "playful",
@@ -10153,7 +10153,7 @@
   },
   {
    "en": "tremulous",
-   "zh": "颤颤巍巍",
+   "zh": "颤抖不稳",
    "category": "tone",
    "tier": 1,
    "group": "fear",
@@ -10162,7 +10162,7 @@
   },
   {
    "en": "triumphant",
-   "zh": "得胜",
+   "zh": "胜利般的喜悦",
    "category": "tone",
    "tier": 1,
    "group": "happy",
@@ -10954,7 +10954,7 @@
   },
   {
    "en": "wet mouth sounds and breathy vocalizations",
-   "zh": "口腔声夹着连连气声",
+   "zh": "口腔声夹着连续气声",
    "category": "sound",
    "tier": 2,
    "group": "adult",
@@ -10981,7 +10981,7 @@
   },
   {
    "en": "wet mouth sounds and muffled breathy vocalizations",
-   "zh": "口腔声夹着闷声气声",
+   "zh": "口腔声夹着沉闷的气声",
    "category": "sound",
    "tier": 2,
    "group": "adult",
@@ -11062,7 +11062,7 @@
   },
   {
    "en": "wet mouth sounds and muffled vocalizations",
-   "zh": "口腔声夹着连连闷声",
+   "zh": "口腔声夹着连续闷声",
    "category": "sound",
    "tier": 2,
    "group": "adult",
@@ -11170,7 +11170,7 @@
   },
   {
    "en": "wet mouth sounds and soft breathy vocalizations",
-   "zh": "口腔声夹着连连轻声",
+   "zh": "口腔声夹着连续轻声",
    "category": "sound",
    "tier": 2,
    "group": "adult",
@@ -11503,7 +11503,7 @@
   },
   {
    "en": "whining",
-   "zh": "哼唧",
+   "zh": "哼哼唧唧",
    "category": "tone",
    "tier": 1,
    "group": "playful",

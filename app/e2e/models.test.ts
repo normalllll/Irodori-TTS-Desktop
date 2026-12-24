@@ -86,14 +86,14 @@ describe('flows', () => {
     const first = list.getByRole('listitem').first()
     await first.click()
     const detail = page.getByRole('region', { name: '录音详情' })
-    await detail.getByText('与转写不一致').waitFor()
-    await detail.getByRole('button', { name: '+ 添加说法' }).click()
-    await detail.getByRole('textbox', { name: '新的说法' }).fill('smiling')
+    await detail.getByText('与转写文本不一致').waitFor()
+    await detail.getByRole('button', { name: '+ 添加描述' }).click()
+    await detail.getByRole('textbox', { name: '新的风格描述' }).fill('smiling')
     await page.keyboard.press('Enter')
     await detail.getByText('smiling').waitFor()
     await page.keyboard.press('Control+s')
     // Saving marks the transcript as read: it leaves the review list.
-    await detail.getByText('与转写不一致').waitFor({ state: 'detached' })
+    await detail.getByText('与转写文本不一致').waitFor({ state: 'detached' })
     expect(await page.getByRole('button', { name: '待校对' }).textContent()).toContain('2')
     expect(errors).toEqual([])
     await page.close()
@@ -131,9 +131,9 @@ describe('flows', () => {
     // stopped first.
     const importButton = page.getByRole('button', { name: '导入录音' }).first()
     expect(await importButton.isDisabled()).toBe(true)
-    await page.getByText('等当前任务结束后才能开始。').waitFor()
+    await page.getByText('当前任务结束后才能开始。').waitFor()
     await stopSeededTraining(page)
-    await page.getByText('等当前任务结束后才能开始。').waitFor({ state: 'detached' })
+    await page.getByText('当前任务结束后才能开始。').waitFor({ state: 'detached' })
     // A transcription lists its recordings at once and fills in their text as it goes. The list
     // renders the rows near its scroll position; each row knows the size of the whole list.
     const listed = async () => Number(await rows.first().getAttribute('aria-setsize'))
@@ -146,7 +146,7 @@ describe('flows', () => {
     await list.getByText('正在转写').first().waitFor()
     await shot(page, 'recordings-transcribing')
     await list.getByText('正在转写').first().waitFor({ state: 'detached', timeout: 10_000 })
-    await list.getByText('转写中', { exact: true }).first().waitFor({ state: 'detached' })
+    await list.getByText('正在转写', { exact: true }).first().waitFor({ state: 'detached' })
     expect(await listed()).toBe(count + 3)
     expect(errors).toEqual([])
     await page.close()
@@ -165,7 +165,7 @@ describe('flows', () => {
     await issues.getByText('aoi_0004.wav').waitFor({ state: 'detached' })
     // What is left is the voice description, fixed on the recordings step.
     await issues.getByRole('button', { name: '编辑' }).click()
-    const caption = page.getByRole('textbox', { name: '这个人的声音' })
+    const caption = page.getByRole('textbox', { name: '声音描述' })
     await caption.fill('明るい少年の声')
     await caption.press('Enter')
     await page.getByRole('button', { name: '预处理' }).click()
@@ -187,7 +187,7 @@ describe('flows', () => {
     await page.getByText('已预处理，可以训练').waitFor()
     const step = page.getByRole('region', { name: '预处理', exact: true })
     expect(await step.getByRole('button').allTextContents()).toEqual(['训练'])
-    await page.getByRole('button', { name: '模型操作' }).click()
+    await page.getByRole('button', { name: '项目操作' }).click()
     await page.getByRole('menuitem', { name: '重新预处理' }).waitFor()
     expect(errors).toEqual([])
     await page.close()
@@ -199,7 +199,7 @@ describe('flows', () => {
     await alert.getByText('mio_0007.wav: Audio file could not be decoded').waitFor()
     await alert.getByRole('button', { name: '打开这条录音' }).waitFor()
     await shot(page, 'preprocess-failed-zh-CN-light-1280')
-    await alert.getByRole('button', { name: '不让它参与训练' }).click()
+    await alert.getByRole('button', { name: '不参与训练' }).click()
     await page.getByRole('button', { name: '重新预处理' }).waitFor()
     await page.close()
   }, 60_000)
@@ -213,20 +213,20 @@ describe('flows', () => {
     await page.waitForTimeout(1600)
     const after = Number((await number.textContent())?.match(/^\d+/)?.[0])
     expect(after).toBeGreaterThan(before)
-    expect(await track.getByRole('img').getAttribute('aria-label')).toContain('loss')
+    expect(await track.getByRole('img').getAttribute('aria-label')).toContain('Loss')
 
     await track.getByRole('button', { name: '保存并停止' }).click()
     await track.getByText('已停止').waitFor({ timeout: 10_000 })
     await track.getByRole('button', { name: '继续训练' }).click()
-    await track.getByText('进行中').waitFor({ timeout: 10_000 })
+    await track.getByText('训练中').waitFor({ timeout: 10_000 })
     expect(errors).toEqual([])
     await page.close()
   }, 60_000)
 
   it('starts a new run from the form', async () => {
     const { page, errors } = await open('?model=project:p-yui&step=training')
-    const form = page.getByRole('region', { name: '新训练' })
-    await form.getByText('步数和批大小按').waitFor({ timeout: 10_000 })
+    const form = page.getByRole('region', { name: '新建训练' })
+    await form.getByText('训练步数和批大小根据').waitFor({ timeout: 10_000 })
     const start = form.getByRole('button', { name: '开始训练' })
     await expectFits(page, start)
     await shot(page, 'new-run-zh-CN-light-1280')
@@ -242,11 +242,11 @@ describe('flows', () => {
       .getByRole('button', { name: 'Run 1' })
       .click()
     const samples = page.getByRole('region', { name: '试听对比' })
-    await samples.getByRole('button', { name: '单独保存为模型' }).first().click()
+    await samples.getByRole('button', { name: '另存为 LoRA 模型' }).first().click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('textbox').fill('haru early')
     await dialog.getByRole('button', { name: '保存' }).click()
-    await samples.getByRole('button', { name: '已保存为模型' }).waitFor()
+    await samples.getByRole('button', { name: '已另存为 LoRA 模型' }).waitFor()
     await page.getByRole('complementary').getByText('haru early').waitFor()
     expect(errors).toEqual([])
     await page.close()
@@ -268,8 +268,8 @@ describe('splitting long recordings at import', () => {
     const bodies = transcribeBodies(page)
     // Nothing imports while the seeded training runs.
     await stopSeededTraining(page)
-    await page.getByText('等当前任务结束后才能开始。').waitFor({ state: 'detached' })
-    const toggle = page.getByRole('switch', { name: '切开超过 12 秒的录音，去掉静音和杂音' })
+    await page.getByText('当前任务结束后才能开始。').waitFor({ state: 'detached' })
+    const toggle = page.getByRole('switch', { name: '切分超过 12 秒的录音，并去除静音和噪声' })
     await toggle.waitFor()
     expect(await toggle.isChecked()).toBe(true)
     await page
@@ -288,10 +288,10 @@ describe('splitting long recordings at import', () => {
     const bodies = transcribeBodies(page)
     // Nothing imports while the seeded training runs.
     await stopSeededTraining(page)
-    await page.getByText('等当前任务结束后才能开始。').waitFor({ state: 'detached' })
-    await page.getByRole('button', { name: '更多' }).click()
+    await page.getByText('当前任务结束后才能开始。').waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: '更多', exact: true }).click()
     const item = page.getByRole('menuitemcheckbox', {
-      name: '切开超过 12 秒的录音，去掉静音和杂音',
+      name: '切分超过 12 秒的录音，并去除静音和噪声',
     })
     expect(await item.getAttribute('aria-checked')).toBe('true')
     await item.click()
@@ -309,7 +309,7 @@ describe('fit', () => {
   const states = [
     ['recordings', '?model=project:p-yui&step=recordings', '导入录音'],
     ['preprocess', '?model=project:p-mio&step=preprocess', '重新预处理'],
-    ['training', '?model=project:p-haru&step=training', '用最新检查点生成'],
+    ['training', '?model=project:p-haru&step=training', '使用最新检查点生成'],
     ['imported', '?model=voice:kaede-narration', '用于生成'],
   ] as const
 
@@ -325,7 +325,7 @@ describe('fit', () => {
         await page.waitForTimeout(400)
         await expectFits(page, button, width >= 1280)
         if (width === 1024) {
-          await page.getByRole('button', { name: '所有模型' }).waitFor()
+          await page.getByRole('button', { name: '列表' }).waitFor()
           await shot(page, `${name}-zh-CN-light-1024`)
         }
         expect(errors).toEqual([])
@@ -339,7 +339,7 @@ describe('fit in english', () => {
   const states = [
     ['recordings', '?model=project:p-yui&step=recordings', 'Import recordings'],
     ['preprocess', '?model=project:p-mio&step=preprocess', 'Preprocess again'],
-    ['training', '?model=project:p-haru&step=training', 'Generate with latest'],
+    ['training', '?model=project:p-haru&step=training', 'Generate with the latest checkpoint'],
     ['imported', '?model=voice:kaede-narration', 'Use for generation'],
   ] as const
   for (const [width, height] of [
@@ -377,7 +377,7 @@ describe('what a small window keeps', () => {
         name: language === 'en' ? 'Compare samples' : '试听对比',
       })
       const rows = samples.getByRole('button', {
-        name: language === 'en' ? 'Save as a model' : '单独保存为模型',
+        name: language === 'en' ? 'Save as LoRA model' : '另存为 LoRA 模型',
       })
       await rows.nth(2).waitFor({ state: 'attached' })
       await page.waitForTimeout(400)
@@ -456,10 +456,10 @@ describe('what a small window keeps', () => {
       width: 1024,
       height: 640,
     })
-    await page.getByRole('button', { name: 'To review' }).click()
+    await page.getByRole('button', { name: 'Needs review' }).click()
     await page.getByRole('list', { name: 'Recordings' }).getByRole('listitem').first().click()
     const detail = page.getByRole('region', { name: 'Recording', exact: true })
-    for (const title of ['Text', "This person's voice", 'How this line is said', '+ Add a way']) {
+    for (const title of ['Text', 'Voice caption', 'Style caption', '+ Add caption']) {
       const element = detail.getByText(title, { exact: true })
       await element.waitFor()
       expect(await element.evaluate((node) => node.getClientRects().length)).toBe(1)

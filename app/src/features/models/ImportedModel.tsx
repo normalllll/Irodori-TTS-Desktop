@@ -166,7 +166,7 @@ export function ImportedModel({ voice, narrowMenu }: { voice: Voice; narrowMenu?
             trigger={
               <button
                 type="button"
-                aria-label={t('page_models.project_actions')}
+                aria-label={t('page_models.model_actions')}
                 className="flex size-[30px] shrink-0 items-center justify-center rounded-control-sm border-0 bg-transparent p-0 text-muted hover:bg-fill hover:text-fg"
               >
                 <MoreHorizontal20Regular aria-hidden />

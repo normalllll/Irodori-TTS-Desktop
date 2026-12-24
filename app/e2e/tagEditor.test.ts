@@ -55,7 +55,7 @@ async function setText(text: string) {
 /** The stored text, read from the raw view, which shows it unchanged. */
 async function rawText(): Promise<string> {
   const group = page.getByRole('group', { name: '显示方式' })
-  await group.getByRole('button', { name: '原文' }).click()
+  await group.getByRole('button', { name: '源文本' }).click()
   const lines = await page.locator('.cm-content .cm-line').allInnerTexts()
   await group.getByRole('button', { name: '标签' }).click()
   return lines.map((line) => line.replace(/\n$/, '')).join('\n')
@@ -119,8 +119,8 @@ describe('the tag editor', () => {
     await openGenerate()
     await setText('ほら、ちゃんとこっち見て')
     for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowLeft')
-    expect(await page.getByText('选中的 5 个字：').count()).toBe(1)
-    await page.getByRole('button', { name: '用“放慢”包住选中的文字' }).click()
+    expect(await page.getByText('为选中的 5 个字符添加：').count()).toBe(1)
+    await page.getByRole('button', { name: '为选中的文本添加“放慢”' }).click()
     expect(await page.locator('.cm-scope-label').allInnerTexts()).toEqual(['放慢'])
     expect(await rawText()).toBe('ほら、ちゃんと<slow>こっち見て</slow>')
   }, 60_000)
@@ -129,7 +129,7 @@ describe('the tag editor', () => {
     await openGenerate()
     await page.getByRole('button', { name: '填入示例' }).click()
     expect(await chips().count()).toBe(4)
-    await page.getByRole('button', { name: '原文' }).click()
+    await page.getByRole('button', { name: '源文本' }).click()
     expect(await chips().count()).toBe(0)
     expect(await page.locator('.cm-content .cm-raw-scope').first().innerText()).toBe('<slow>')
     await page.getByRole('button', { name: '标签' }).click()
@@ -143,7 +143,7 @@ describe('the tag editor', () => {
     await waitForCheck()
     const problems = page.getByRole('list', { name: '问题' })
     expect(await problems.locator('li').allInnerTexts()).toEqual([
-      expect.stringContaining('“放慢”没有结束的位置'),
+      expect.stringContaining('“放慢”缺少结束标签'),
     ])
     await expect(
       page.getByRole('button', { name: '生成', exact: true }).isDisabled(),
@@ -163,8 +163,8 @@ describe('the tag editor', () => {
     await setText('<angry>やめて')
     await waitForCheck()
     const problems = page.getByRole('list', { name: '问题' })
-    expect(await problems.innerText()).toContain('<angry> 不是可用的范围，会被读出来')
-    await problems.getByRole('button', { name: '改成语气“生气”' }).click()
+    expect(await problems.innerText()).toContain('<angry> 不是受支持的范围标签，会被读出来')
+    await problems.getByRole('button', { name: '改为语气“生气”' }).click()
     expect(await rawText()).toBe('[angry]やめて')
   }, 60_000)
 

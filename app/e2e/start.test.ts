@@ -31,8 +31,8 @@ describe('start page', () => {
   it('downloads what is missing and shows the progress', async () => {
     const { page, errors } = await open('missing')
     const summary = page.getByRole('region', { name: 'Summary' })
-    await summary.getByRole('heading', { name: '4 things left' }).waitFor()
-    await page.getByRole('img', { name: 'Something is still needed' }).waitFor()
+    await summary.getByRole('heading', { name: '4 items left to install' }).waitFor()
+    await page.getByRole('img', { name: 'Setup is not complete' }).waitFor()
 
     await settle(page)
     await summary.getByRole('button', { name: /^Download [\d.]+ GB$/ }).click()
@@ -43,7 +43,7 @@ describe('start page', () => {
 
     await summary.getByRole('button', { name: 'Pause' }).click()
     await page
-      .getByRole('button', { name: /^Continue / })
+      .getByRole('button', { name: /^Resume / })
       .first()
       .waitFor()
     expect(errors).toEqual([])
@@ -52,7 +52,7 @@ describe('start page', () => {
   it('lists the compute environment first and imports it from wheel files', async () => {
     const { page, errors } = await open('missing')
     const models = page.getByRole('region', { name: 'Models' })
-    const title = 'Compute environment'
+    const title = 'PyTorch runtime'
     const row = models.getByRole('listitem').filter({ hasText: title })
     await row.waitFor()
     expect(await models.getByRole('listitem').first().innerText()).toContain(title)
@@ -79,7 +79,7 @@ describe('start page', () => {
     await row.getByText(/^Downloaded/).waitFor({ timeout: 40_000 })
     await page
       .getByRole('region', { name: 'Summary' })
-      .getByRole('heading', { name: '3 things left' })
+      .getByRole('heading', { name: '3 items left to install' })
       .waitFor()
     expect(errors).toEqual([])
   }, 60_000)
@@ -90,7 +90,7 @@ describe('start page', () => {
       new URL('/generate?voice=r-sora-1&scenario=missing', server.url),
       SIZES.laptop,
     )
-    await page.getByRole('img', { name: 'Something is still needed' }).waitFor()
+    await page.getByRole('img', { name: 'Setup is not complete' }).waitFor()
     const main = page.locator('main')
     await main.getByRole('button', { name: 'Clear', exact: true }).click()
     await page.locator('.cm-content').click()
@@ -99,7 +99,7 @@ describe('start page', () => {
     await main.getByRole('button', { name: 'Generate', exact: true }).click()
     await main
       .getByRole('alert')
-      .getByText('Download the compute environment on the Start page first.')
+      .getByText('Download the PyTorch runtime on the Start page first.')
       .waitFor()
     expect(errors).toEqual([])
   }, 60_000)
@@ -109,7 +109,7 @@ describe('start page', () => {
     const row = page
       .getByRole('region', { name: 'Models' })
       .getByRole('listitem')
-      .filter({ hasText: 'Compute environment' })
+      .filter({ hasText: 'PyTorch runtime' })
     const site = row.getByRole('combobox', { name: 'PyTorch download source' })
     await site.getByText('pytorch.org (official)').waitFor()
     await site.click()
@@ -184,8 +184,8 @@ describe('start page', () => {
 
   it('leads on to a new model when everything is there', async () => {
     const { page, errors } = await open('ready')
-    await page.getByRole('heading', { name: 'All set' }).waitFor()
-    await page.getByRole('button', { name: 'New model' }).click()
+    await page.getByRole('heading', { name: 'Ready to use' }).waitFor()
+    await page.getByRole('button', { name: 'New project' }).click()
     await page.waitForURL(/\/models\?.*create=true/)
     expect(errors).toEqual([])
   }, 60_000)

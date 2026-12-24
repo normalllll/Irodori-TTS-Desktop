@@ -5,7 +5,7 @@
   "error_backend_unavailable": "后台服务未运行",
   "error_http": "请求失败（HTTP {status}）",
   "error_network": "无法连接后台服务",
-  "error_unknown": "出错了",
+  "error_unknown": "发生未知错误",
   "more": "更多",
   "pause": "暂停",
   "play": "播放",

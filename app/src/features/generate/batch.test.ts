@@ -36,10 +36,10 @@ describe('batch input', () => {
     expect(items.map((item) => itemProblem(i18n.t, item))).toEqual([
       null,
       '文本为空',
-      '超过 5000 字',
+      '超过 5000 个字符',
     ])
-    expect(batchSummary(i18n.t, items)).toBe('共 3 段，2 段有问题')
-    expect(batchSummary(i18n.t, items.slice(0, 1))).toBe('共 1 段')
+    expect(batchSummary(i18n.t, items)).toBe('共 3 条，2 条有问题')
+    expect(batchSummary(i18n.t, items.slice(0, 1))).toBe('共 1 条')
   })
 
   it('shows only the columns an item fills', () => {
@@ -70,7 +70,7 @@ describe('batch input', () => {
       recordVoiceName(i18n.t, { ...base, ...fields }, voices)
     expect(name({ voice: '基础模型' })).toBe(i18n.t('page_generate.default_voice'))
     expect(name({ request: { text: '', ref_wavs: ['a.wav'] } })).toBe('参考音频')
-    expect(name({ request: { text: '', voice_caption: '低い声' } })).toBe('文字描述')
+    expect(name({ request: { text: '', voice_caption: '低い声' } })).toBe('声音描述')
     const renamed = { id: 'r-1', name: 'yui', source: 'trained', created: '', state: 'completed' }
     expect(name({ voice: 'old name', voice_id: 'r-1' }, [renamed])).toBe('yui')
     expect(name({ voice: 'gone', voice_id: 'r-2' }, [renamed])).toBe('gone')

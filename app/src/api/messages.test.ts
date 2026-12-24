@@ -57,6 +57,6 @@ describe('apiErrorMessage', () => {
       'Could not reach the background service',
     )
     expect(apiErrorMessage(i18n.t, new Error('broken'))).toBe('broken')
-    expect(apiErrorMessage(i18n.t, null)).toBe('Something went wrong')
+    expect(apiErrorMessage(i18n.t, null)).toBe('An unknown error occurred')
   })
 })
