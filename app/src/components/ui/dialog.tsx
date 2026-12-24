@@ -51,8 +51,14 @@ function DialogBody({ children }: { children: ReactNode }) {
     return () => observer.disconnect()
   }, [])
   return (
-    <div ref={body} className={cn('min-h-0', scrolls ? 'overflow-y-auto' : 'overflow-y-hidden')}>
-      <div ref={content}>{children}</div>
+    <div
+      ref={body}
+      className={cn('-m-1 min-h-0', scrolls ? 'overflow-y-auto' : 'overflow-y-hidden')}
+    >
+      {/* The room around it keeps the focus ring of a full-width field from being cut off. */}
+      <div ref={content} className="p-1">
+        {children}
+      </div>
     </div>
   )
 }
@@ -74,7 +80,7 @@ export function Dialog({
         <BaseDialog.Popup className={cn(DIALOG_POPUP, className)}>
           <BaseDialog.Title className="m-0 text-lg font-bold break-words">{title}</BaseDialog.Title>
           {description && (
-            <BaseDialog.Description className="m-0 text-[13px] break-words text-muted">
+            <BaseDialog.Description className="m-0 text-[13px] text-pretty break-words text-muted">
               {description}
             </BaseDialog.Description>
           )}

@@ -43,7 +43,9 @@ export function Row({
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 py-1">
       <div className="flex min-w-40 flex-1 flex-col gap-0.5">
         <span className="text-[13px] font-bold">{label}</span>
-        {hint && <div className="text-xs leading-relaxed break-words text-muted">{hint}</div>}
+        {hint && (
+          <div className="text-xs leading-relaxed text-pretty break-words text-muted">{hint}</div>
+        )}
       </div>
       {children && <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div>}
     </div>
