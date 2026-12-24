@@ -498,7 +498,23 @@ def without_watermark(active: bool):
         inference_runtime.SilentCipherWatermarker = original
 
 
-def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
+class SpeechModel:
+    """The speech model this process keeps between tasks. It always names what is loaded now,
+    also after a task failed halfway: a model that was unloaded is never handed on."""
+
+    def __init__(self, runtime=None):
+        self.runtime = runtime
+
+    def unload(self, channel: TaskChannel | None = None) -> None:
+        runtime, self.runtime = self.runtime, None
+        if runtime is None:
+            return
+        runtime.unload()
+        if channel is not None:
+            channel.emit("unloaded", process_id=os.getpid())
+
+
+def synthesize(payload: dict, channel: TaskChannel, resources: dict, held: SpeechModel) -> dict:
     from irodori_tts.inference_runtime import (
         InferenceRuntime,
         RuntimeKey,
@@ -527,12 +543,12 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
     if adapter:
         check_adapter_fits(Path(adapter), Path(checkpoint), base)
     watermark = bool(payload.get("watermark"))
-    if runtime is not None and (
-        runtime.key.checkpoint != checkpoint or getattr(runtime, "watermark", None) != watermark
+    if held.runtime is not None and (
+        held.runtime.key.checkpoint != checkpoint
+        or getattr(held.runtime, "watermark", None) != watermark
     ):
-        runtime.unload()
-        runtime = None
-    if runtime is None:
+        held.unload(channel)
+    if held.runtime is None:
         channel.emit("stage", message=t("worker.loading_voice_model"))
         import torch
 
@@ -553,7 +569,9 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
         if watermark and not runtime.watermarker.ready:
             runtime.unload()
             raise BusinessError(t("resources.resources_are_not_ready_choose_prepare_resources"))
+        held.runtime = runtime
         channel.emit("loaded", process_id=os.getpid())
+    runtime = held.runtime
     request = dict(payload["request"])
     if payload.get("checkpoint_snapshot"):
         request["lora_adapter"] = payload["checkpoint_snapshot"]
@@ -651,7 +669,7 @@ def synthesize(payload: dict, channel: TaskChannel, resources: dict, runtime):
         )
         run.pop("preview_error", None)
         write_json(run_root / "run.json", run)
-    return runtime, record
+    return record
 
 
 class BatchChannel:
@@ -681,7 +699,7 @@ class BatchChannel:
         self.channel.emit(kind, **values)
 
 
-def batch_generate(payload: dict, channel: TaskChannel, resources: dict, runtime):
+def batch_generate(payload: dict, channel: TaskChannel, resources: dict, held: SpeechModel) -> dict:
     """Several texts in one task: the speech model loads once, and every item is an ordinary
     generation record in its own folder, <output>-<NNN>, tagged with its place in the batch.
     A stop takes effect between items and keeps those finished; an item that fails ends the
@@ -718,8 +736,8 @@ def batch_generate(payload: dict, channel: TaskChannel, resources: dict, runtime
         }
         channel.emit("stage", message=t("batch.item_progress", index=index + 1, count=count))
         try:
-            runtime, record = synthesize(
-                item_payload, BatchChannel(channel, index, count, floor), resources, runtime
+            record = synthesize(
+                item_payload, BatchChannel(channel, index, count, floor), resources, held
             )
         except TaskCancelled:
             raise
@@ -734,7 +752,7 @@ def batch_generate(payload: dict, channel: TaskChannel, resources: dict, runtime
             ) from exc
         floor = (index + 1) * 100
         records.append(record)
-    return runtime, {"batch": batch_id, "records": records, "count": count}
+    return {"batch": batch_id, "records": records, "count": count}
 
 
 PROGRESS_INTERVAL = 0.25
@@ -961,7 +979,7 @@ def task_bases(payload: dict) -> list[str] | None:
     return []
 
 
-def execute(payload: dict, runtime=None):
+def execute(payload: dict, held: SpeechModel) -> None:
     channel = TaskChannel()
     channel.emit("running", process_id=os.getpid())
     try:
@@ -1023,9 +1041,9 @@ def execute(payload: dict, runtime=None):
         elif payload["kind"] == "resources":
             result = resources
         elif payload["kind"] == "batch":
-            runtime, result = batch_generate(payload, channel, resources, runtime)
+            result = batch_generate(payload, channel, resources, held)
         else:
-            runtime, result = synthesize(payload, channel, resources, runtime)
+            result = synthesize(payload, channel, resources, held)
         channel.emit("result", result=result)
     except TaskCancelled:
         if payload.get("run") and payload["kind"] == "preview":
@@ -1049,7 +1067,6 @@ def execute(payload: dict, runtime=None):
         # Where it failed, for the page to point at: the step, the recording, the recordings.
         where = {key: getattr(exc, key) for key in ("phase", "item", "items") if hasattr(exc, key)}
         channel.emit("error", message=message, **where)
-    return runtime
 
 
 def main():
@@ -1068,15 +1085,13 @@ def main():
         pass
     configure_environment(REPO)
     hide_child_consoles()
-    runtime = None
-    payload = read_json(args.task / "request.json")
-    runtime = execute(payload, runtime)
+    held = SpeechModel()
+    execute(read_json(args.task / "request.json"), held)
     if args.serve:
         for line in sys.stdin:
             message = json.loads(line)
             if message.get("command") == "shutdown":
-                if runtime:
-                    runtime.unload()
+                held.unload()
                 return
             task = Path(message["task"])
             os.environ.update(
@@ -1084,7 +1099,7 @@ def main():
                 IRODORI_TASK_EVENTS=str(task / "events.jsonl"),
                 IRODORI_TASK_STOP=str(task / "stop"),
             )
-            runtime = execute(read_json(task / "request.json"), runtime)
+            execute(read_json(task / "request.json"), held)
 
 
 if __name__ == "__main__":

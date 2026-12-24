@@ -152,7 +152,8 @@ class BatchWorkerTests(unittest.TestCase):
         runtime = runtime or FakeRuntime()
         channel = channel or FakeChannel()
         with patch.object(worker, "runtime_sources", return_value={}):
-            _, result = worker.batch_generate(payload, channel, base_resources(), runtime)
+            held = worker.SpeechModel(runtime)
+            result = worker.batch_generate(payload, channel, base_resources(), held)
         return result, runtime, channel
 
     def items(self, *specs):

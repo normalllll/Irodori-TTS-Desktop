@@ -52,7 +52,7 @@ export function laneTasks(tasks: Tasks): RunningTask[] {
 
 const FINAL_EVENTS = new Set(['result', 'error', 'cancelled'])
 // Describe the worker process, not the progress of a task.
-const SILENT_EVENTS = new Set(['sources', 'loaded'])
+const SILENT_EVENTS = new Set(['sources', 'loaded', 'unloaded'])
 
 function numberField(event: TaskEvent, field: string): number | undefined {
   const value = event[field]

@@ -2498,8 +2498,11 @@ class GenerationWorkerTests(unittest.TestCase):
         channel = payload.pop("channel", None) or FakeChannel()
         runtime = payload.pop("runtime", None) or FakeRuntime()
         with patch.object(worker, "runtime_sources", return_value={}):
-            _runtime, record = worker.synthesize(
-                payload, channel, resources or base_resources(), runtime
+            record = worker.synthesize(
+                payload,
+                channel,
+                resources or base_resources(),
+                worker.SpeechModel(runtime),
             )
         return Path(payload["output"]), record, runtime, channel
 
@@ -2547,7 +2550,8 @@ class GenerationWorkerTests(unittest.TestCase):
             patch.object(worker, "runtime_sources", return_value={}),
             patch.object(worker, "complete_checkpoint", return_value=True),
         ):
-            _runtime, record = worker.synthesize(payload, FakeChannel(), base_resources(), runtime)
+            held = worker.SpeechModel(runtime)
+            record = worker.synthesize(payload, FakeChannel(), base_resources(), held)
         self.assertEqual(runtime.requests[0].num_candidates, 1)
         self.assertNotIn("candidates", record)
 
@@ -2734,13 +2738,14 @@ class LowVramTests(unittest.TestCase):
             ),
             patch("torch.cuda.is_bf16_supported", return_value=True),
         ):
-            runtime, _ = worker.synthesize(payload, channel, resources, old)
-            self.assertIs(runtime, loaded)
+            held = worker.SpeechModel(old)
+            worker.synthesize(payload, channel, resources, held)
+            self.assertIs(held.runtime, loaded)
             self.assertTrue(old.unloaded)
             self.assertEqual(load.call_args.args[0].checkpoint, "low")
             # The same choice keeps the loaded model.
-            again, _ = worker.synthesize(payload, channel, resources, runtime)
-            self.assertIs(again, loaded)
+            worker.synthesize(payload, channel, resources, held)
+            self.assertIs(held.runtime, loaded)
             self.assertEqual(load.call_count, 1)
 
     def test_generating_refuses_a_model_without_the_watermark(self):
@@ -2760,7 +2765,7 @@ class LowVramTests(unittest.TestCase):
             patch("torch.cuda.is_bf16_supported", return_value=True),
             self.assertRaises(BusinessError),
         ):
-            worker.synthesize(payload, MagicMock(), base_resources(), None)
+            worker.synthesize(payload, MagicMock(), base_resources(), worker.SpeechModel())
         self.assertTrue(broken.unloaded)
 
     def test_generating_without_the_watermark_never_loads_silentcipher(self):
@@ -2787,9 +2792,10 @@ class LowVramTests(unittest.TestCase):
                 patch.object(inference_runtime.InferenceRuntime, "from_key", side_effect=load),
                 patch("torch.cuda.is_bf16_supported", return_value=True),
             ):
-                runtime, record = worker.synthesize(payload, FakeChannel(), base_resources(), None)
+                held = worker.SpeechModel()
+                record = worker.synthesize(payload, FakeChannel(), base_resources(), held)
         self.assertIs(built[0], worker.NoWatermark)
-        self.assertFalse(runtime.watermarker.ready)
+        self.assertFalse(held.runtime.watermarker.ready)
         self.assertFalse(record["watermark"])
         self.assertIs(inference_runtime.SilentCipherWatermarker, original)
 
@@ -2813,7 +2819,7 @@ class LowVramTests(unittest.TestCase):
             patch.object(worker, "split_text", side_effect=RuntimeError("loaded")),
             self.assertRaisesRegex(RuntimeError, "loaded"),
         ):
-            worker.synthesize(payload, MagicMock(), base_resources(), old)
+            worker.synthesize(payload, MagicMock(), base_resources(), worker.SpeechModel(old))
         self.assertTrue(old.unloaded)
         self.assertEqual(load.call_count, 1)
         self.assertTrue(loaded.watermark)
