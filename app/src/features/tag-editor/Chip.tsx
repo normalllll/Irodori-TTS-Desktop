@@ -32,7 +32,8 @@ export function Chip({
       {...props}
     >
       {dot && <i className={cn('block size-[7px] shrink-0', dot)} />}
-      <span className="truncate">{children}</span>
+      {/* The line height leaves room for descenders, which `truncate` would cut off. */}
+      <span className="truncate leading-[1.4]">{children}</span>
     </span>
   )
 }

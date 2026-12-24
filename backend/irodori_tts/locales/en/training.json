@@ -1,6 +1,6 @@
 {
   "base_does_not_match_run": "The run's model settings do not match its base model. Start a new training run.",
-  "base_needs_standard": "Training needs the standard model of {name}. Download it in Getting started.",
+  "base_needs_standard": "Training needs the standard model of {name}. Download it on the Start page.",
   "base_not_installed": "This run trains on {name}, which is not installed. {hint}",
   "batch_exceeds_the_number_of_available_training": "Batch size exceeds the number of training recordings. Reduce it or generate recommended parameters again.",
   "enter_a_name": "Enter a name",

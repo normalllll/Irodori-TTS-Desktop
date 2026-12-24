@@ -170,6 +170,7 @@ export function GuidancePanel({ loraModel }: { loraModel: ModelSettings }) {
             step={0.1}
             disabled={!ready}
             onValueChange={(value) => update(() => ({ [key]: value }))}
+            labelClassName="[&:lang(en)]:w-[84px]"
             className="[&_input]:h-7 [&_input]:font-display tight:[&_input]:h-[26px]"
           />
         ))}

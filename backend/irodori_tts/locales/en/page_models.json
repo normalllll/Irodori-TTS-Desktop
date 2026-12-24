@@ -140,7 +140,7 @@
   "no_recordings_hint": "Choose a folder with recordings of one speaker; they are transcribed automatically. You can also drop the folder here.",
   "no_sample": "No sample yet",
   "no_text": "(no text)",
-  "search": "Search projects and models",
+  "search": "Search models",
   "search_clear": "Clear the search",
   "sort_label": "Order: {order}",
   "sort_name": "Name",

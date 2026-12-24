@@ -83,7 +83,7 @@ class CatalogBase:
     # Peak GB a generation process holds with the standard checkpoint, the CUDA context
     # included: the higher of loading it and one short clip (about 6 s, no reference
     # recording), with the bf16 model and the codec on the card. A long clip with a reference
-    # needs more. Getting started offers a checkpoint for a card it fits.
+    # needs more. The Start page offers a checkpoint for a card it fits.
     generation_memory: float = 0.0
 
     def variant(self, key: str) -> Variant | None:
