@@ -197,6 +197,14 @@ describe('overall progress', () => {
     })
   })
 
+  it('keeps counting the shared files that came before a base model', () => {
+    const requested = { speech: 5e9 }
+    const progress = (step: number, total: number, current: string | null) =>
+      overallProgress({ step, total }, requested, new Set(), current).doneBytes
+    expect(progress(400, 400, null)).toBe(4e8)
+    expect(progress(100, 4600, 'speech')).toBe(5e8)
+  })
+
   it('falls back to the task when nothing was asked for here', () => {
     expect(overallProgress({ step: 5, total: 10 }, {}, new Set(), null)).toEqual({
       doneBytes: 5e6,

@@ -231,5 +231,10 @@ export function overallProgress(
     .filter((key) => installed.has(key) && key !== current)
     .reduce((sum, key) => sum + requestedBytes[key]!, 0)
   if (current === null || !installed.has(current)) doneBytes += currentBytes
+  // The size of a base model includes the files all of them share, which come first and are not
+  // in the total of the model's own download.
+  if (current !== null && !installed.has(current)) {
+    doneBytes += Math.max(0, (requestedBytes[current] ?? 0) - task.total * 1e6)
+  }
   return { doneBytes: Math.min(doneBytes, totalBytes), totalBytes }
 }
