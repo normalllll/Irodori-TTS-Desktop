@@ -843,6 +843,54 @@ class TranscriptionModelTests(ServerCase):
         answer = self.post(url, {"materials": ids, "replace_edited": True})
         self.assertEqual(self.payload(answer.json()["task_id"])["materials"], ids)
 
+    def test_new_cuts_remove_edited_recordings_only_when_agreed(self):
+        import numpy as np
+        import soundfile as sf
+
+        self.ready = {"whisper-large-v3"}
+        root = Path(self.get(f"/v1/projects/{self.pid}").json()["root"])
+        folder = Path(self.temp.name) / "long"
+        folder.mkdir()
+        sf.write(folder / "long.wav", np.full(16000 * 13, 0.1, dtype=np.float32), 16000)
+        (folder / "long.txt").write_text("長い台詞。", encoding="utf-8")
+        project = load_project(root)
+        clip = {
+            "id": "clip",
+            "file_name": "long_01.flac",
+            "path": "recordings/long_01.flac",
+            "source": str((folder / "long.wav").resolve()),
+            "segment": {"file": "long.wav", "start": 0.0, "end": 3.0, "sha256": "earlier"},
+            "text": "書いた",
+            "style_captions": [],
+            "included": True,
+            "edited": True,
+        }
+        project["materials"] = [clip, {**clip, "id": "heard", "edited": False}]
+        save_project(root, project)
+        url = f"/v1/projects/{self.pid}"
+        requests = {
+            f"{url}/transcribe": {"folder": str(folder), "split": True},
+            f"{url}/materials/import": {"folder": str(folder), "split": True},
+        }
+        for path, body in requests.items():
+            with self.subTest(path=path):
+                before = (root / "project.json").read_bytes()
+                for agreed in ({}, {"remove_edited": ["other"]}):
+                    refused = self.post(path, {**body, **agreed})
+                    self.assertEqual(refused.status_code, 409)
+                    self.assertEqual(
+                        refused.json()["error"],
+                        {"key": "asr.removes_edited_recordings", "params": {"count": 1}},
+                    )
+                    self.assertEqual(refused.json()["removes_edited"], ["clip"])
+                    self.assertIsNone(self.state.tasks.current)
+                    self.assertEqual((root / "project.json").read_bytes(), before)
+        for path, body in requests.items():
+            with self.subTest(path=path):
+                task = self.post(path, {**body, "remove_edited": ["clip"]}).json()["task_id"]
+                self.assertIn("clip", self.payload(task)["replaceable"])
+                self.finish_current()
+
     def test_a_transcription_carries_the_texts_it_was_allowed_to_replace(self):
         self.ready = {"whisper-large-v3"}
         self.post(f"/v1/projects/{self.pid}/materials/import", {"folder": str(FIXTURES)})

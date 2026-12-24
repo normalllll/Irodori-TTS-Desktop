@@ -32,7 +32,7 @@ from .catalog import (
     selection,
     usable_choice,
 )
-from .importing import run_import
+from .importing import edited_losses, run_import
 from .recognition import FIT_RESERVE_GB
 
 __all__ = [
@@ -48,6 +48,7 @@ __all__ = [
     "backend_for",
     "choice",
     "download_models",
+    "edited_losses",
     "install_addon",
     "installed",
     "launch_environment",

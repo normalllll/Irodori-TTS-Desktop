@@ -170,13 +170,20 @@ export const importRecordings = (
     csv,
     split = false,
     download = false,
-  }: { csv?: string | null; split?: boolean; download?: boolean } = {},
+    removeEdited = [],
+  }: {
+    csv?: string | null
+    split?: boolean
+    download?: boolean
+    removeEdited?: readonly string[]
+  } = {},
 ) =>
   api.post<Schema<'ImportResult'>>(`${project(id)}/materials/import`, {
     folder,
     csv: csv ?? null,
     split,
     download,
+    remove_edited: [...removeEdited],
   } satisfies Schema<'ImportRecordings'>)
 
 export const editRecording = (projectId: string, id: string, edit: Schema<'EditRecording'>) =>
@@ -202,7 +209,8 @@ export const setVoiceCaptions = (id: string, captions: string[]) =>
 
 /** Transcribes a folder into new recordings, or the given recordings again, with the saved
  * models as far as they are installed. `download` allows fetching what is missing first, and
- * `replaceEdited` replacing transcripts a person wrote or checked. */
+ * `replaceEdited` replacing transcripts a person wrote or checked. `removeEdited` names the
+ * recordings with such transcripts that importing the folder with other cuts may remove. */
 export const transcribe = (
   id: string,
   request: {
@@ -211,6 +219,7 @@ export const transcribe = (
     split?: boolean
     download?: boolean
     replaceEdited?: boolean
+    removeEdited?: readonly string[]
   },
 ) =>
   api.post<Schema<'TaskStarted'>>(`${project(id)}/transcribe`, {
@@ -219,6 +228,7 @@ export const transcribe = (
     split: request.split ?? false,
     download: request.download ?? false,
     replace_edited: request.replaceEdited ?? false,
+    remove_edited: [...(request.removeEdited ?? [])],
   } satisfies Schema<'TranscribeRequest'>)
 
 /** Preprocesses the included recordings; with `train`, the run is created and trained after. */

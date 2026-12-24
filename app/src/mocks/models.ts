@@ -80,6 +80,20 @@ function materials(prefix: string, lines: string[], count: number, start = 0): M
   })
 }
 
+/** The recordings here were cut with splitting on: importing without it replaces them, and the
+ * ones people edited go only when the request names them. */
+function removesEdited(project: MockProject, split?: boolean, agreed: string[] = []) {
+  const edited = project.materials.filter((item) => item.protected).map((item) => item.id)
+  if (split !== false || edited.every((id) => agreed.includes(id))) return null
+  return HttpResponse.json(
+    {
+      error: { key: 'asr.removes_edited_recordings', params: { count: edited.length } },
+      removes_edited: edited,
+    },
+    { status: 409 },
+  )
+}
+
 /** A recording's outline as the backend sends it: 200 (min, max) int8 pairs in base64, a few
  * syllable-like swells whose shape depends on the id. */
 function mockPeaks(item: Material): string {
@@ -1123,7 +1137,11 @@ export const modelsHandlers: HttpHandler[] = [
         materials?: string[] | null
         download?: boolean
         replace_edited?: boolean
+        split?: boolean
+        remove_edited?: string[]
       }
+      const refused = body.folder && removesEdited(project, body.split, body.remove_edited)
+      if (refused) return refused
       const { needed, check } = mockTranscription()
       if (needed.length && !body.download) {
         return HttpResponse.json(

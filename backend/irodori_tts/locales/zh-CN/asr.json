@@ -17,6 +17,7 @@
   "reading_progress": "正在读取录音 {step} / {total}",
   "reading_recordings": "正在读取录音",
   "saving_recordings": "正在保存录音",
+  "removes_edited_recordings": "这次导入会删除 {count} 条文本经过人工编辑或校对（或无法判断）的录音。请先确认可以删除，或改用之前的切分设置导入。",
   "split": "切分超过 12 秒的录音，并去除静音和噪声",
   "transcribing": "{name}：{step} / {total}",
   "unknown_backend": "未知的 ASR 模型：{name}",

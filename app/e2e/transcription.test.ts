@@ -91,6 +91,35 @@ describe('transcription', () => {
     await page.close()
   }, 60_000)
 
+  it('removes edited recordings with an import of other cuts only when told to', async () => {
+    const { page, errors, sent } = await open(recordings('p-yui'))
+    const importUncut = async () => {
+      await page.getByRole('main').getByRole('button', { name: 'Import recordings' }).last().click()
+      return page.getByRole('alertdialog')
+    }
+    await page.getByRole('main').getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitemcheckbox', { name: /^Split recordings/ }).click()
+    await page.keyboard.press('Escape')
+    let dialog = await importUncut()
+    await dialog.getByText('Delete 3 recordings edited by hand?').waitFor()
+    await shot(page, 'remove-edited')
+    // Cancel is what Enter answers.
+    await page.keyboard.press('Enter')
+    await dialog.waitFor({ state: 'detached' })
+    expect(sent('/transcribe').map(({ body }) => body.remove_edited)).toEqual([[]])
+
+    dialog = await importUncut()
+    await dialog.getByRole('button', { name: 'Delete and import' }).click()
+    await page.getByRole('status').getByText('Imported 3 recordings.').waitFor()
+    expect(sent('/transcribe').map(({ body }) => body.remove_edited)).toEqual([
+      [],
+      [],
+      ['yui-1', 'yui-2', 'yui-4'],
+    ])
+    expect(errors).toEqual([])
+    await page.close()
+  }, 60_000)
+
   it('says what an import brought and which files it skipped', async () => {
     const { page, errors } = await open(recordings('p-new'))
     await page.getByRole('main').getByRole('button', { name: 'Import recordings' }).last().click()

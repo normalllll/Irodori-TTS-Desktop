@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { startI18n } from '@/i18n'
@@ -38,6 +38,18 @@ describe('confirm', () => {
     const cancelled = ask('Again?')
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(await cancelled).toBe(false)
+  })
+
+  it('starts on Cancel when agreeing deletes something', async () => {
+    render(<ConfirmHost />)
+    const answer = ask('Delete them?', {
+      description: 'A long text. '.repeat(200),
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    expect(await answer).toBe(false)
   })
 
   it('treats Escape as cancel', async () => {

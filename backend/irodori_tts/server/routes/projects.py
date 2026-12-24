@@ -366,6 +366,9 @@ class ImportRecordings(BaseModel):
     split: bool = False
     # Cutting needs a transcription model: allows downloading one when none is installed.
     download: bool = False
+    # Recordings with a person's words the user agreed to lose, from the refusal's
+    # `removes_edited`.
+    remove_edited: list[str] = []
 
 
 class ImportResult(Project):
@@ -386,11 +389,15 @@ def import_recordings(state: State, project_id: str, body: ImportRecordings):
     cutting = {"check": asr.NO_CHECK, "download": body.download}
     if long:
         # Refused before anything is imported, so the recordings never stay uncut.
+        state.check_start({"kind": "transcribe"})
+        sources = {str(path.resolve()) for path in long}
+        replaceable = agreed_losses(
+            root, folder, body.remove_edited, split=True, only=sources, divided=True
+        )
         state.check_start(transcription_payload(state, root, {"folder": str(folder)}, **cutting))
     items = import_materials(root, folder, Path(body.csv) if body.csv else None)
     task = None
     if long:
-        sources = {str(path.resolve()) for path in long}
         given = {
             item["source"]: {"text": item["text"], "style_captions": item["style_captions"]}
             for item in items
@@ -401,10 +408,9 @@ def import_recordings(state: State, project_id: str, body: ImportRecordings):
             "split": True,
             "only": sorted(sources),
             "given": given,
-            # Their texts move on to the clips.
-            "replaceable": {
-                item["id"]: transcript_state(item) for item in items if item["source"] in given
-            },
+            # The texts of the whole recordings move on to their clips.
+            "replaceable": replaceable
+            | {item["id"]: transcript_state(item) for item in items if item["source"] in given},
         }
         task = state.start(transcription_payload(state, root, fields, **cutting))
     view = project_view(state, root)
@@ -412,6 +418,20 @@ def import_recordings(state: State, project_id: str, body: ImportRecordings):
     view["imported"] = [item for item in view["materials"] if item["id"] in ids]
     view["task_id"] = task and task["id"]
     return view
+
+
+def agreed_losses(root: Path, folder: Path, agreed: list[str], **options) -> dict[str, str]:
+    """The `transcript_state` of the recordings with a person's words that transcribing the
+    folder removes or writes over, once the user agreed to lose every one of them. Refused with
+    their ids otherwise."""
+    lost = asr.edited_losses(root, folder, **options)
+    if {item["id"] for item in lost} - set(agreed):
+        raise ApiError(
+            409,
+            t("asr.removes_edited_recordings", count=len(lost)),
+            removes_edited=[item["id"] for item in lost],
+        )
+    return {item["id"]: transcript_state(item) for item in lost}
 
 
 def long_recordings(folder: Path) -> list[Path]:
@@ -614,6 +634,9 @@ class TranscribeRequest(BaseModel):
     download: bool = False
     # Also replace transcripts a person wrote or checked, or that may be.
     replace_edited: bool = False
+    # For a folder: recordings with a person's words the user agreed to lose, from the
+    # refusal's `removes_edited`.
+    remove_edited: list[str] = []
 
 
 @router.post("/v1/projects/{project_id}/transcribe", response_model=TaskStarted)
@@ -636,6 +659,9 @@ def transcribe(state: State, project_id: str, body: TranscribeRequest):
         replaceable = {item["id"]: transcript_state(item) for item in found}
         if found:
             materials = [item["id"] for item in found]
+    else:
+        state.check_start({"kind": "transcribe"})
+        replaceable = agreed_losses(root, Path(body.folder), body.remove_edited, split=body.split)
     fields = {
         "folder": body.folder,
         "materials": materials,

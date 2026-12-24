@@ -11,10 +11,10 @@ import {
 } from '@/api/projects'
 import { confirm, confirmWithOption } from '@/components/ui/confirm'
 import { showError } from '@/components/ui/toasts'
-import { editedRecordings, withDownloadConsent } from './transcription'
+import { editedRecordings, withConsent } from './transcription'
 
 /** Importing and transcribing recordings of a project, asking first where it downloads models
- * or replaces what a person wrote. */
+ * or replaces or removes what a person wrote. */
 export function useTranscription(project: Project, split: boolean) {
   const { t } = useTranslation()
   const client = useQueryClient()
@@ -28,14 +28,12 @@ export function useTranscription(project: Project, split: boolean) {
     try {
       if (withTranscripts) {
         // Long recordings are cut after the import; their text is divided among the clips.
-        const result = await withDownloadConsent(t, (download) =>
-          importRecordings(project.id, folder, { csv, split, download }),
+        const result = await withConsent(t, (consent) =>
+          importRecordings(project.id, folder, { csv, split, ...consent }),
         )
         if (result?.imported.length === 0) showError(t('page_models.import_nothing'))
       } else {
-        await withDownloadConsent(t, (download) =>
-          transcribe(project.id, { folder, split, download }),
-        )
+        await withConsent(t, (consent) => transcribe(project.id, { folder, split, ...consent }))
       }
       refresh()
     } catch (error) {
@@ -77,7 +75,7 @@ export function useTranscription(project: Project, split: boolean) {
     const replaceEdited = await askToReplace(items)
     if (replaceEdited === null) return
     try {
-      await withDownloadConsent(t, (download) =>
+      await withConsent(t, ({ download }) =>
         transcribe(project.id, {
           materials: items.map((item) => item.id),
           download,

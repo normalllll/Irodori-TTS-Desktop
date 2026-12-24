@@ -1,5 +1,5 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
@@ -19,6 +19,7 @@ export function ConfirmHost() {
   // The question stays rendered while the dialog fades out.
   const [shown, setShown] = useState<ConfirmRequest | undefined>(next)
   const [option, setOption] = useState(false)
+  const cancel = useRef<HTMLButtonElement>(null)
   if (next && next !== shown) {
     setShown(next)
     setOption(false)
@@ -34,7 +35,11 @@ export function ConfirmHost() {
     <AlertDialog.Root open={Boolean(next)} onOpenChange={(open) => !open && answer(false)}>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className={cn(DIALOG_BACKDROP, ABOVE)} />
-        <AlertDialog.Popup className={cn(DIALOG_POPUP, ABOVE)}>
+        {/* Enter on a question that was not read must not delete anything. */}
+        <AlertDialog.Popup
+          initialFocus={shown?.danger ? cancel : undefined}
+          className={cn(DIALOG_POPUP, ABOVE)}
+        >
           <AlertDialog.Title className="m-0 text-lg font-bold break-words">
             {shown?.title}
           </AlertDialog.Title>
@@ -47,7 +52,9 @@ export function ConfirmHost() {
             <Checkbox label={shown.option.label} checked={option} onCheckedChange={setOption} />
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button onClick={() => answer(false)}>{t('ui.cancel')}</Button>
+            <Button ref={cancel} onClick={() => answer(false)}>
+              {t('ui.cancel')}
+            </Button>
             <Button
               variant={shown?.danger ? 'destructive' : 'primary'}
               disabled={shown?.option?.required && !option}

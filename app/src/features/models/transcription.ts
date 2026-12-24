@@ -17,12 +17,16 @@ export interface NeededDownload {
   size: number
 }
 
-/** What the backend refused to download unasked, when that is why the request failed. */
-export function neededDownloads(error: unknown): NeededDownload[] | null {
+/** A list a refusal carries under `key`, when that is why the request failed. */
+function refusedList(error: unknown, key: string): unknown[] | null {
   if (!(error instanceof ApiError) || error.status !== 409) return null
-  const needed = (error.body as { needs_download?: unknown } | null | undefined)?.needs_download
-  return Array.isArray(needed) && needed.length ? (needed as NeededDownload[]) : null
+  const list = (error.body as Record<string, unknown> | null | undefined)?.[key]
+  return Array.isArray(list) && list.length ? list : null
 }
+
+/** What the backend refused to download unasked, when that is why the request failed. */
+export const neededDownloads = (error: unknown) =>
+  refusedList(error, 'needs_download') as NeededDownload[] | null
 
 /** Lists downloads by name and size and asks for them. */
 export function confirmDownload(
@@ -43,22 +47,49 @@ export function confirmDownload(
   })
 }
 
-/** Runs a request that may need models that are not installed: when the backend says so, asks,
- * and repeats it with the agreement. Undefined when the user declines. */
-export async function withDownloadConsent<T>(
+/** What the user agreed to before a transcription. */
+export interface Consent {
+  /** Downloading the models that are missing. */
+  download: boolean
+  /** Losing these recordings, whose text a person wrote or checked, or may have. */
+  removeEdited: readonly string[]
+}
+
+/** Runs a request that may need models that are not installed, or remove recordings people
+ * edited: when the backend says so, asks, and repeats it with the agreement. Undefined when the
+ * user declines. */
+export async function withConsent<T>(
   t: TFunction,
-  request: (download: boolean) => Promise<T>,
+  request: (consent: Consent) => Promise<T>,
 ): Promise<T | undefined> {
-  try {
-    return await request(false)
-  } catch (error) {
-    const needed = neededDownloads(error)
-    if (!needed) throw error
-    const agreed = await confirmDownload(t, needed, {
-      hint: t('page_models.download_choose_hint'),
-      confirmLabel: t('page_models.download_and_transcribe'),
-    })
-    return agreed ? request(true) : undefined
+  let consent: Consent = { download: false, removeEdited: [] }
+  for (;;) {
+    try {
+      return await request(consent)
+    } catch (error) {
+      const needed = consent.download ? null : neededDownloads(error)
+      const { removeEdited } = consent
+      const removed = refusedList(error, 'removes_edited') as string[] | null
+      if (removed?.some((id) => !removeEdited.includes(id))) {
+        const agreed = await confirm({
+          title: t('page_models.remove_edited_title', { count: removed.length }),
+          description: t('page_models.remove_edited_description', { count: removed.length }),
+          confirmLabel: t('page_models.remove_edited_confirm'),
+          danger: true,
+        })
+        if (!agreed) return undefined
+        consent = { ...consent, removeEdited: removed }
+      } else if (needed) {
+        const agreed = await confirmDownload(t, needed, {
+          hint: t('page_models.download_choose_hint'),
+          confirmLabel: t('page_models.download_and_transcribe'),
+        })
+        if (!agreed) return undefined
+        consent = { ...consent, download: true }
+      } else {
+        throw error
+      }
+    }
   }
 }
 

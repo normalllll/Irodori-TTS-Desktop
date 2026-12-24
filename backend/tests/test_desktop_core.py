@@ -2201,6 +2201,48 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             ["依頼の後に直した", "もう一度直した", "これも直した"],
         )
 
+    def test_agreed_cuts_go_even_when_nothing_is_left_to_transcribe(self):
+        calls, patched = self.fake_backends()
+        with patched:
+            self.run_import()
+            clips = load_project(self.root)["materials"]
+            # The same files once more, whole: both kinds are in the project now.
+            whole = asr.run_import(
+                {"project": str(self.root), "folder": str(self.folder), "main": "qwen3-asr"}
+                | {"check": None, "split": False},
+                RecordingChannel(),
+                models={key: {} for key in asr.BACKEND_KEYS},
+            )
+        self.assertGreater(whole["imported"], 0)
+        project = load_project(self.root)
+        have = {item["id"] for item in project["materials"]}
+        back = [item for item in clips if item.get("segment") and item["id"] not in have]
+        self.assertGreater(len(back), 1)
+        for item in back:
+            (self.root / item["path"]).write_bytes(b"clip")
+            item["edited"] = True
+        project["materials"] += back
+        save_project(self.root, project)
+
+        def lost():
+            return importing.edited_losses(self.root, self.folder, split=False)
+
+        self.assertEqual({item["id"] for item in lost()}, {item["id"] for item in back})
+        agreed = {item["id"]: transcript_state(item) for item in lost()}
+        # Not agreed: all stay.
+        calls.clear()
+        with patched:
+            result, _ = self.run_import(check=None, split=False)
+        self.assertEqual((result["imported"], result["kept"]), (0, len(back)))
+        self.assertEqual(len(load_project(self.root)["materials"]), len(have) + len(back))
+        with patched:
+            result, _ = self.run_import(check=None, split=False, replaceable=agreed)
+        self.assertEqual((result["imported"], result["kept"], calls), (0, 0, []))
+        after = {item["id"] for item in load_project(self.root)["materials"]}
+        self.assertEqual(after, have)
+        self.assertFalse(any((self.root / item["path"]).exists() for item in back))
+        self.assertEqual(lost(), [])
+
     def test_a_text_edited_while_it_is_transcribed_is_kept(self):
         _calls, patched = self.fake_backends()
         with patched:
@@ -2290,6 +2332,70 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             sorted(i["file_name"] for i in items), ["long.wav", "short.wav", "sub/clip.wav"]
         )
         self.assertFalse(any((self.root / i["path"]).exists() for i in cuts))
+
+    def test_importing_again_with_other_cuts_removes_edited_texts_only_when_agreed(self):
+        _calls, patched = self.fake_backends()
+        with patched:
+            self.run_import()
+        cuts = [i for i in load_project(self.root)["materials"] if i.get("segment")]
+        edit_material(self.root, cuts[0]["id"], text="直しました", style_captions=[], included=True)
+        before = load_project(self.root)["materials"]
+        edited = next(i for i in before if i["id"] == cuts[0]["id"])
+        lost = asr.edited_losses(self.root, self.folder, split=False)
+        self.assertEqual([i["id"] for i in lost], [edited["id"]])
+        self.assertEqual(asr.edited_losses(self.root, self.folder, split=True), [])
+
+        # Not agreed, or edited since: the file keeps all of its recordings.
+        for agreed in ({}, {edited["id"]: "earlier"}):
+            with patched:
+                result, _ = self.run_import(split=False, replaceable=agreed)
+            self.assertEqual((result["kept"], result["replaced"]), (1, []))
+            self.assertEqual(load_project(self.root)["materials"], before)
+
+        with patched:
+            result, _ = self.run_import(
+                split=False, replaceable={edited["id"]: transcript_state(edited)}
+            )
+        self.assertEqual(sorted(result["replaced"]), sorted(i["id"] for i in cuts))
+        self.assertEqual(result["kept"], 0)
+        self.assertFalse(any(i.get("segment") for i in load_project(self.root)["materials"]))
+
+    def test_an_edited_text_is_asked_about_when_its_file_changed(self):
+        _calls, patched = self.fake_backends()
+        with patched:
+            self.run_import()
+        short = next(
+            i for i in load_project(self.root)["materials"] if i["file_name"] == "short.wav"
+        )
+        edit_material(self.root, short["id"], text="直しました", style_captions=[], included=True)
+        self.assertEqual(asr.edited_losses(self.root, self.folder, split=True), [])
+        sf.write(self.folder / "short.wav", tone(4), 16000)
+        lost = asr.edited_losses(self.root, self.folder, split=True)
+        self.assertEqual([i["id"] for i in lost], [short["id"]])
+        with patched:
+            result, _ = self.run_import()
+        self.assertEqual(result["kept"], 1)
+        kept = next(i for i in load_project(self.root)["materials"] if i["id"] == short["id"])
+        self.assertEqual(kept["text"], "直しました")
+
+    def test_a_cut_edited_while_the_folder_is_imported_again_is_not_removed(self):
+        _calls, patched = self.fake_backends()
+        with patched:
+            self.run_import()
+        cut = next(i for i in load_project(self.root)["materials"] if i.get("segment"))
+
+        def edited_meanwhile(units, *_args, **_options):
+            edit_material(
+                self.root, cut["id"], text="途中で直した", style_captions=[], included=True
+            )
+            return [["新しい"] * len(units)]
+
+        with patch.object(importing, "transcribe_units", side_effect=edited_meanwhile):
+            result, _ = self.run_import(check=None, split=False)
+        items = {i["id"]: i for i in load_project(self.root)["materials"]}
+        self.assertEqual(items[cut["id"]]["text"], "途中で直した")
+        self.assertTrue((self.root / items[cut["id"]]["path"]).is_file())
+        self.assertEqual(result["kept"], 1)
 
     def test_import_transcribes_segments_flags_and_keeps_edits_on_reimport(self):
         calls, patched = self.fake_backends()

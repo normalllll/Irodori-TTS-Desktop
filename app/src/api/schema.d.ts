@@ -2428,6 +2428,11 @@ export interface components {
        * @default false
        */
       download: boolean
+      /**
+       * Remove Edited
+       * @default []
+       */
+      remove_edited: string[]
     }
     /** ImportResult */
     ImportResult: {
@@ -3365,6 +3370,11 @@ export interface components {
        * @default false
        */
       replace_edited: boolean
+      /**
+       * Remove Edited
+       * @default []
+       */
+      remove_edited: string[]
     }
     /**
      * UnavailableProject

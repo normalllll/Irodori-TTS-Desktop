@@ -17,6 +17,7 @@
   "reading_progress": "Reading recordings {step} / {total}",
   "reading_recordings": "Reading recordings",
   "saving_recordings": "Saving recordings",
+  "removes_edited_recordings": "This import removes {count} recordings whose text was edited or reviewed by hand, or may have been. Confirm that they can be deleted, or import the folder with the split setting used before.",
   "split": "Split recordings over 12 s, removing silence and noise",
   "transcribing": "{name}: {step} / {total}",
   "unknown_backend": "Unknown ASR model: {name}",

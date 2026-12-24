@@ -21,6 +21,7 @@ from irodori_tts.desktop.materials import (
     import_transcribed,
     place_transcribing,
     record_transcripts,
+    text_protected,
     text_replaceable,
 )
 from irodori_tts.desktop.messages import BusinessError, error_message, fmt, t
@@ -142,6 +143,93 @@ def segment_name(relative: str, number: int) -> str:
     return path.with_name(f"{path.stem}_{number:02d}.flac").as_posix()
 
 
+def audio_files(folder: Path, only: set[str] | None = None) -> list[Path]:
+    """The recordings in a folder; `only` keeps the ones with these resolved paths."""
+    found = sorted(
+        p for p in folder.rglob("*") if p.suffix.lower() in AUDIO_SUFFIXES and p.is_file()
+    )
+    return found if only is None else [p for p in found if str(p.resolve()) in only]
+
+
+def read_cuts(original: Path, split: bool):
+    """(samples, rate, length in samples, cuts) of a file. The samples are None unless
+    splitting looked at them, and the cuts None when the file stays one recording."""
+    if not split:
+        # The header is enough; the audio is decoded while the recognizers run.
+        info = sf.info(original)
+        return None, info.samplerate, info.frames, None
+    data, rate = sf.read(original, dtype="float32", always_2d=True)
+    cuts = split_points(data.mean(axis=1), rate)
+    return data, rate, len(data), None if cuts == [(0.0, len(data) / rate)] else cuts
+
+
+def file_segments(relative: str, checksum: str, cuts) -> list[dict | None]:
+    """What the recordings made from a file say about their place in it; None is all of it."""
+    if cuts is None:
+        return [None]
+    return [
+        {"file": relative, "start": round(start, 3), "end": round(end, 3), "sha256": checksum}
+        for start, end in cuts
+    ]
+
+
+def superseded(items: Iterable[dict], source: str, segments: list, divided: bool) -> list[dict]:
+    """The recordings an earlier import made from `source` otherwise (another split, or the
+    file has changed since), which this import's cuts take the place of. A whole recording
+    whose text is `divided` among its clips stays when there are none."""
+    return [
+        item
+        for item in items
+        if item.get("source") == source
+        and item.get("segment") not in segments
+        and not (divided and not segments and not item.get("segment"))
+    ]
+
+
+def overwritten(items: Iterable[dict], source: str, segments: list, checksum: str) -> list[dict]:
+    """The whole recordings of `source` that get a new transcript because the file changed."""
+    return [
+        item
+        for item in items
+        if None in segments
+        and item.get("source") == source
+        and not item.get("segment")
+        and item.get("sha256") != checksum
+    ]
+
+
+def edited_losses(
+    root: Path,
+    folder: Path,
+    *,
+    split: bool,
+    only: set[str] | None = None,
+    divided: bool = False,
+) -> list[dict]:
+    """The recordings with a person's words that transcribing this folder would remove or write
+    over. Only files such recordings came from are read. With `divided`, the text of a whole
+    recording moves on to its clips and is not lost."""
+    items = [item for item in load_project(root)["materials"] if text_protected(item)]
+    if divided:
+        items = [item for item in items if item.get("segment")]
+    sources = {item.get("source") for item in items}
+    lost = []
+    for original in audio_files(folder, only):
+        source = str(original.resolve())
+        if source not in sources:
+            continue
+        try:
+            _data, _rate, _samples, cuts = read_cuts(original, split)
+        except Exception:
+            # The import leaves out a file it cannot read, and what came from it stays.
+            continue
+        checksum = digest(original)
+        segments = file_segments(original.relative_to(folder).as_posix(), checksum, cuts)
+        lost += superseded(items, source, segments, divided)
+        lost += overwritten(items, source, segments, checksum)
+    return lost
+
+
 def prepare_units(
     root: Path,
     folder: Path,
@@ -150,6 +238,7 @@ def prepare_units(
     split: bool,
     only: set[str] | None = None,
     given: dict[str, dict] | None = None,
+    agreed: dict[str, str] | None = None,
     cancel: Callable[[], bool] | None = None,
     progress: Callable[[int, int], None] | None = None,
 ) -> tuple[list[dict], dict]:
@@ -159,18 +248,17 @@ def prepare_units(
     commit. Recordings the project already has with a transcript are skipped, so importing the
     same folder again never overwrites edits. `only` keeps the files with these resolved paths;
     `given` holds, by resolved path, the transcript and style captions a file came with, which
-    its segments divide among themselves (`given`, `piece` on each unit)."""
-    given = given or {}
+    its segments divide among themselves (`given`, `piece` on each unit).
+
+    A file whose new cuts would cost a person's words is left as it is, unless `agreed` covers
+    those texts as they are now (`text_replaceable`)."""
+    given, agreed = given or {}, agreed or {}
     project = load_project(root)
     known = {}
     for item in project["materials"]:
         key = (item.get("source"), json.dumps(item.get("segment"), sort_keys=True))
         known[key] = item
-    candidates = sorted(
-        p for p in folder.rglob("*") if p.suffix.lower() in AUDIO_SUFFIXES and p.is_file()
-    )
-    if only is not None:
-        candidates = [p for p in candidates if str(p.resolve()) in only]
+    candidates = audio_files(folder, only)
     if not candidates:
         raise BusinessError(t("materials.no_supported_recordings_in_the_selected_folder"))
     units: list[dict] = []
@@ -189,14 +277,7 @@ def prepare_units(
         relative = original.relative_to(folder).as_posix()
         source = str(original.resolve())
         try:
-            # Splitting looks at the samples; otherwise the header is enough, and the audio is
-            # decoded while the recognizers run.
-            if split:
-                data, rate = sf.read(original, dtype="float32", always_2d=True)
-                samples = len(data)
-            else:
-                info = sf.info(original)
-                samples, rate = info.frames, info.samplerate
+            data, rate, samples, cuts = read_cuts(original, split)
         except Exception as exc:
             unreadable.append(relative)
             problem = problem or BusinessError(
@@ -204,43 +285,35 @@ def prepare_units(
                 + fmt(f" ({relative})")
             )
             continue
-        whole = [(0.0, samples / rate)]
-        cuts = split_points(data.mean(axis=1), rate) if split else whole
         checksum = digest(original)
-        if cuts == whole:
+        segments = file_segments(relative, checksum, cuts)
+        gone = superseded(project["materials"], source, segments, source in given)
+        changed = overwritten(project["materials"], source, segments, checksum)
+        edited = [item for item in gone + changed if not text_replaceable(item, agreed)]
+        if edited:
+            stats["kept"] += len(edited)
+            continue
+        replaced += [item["id"] for item in gone]
+        if cuts is None:
             pieces = [(None, original, None, model_length(samples, rate), relative)]
         else:
             # A long recording keeps only its clips: pauses between them and stretches with
             # no speech are left out, possibly the whole file.
             stats["split_files"] += 1
             pieces = []
-            for number, (start, end) in enumerate(cuts, 1):
+            for number, ((start, end), segment) in enumerate(zip(cuts, segments, strict=True), 1):
                 piece = data[round(start * rate) : round(end * rate)]
                 target = staging / f"{identity()}.flac"
                 sf.write(target, piece, rate, format="FLAC", subtype="PCM_16")
                 pieces.append(
                     (
-                        {
-                            "file": relative,
-                            "start": round(start, 3),
-                            "end": round(end, 3),
-                            "sha256": checksum,
-                        },
+                        segment,
                         target,
                         True,
                         model_length(len(piece), rate),
                         segment_name(relative, number),
                     )
                 )
-        # Recordings an earlier import cut from this file differently (another split, or the
-        # file has changed since) are replaced by this import's cuts.
-        cuts_now = {json.dumps(piece[0], sort_keys=True) for piece in pieces}
-        replaced += [
-            item["id"]
-            for item in project["materials"]
-            if item.get("source") == source
-            and json.dumps(item.get("segment"), sort_keys=True) not in cuts_now
-        ]
         before = len(units)
         for piece, (segment, audio, moved, length, name) in enumerate(pieces):
             existing = known.get((source, json.dumps(segment, sort_keys=True)))
@@ -471,6 +544,7 @@ def run_import(
                 split=bool(payload.get("split", True)),
                 only=set(only) if only is not None else None,
                 given=payload.get("given"),
+                agreed=agreed,
                 cancel=channel.stopped,
                 progress=reading,
             )
@@ -540,7 +614,11 @@ def run_import(
             placed = False
             print(f"[timing] saving {time.perf_counter() - saving:.2f} s", flush=True)
         else:
-            items = []
+            # All texts are there already; earlier cuts of the files may be as well.
+            items, kept = import_transcribed(
+                root, [], replaced=stats.get("replaced", ()), agreed=agreed
+            )
+            stats["kept"] += kept
     except BaseException:
         if placed:
             try:
