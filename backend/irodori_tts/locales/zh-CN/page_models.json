@@ -189,7 +189,6 @@
   "previous": "上一条",
   "progress_items": "{step} / {total}",
   "project_actions": "项目操作",
-  "project_missing": "找不到这个项目或模型",
   "project_package": "项目包",
   "recommend_again": "重新计算",
   "recommend_failed": "无法计算推荐参数",

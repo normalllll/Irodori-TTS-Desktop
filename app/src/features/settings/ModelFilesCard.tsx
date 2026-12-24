@@ -90,7 +90,9 @@ export function ModelFilesCard() {
           }))}
         />
       ) : (
-        <p className="m-0 text-[13px] text-muted">{t('page_settings.not_installed')}</p>
+        resources && (
+          <p className="m-0 text-[13px] text-muted">{t('page_settings.not_installed')}</p>
+        )
       )}
       <Row
         label={t('page_settings.cache')}

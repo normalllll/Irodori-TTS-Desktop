@@ -72,12 +72,17 @@ export function projectStateText(t: TFunction, state: ProjectState): string {
   }
 }
 
+/** Where an imported LoRA model comes from: the project it was saved from, or a file. */
+export function loraModelSourceText(t: TFunction, loraModel: LoraModel): string {
+  return loraModel.project_name
+    ? t('page_models.saved_from', { name: loraModel.project_name })
+    : t('page_models.model_pack')
+}
+
 /** The steps come first: a long name after them may be cut off. */
 export function loraModelStateText(t: TFunction, loraModel: LoraModel): string {
   const step = loraModel.step ? t('page_models.steps_value', { step: loraModel.step }) : null
-  const source = loraModel.project_name
-    ? t('page_models.saved_from', { name: loraModel.project_name })
-    : t('page_models.model_pack')
+  const source = loraModelSourceText(t, loraModel)
   return step ? `${step} · ${source}` : source
 }
 
@@ -86,7 +91,7 @@ interface ListProps {
   loraModels: readonly LoraModel[]
   selected: string | undefined
   onSelect: (key: ModelKey) => void
-  onCreate: () => void
+  onCreate?: () => void
   /** The lists are still loading: an empty one says nothing yet. */
   loading?: boolean
 }
@@ -507,10 +512,12 @@ export function ModelList({
         <h1 className="m-0 min-w-0 flex-1 truncate font-display text-[21px] leading-9 font-extrabold">
           {t('page_models.title')}
         </h1>
-        <Button variant="primary" size="pill" className="h-[30px] px-3" onClick={onCreate}>
-          <Add16Regular aria-hidden />
-          {t('page_models.new')}
-        </Button>
+        {onCreate && (
+          <Button variant="primary" size="pill" className="h-[30px] px-3" onClick={onCreate}>
+            <Add16Regular aria-hidden />
+            {t('page_models.new')}
+          </Button>
+        )}
       </div>
       <div className="flex items-center gap-1.5 pr-1 pb-2 pl-1">
         <SearchField />
@@ -680,20 +687,22 @@ export function ModelMenu({
         {searching && sections.every((section) => section.entries.length === 0) && (
           <p className="m-0 px-2.5 py-1 text-xs text-muted">{t('page_models.no_match')}</p>
         )}
-        <div className="mx-2 my-1 h-px shrink-0 bg-fill-strong" />
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(false)
-            onCreate()
-          }}
-          className={cn(
-            LIST_ITEM,
-            'w-full border-0 bg-transparent text-left text-fg hover:bg-accent-soft',
-          )}
-        >
-          {t('page_models.new_model')}
-        </button>
+        {onCreate && <div className="mx-2 my-1 h-px shrink-0 bg-fill-strong" />}
+        {onCreate && (
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              onCreate()
+            }}
+            className={cn(
+              LIST_ITEM,
+              'w-full border-0 bg-transparent text-left text-fg hover:bg-accent-soft',
+            )}
+          >
+            {t('page_models.new_model')}
+          </button>
+        )}
       </Popover>
       {editor.dialog}
       {actions.dialog}

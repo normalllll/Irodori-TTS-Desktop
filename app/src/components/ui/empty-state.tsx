@@ -7,14 +7,24 @@ export interface EmptyStateProps {
   description?: ReactNode
   /** Usually the button that creates the first item. */
   action?: ReactNode
+  /** `start` begins at the top left, for a text that has a whole page to itself. */
+  align?: 'center' | 'start'
   className?: string
 }
 
-export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+  align = 'center',
+  className,
+}: EmptyStateProps) {
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-col items-center justify-center gap-2 p-6 text-center',
+        'flex min-w-0 flex-col gap-2',
+        align === 'center' ? 'items-center justify-center p-6 text-center' : 'items-start pt-2',
         className,
       )}
     >
@@ -25,7 +35,11 @@ export function EmptyState({ icon, title, description, action, className }: Empt
       )}
       <p className="m-0 text-sm font-bold break-words">{title}</p>
       {description && <p className="m-0 max-w-96 text-xs break-words text-muted">{description}</p>}
-      {action && <div className="mt-1.5 flex flex-wrap justify-center gap-2">{action}</div>}
+      {action && (
+        <div className={cn('mt-1.5 flex flex-wrap gap-2', align === 'center' && 'justify-center')}>
+          {action}
+        </div>
+      )}
     </div>
   )
 }

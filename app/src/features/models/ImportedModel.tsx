@@ -17,7 +17,7 @@ import { loraModelAvatar } from '@/features/avatars/avatar'
 import { HeaderAvatar } from '@/features/avatars/HeaderAvatar'
 import { MiniWaveform } from '@/features/audio/MiniWaveform'
 import { useBusy } from './data'
-import { loraModelStateText } from './ModelList'
+import { loraModelSourceText, loraModelStateText } from './ModelList'
 import { formatLearningRate } from './state'
 import { PlayButton, SectionLabel, WELL } from './ui'
 import { useModelActions } from './useModelActions'
@@ -86,7 +86,7 @@ export function ImportedModel({
       : null
   const parameters = Object.entries(loraModel.parameters ?? {})
   const details: [string, string][] = [
-    [t('page_models.detail_source'), loraModelStateText(t, loraModel)],
+    [t('page_models.detail_source'), loraModelSourceText(t, loraModel)],
     [
       t('page_models.detail_steps'),
       loraModel.step ? t('page_models.steps_value', { step: loraModel.step }) : '–',

@@ -26,7 +26,7 @@ export function PageError({ error, reset }: ErrorComponentProps) {
   return (
     <div role="alert" className="flex h-full min-w-0">
       <EmptyState
-        className="flex-1 rounded-panel bg-surface"
+        align="start"
         title={t('app_shell.page_error_title')}
         description={t('app_shell.page_error_hint')}
         action={

@@ -321,6 +321,45 @@ describe('a project without recordings', () => {
   }, 60_000)
 })
 
+/** Opens the page with a backend whose lists of projects and LoRA models answer as given. */
+async function openWithLists(status: number, body: unknown) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' })
+  await page.addInitScript(
+    ([status, body]) => {
+      const original = window.fetch
+      window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+        const { pathname } = new URL(input instanceof Request ? input.url : input, location.href)
+        return pathname === '/v1/projects' || pathname === '/v1/lora-models'
+          ? Promise.resolve(Response.json(body, { status }))
+          : original(input, init)
+      }) as typeof fetch
+    },
+    [status, body] as const,
+  )
+  await page.goto(new URL('/models', server.url).href)
+  return page
+}
+
+describe('a page without models', () => {
+  it('offers one button that makes the first project', async () => {
+    const page = await openWithLists(200, { projects: [], lora_models: [] })
+    await page.getByText('暂无项目或 LoRA 模型').waitFor()
+    expect(await page.getByRole('main').getByRole('button', { name: /^新建/ }).count()).toBe(1)
+    await page.close()
+  }, 60_000)
+
+  it('does not call the lists empty when they could not be read', async () => {
+    const page = await openWithLists(500, { error: { key: 'worker.unexpected_error' } })
+    await page.getByRole('button', { name: '重试' }).waitFor({ timeout: 30_000 })
+    await page
+      .getByText(/^发生了意外错误/)
+      .first()
+      .waitFor()
+    expect(await page.getByText('暂无', { exact: false }).count()).toBe(0)
+    await page.close()
+  }, 60_000)
+})
+
 describe('fit', () => {
   const states = [
     ['recordings', '?model=project:p-yui&step=recordings', '导入录音'],

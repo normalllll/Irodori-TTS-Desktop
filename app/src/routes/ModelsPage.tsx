@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { apiErrorMessage } from '@/api/messages'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useBusy, useModelsRefresh, useProjects, useLoraModels } from '@/features/models/data'
@@ -32,8 +33,18 @@ export function ModelsPage() {
   const navigate = useNavigate({ from: '/models' })
   const root = useRef<HTMLDivElement>(null)
   const narrow = useWidth(root) < NARROW
-  const { data: projects, isPending: projectsPending } = useProjects()
-  const { data: loraModels = [], isPending: loraModelsPending } = useLoraModels()
+  const {
+    data: projects,
+    isPending: projectsPending,
+    error: projectsError,
+    refetch: refetchProjects,
+  } = useProjects()
+  const {
+    data: loraModels = [],
+    isPending: loraModelsPending,
+    error: loraModelsError,
+    refetch: refetchLoraModels,
+  } = useLoraModels()
   const busy = useBusy()
   useModelsRefresh()
 
@@ -47,7 +58,8 @@ export function ModelsPage() {
     !!key &&
     ((key.startsWith('project:') && projects?.some((project) => `project:${project.id}` === key)) ||
       (key.startsWith('lora:') && loraModels.some((loraModel) => `lora:${loraModel.id}` === key)))
-  const loaded = !projectsPending && !loraModelsPending
+  const error = projectsError ?? loraModelsError
+  const loaded = !projectsPending && !loraModelsPending && !error
   const selected = exists(search.model) ? search.model : loaded ? fallback : search.model
   const step: ModelStep = search.step ?? 'recordings'
 
@@ -78,7 +90,8 @@ export function ModelsPage() {
     loraModels,
     selected,
     onSelect: select,
-    onCreate: openCreate,
+    // Without any model the page itself holds the button that makes the first one.
+    onCreate: loaded && !selected ? undefined : openCreate,
     loading: !loaded,
   }
   const menu = narrow ? <ModelMenu {...listProps} /> : undefined
@@ -102,11 +115,27 @@ export function ModelsPage() {
           />
         ) : loraModel ? (
           <ImportedModel key={loraModel.id} loraModel={loraModel} narrowMenu={menu} />
+        ) : error ? (
+          <>
+            {menu && <div>{menu}</div>}
+            <EmptyState
+              align="start"
+              title={apiErrorMessage(t, error)}
+              action={
+                <Button
+                  size="pill"
+                  onClick={() => void Promise.all([refetchProjects(), refetchLoraModels()])}
+                >
+                  {t('page_start.retry')}
+                </Button>
+              }
+            />
+          </>
         ) : loaded ? (
           <>
             {menu && <div>{menu}</div>}
             <EmptyState
-              className="flex-1"
+              align="start"
               title={t('page_models.empty_title')}
               description={t('page_models.empty_hint')}
               action={

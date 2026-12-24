@@ -342,18 +342,20 @@ export function PreprocessStep({
       >
         <div className="flex items-center gap-2">
           <SectionLabel>{t('page_models.issues_label')}</SectionLabel>
-          <button
-            type="button"
-            disabled={busy || !issues.some((issue) => issue.material_id)}
-            onClick={() =>
-              void exclude(
-                issues.flatMap((issue) => (issue.material_id ? [issue.material_id] : [])),
-              )
-            }
-            className="border-0 bg-transparent p-0 text-xs font-bold text-accent-text underline disabled:text-faint disabled:no-underline"
-          >
-            {t('page_models.exclude_all')}
-          </button>
+          {issues.some((issue) => issue.material_id) && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void exclude(
+                  issues.flatMap((issue) => (issue.material_id ? [issue.material_id] : [])),
+                )
+              }
+              className="border-0 bg-transparent p-0 text-xs font-bold text-accent-text underline disabled:text-faint disabled:no-underline"
+            >
+              {t('page_models.exclude_all')}
+            </button>
+          )}
         </div>
         <div role="list" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
           {issues.length === 0 && (
@@ -398,13 +400,15 @@ export function PreprocessStep({
         </div>
         <dl className="m-0 grid shrink-0 grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 pt-2 text-[12.5px]">
           <dt className="text-muted">{t('page_models.stat_included')}</dt>
-          <dd className="m-0 font-bold tabular-nums">
+          <dd className="m-0 text-right font-bold tabular-nums">
             {t('page_models.count_recordings', { count: included.length })}
           </dd>
           <dt className="text-muted">{t('page_models.stat_duration')}</dt>
-          <dd className="m-0 font-bold tabular-nums">{t('page_models.duration', duration)}</dd>
+          <dd className="m-0 text-right font-bold tabular-nums">
+            {t('page_models.duration', duration)}
+          </dd>
           <dt className="text-muted">{t('page_models.stat_excluded')}</dt>
-          <dd className="m-0 font-bold tabular-nums">
+          <dd className="m-0 text-right font-bold tabular-nums">
             {t('page_models.count_recordings', {
               count: project.materials.length - included.length,
             })}

@@ -2,6 +2,7 @@ import { MoreHorizontal20Regular } from '@fluentui/react-icons'
 import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { apiErrorMessage } from '@/api/messages'
 import { projectQuery } from '@/api/projects'
 import { runListQuery } from '@/api/training'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -40,7 +41,12 @@ export function ProjectView({
   const actions = useModelActions()
 
   if (error) {
-    return <EmptyState className="flex-1" title={t('page_models.project_missing')} />
+    return (
+      <>
+        {narrowMenu && <div>{narrowMenu}</div>}
+        <EmptyState align="start" title={apiErrorMessage(t, error)} />
+      </>
+    )
   }
   if (!project) return <div className="flex-1" aria-busy />
 
