@@ -62,10 +62,10 @@ export function StepBar({
   return (
     <div
       ref={room}
-      // The room asks for the labelled bar's width, so the name beside it, which shrinks far more
-      // readily, elides before the labels give way.
+      // The room asks for the width of the labelled bar and gives it up before the run pills do;
+      // the labels go when it gets less.
       style={{ flexBasis: full }}
-      className="flex min-w-[150px] flex-1 xl:min-w-max xl:shrink-0 xl:basis-auto"
+      className="flex min-w-[150px] flex-1 max-xl:shrink-[9999] xl:min-w-max xl:shrink-0 xl:basis-auto"
     >
       <nav
         ref={bar}

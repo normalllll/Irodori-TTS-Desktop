@@ -85,8 +85,9 @@ export function ProjectView({
       {/* One row: long names elide, and the step bar drops its labels before anything wraps. */}
       <header className="flex min-h-10 shrink-0 items-center gap-x-3.5 max-[1320px]:gap-x-3">
         {narrowMenu}
-        {/* The name gives way long before the run pills beside the step bar do. */}
-        <div className="flex min-w-26 shrink-[100] items-center gap-1 max-xl:max-w-56">
+        {/* The name gives way before the run pills beside the step bar do, but below 1280px it is
+            already short, so there it keeps its width and the step labels go instead. */}
+        <div className="flex min-w-26 shrink-[9999] items-center gap-1 max-xl:max-w-56 max-xl:shrink-0">
           <HeaderAvatar
             source={projectAvatar(project)}
             onChange={() => void actions.changeAvatar({ kind: 'project', id: projectId })}

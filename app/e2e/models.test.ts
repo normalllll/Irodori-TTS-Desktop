@@ -565,6 +565,27 @@ describe('what a small window keeps', () => {
     await page.close()
   }, 60_000)
 
+  it('keeps the project and run names readable beside three runs at 1024×640', async () => {
+    for (const language of ['zh-CN', 'en'] as const) {
+      const { page, errors } = await open('?model=project:p-haru&step=training', {
+        language,
+        width: 1024,
+        height: 640,
+      })
+      const header = page.locator('main header')
+      const names = header.getByRole('group').locator('button[title] .truncate')
+      await names.nth(2).waitFor()
+      await page.waitForTimeout(400)
+      expect(await names.count()).toBe(3)
+      for (const name of await names.all())
+        expect(await name.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)
+      expect((await header.locator('h2').boundingBox())!.width).toBeGreaterThan(120)
+      expect(await header.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+      expect(errors).toEqual([])
+      await page.close()
+    }
+  }, 60_000)
+
   it('keeps the recording field titles on one line at 1024×640 in English', async () => {
     const { page, errors } = await open('?model=project:p-yui&step=recordings', {
       language: 'en',
