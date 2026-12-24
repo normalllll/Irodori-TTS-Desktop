@@ -36,6 +36,7 @@ from irodori_tts.desktop.materials import (
     set_voice_captions,
     text_edited,
     text_protected,
+    transcript_state,
     transcript_template,
 )
 from irodori_tts.desktop.messages import BusinessError, fmt, t
@@ -395,7 +396,16 @@ def import_recordings(state: State, project_id: str, body: ImportRecordings):
             for item in items
             if item.get("source") in sources
         }
-        fields = {"folder": str(folder), "split": True, "only": sorted(sources), "given": given}
+        fields = {
+            "folder": str(folder),
+            "split": True,
+            "only": sorted(sources),
+            "given": given,
+            # Their texts move on to the clips.
+            "replaceable": {
+                item["id"]: transcript_state(item) for item in items if item["source"] in given
+            },
+        }
         task = state.start(transcription_payload(state, root, fields, **cutting))
     view = project_view(state, root)
     ids = {item["id"] for item in items}
@@ -612,19 +622,25 @@ def transcribe(state: State, project_id: str, body: TranscribeRequest):
     if not body.folder and not body.materials:
         raise BusinessError(t("page_models.select_a_recording_first"))
     materials = body.materials
-    if materials and not body.replace_edited:
+    replaceable = {}
+    if materials:
         wanted = set(materials)
-        materials = [
-            item["id"]
+        found = [
+            item
             for item in load_project(root)["materials"]
-            if item["id"] in wanted and not text_protected(item)
+            if item["id"] in wanted and (body.replace_edited or not text_protected(item))
         ]
-        if not materials:
+        if not found and not body.replace_edited:
             raise ApiError(409, t("asr.only_edited_recordings"))
+        # The texts as they are now: one edited before the task writes to it is kept.
+        replaceable = {item["id"]: transcript_state(item) for item in found}
+        if found:
+            materials = [item["id"] for item in found]
     fields = {
         "folder": body.folder,
         "materials": materials,
         "split": body.split if body.folder else False,
+        "replaceable": replaceable,
     }
     payload = transcription_payload(
         state, root, fields, main=body.main, check=body.check, download=body.download

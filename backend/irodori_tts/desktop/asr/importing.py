@@ -21,6 +21,7 @@ from irodori_tts.desktop.materials import (
     import_transcribed,
     place_transcribing,
     record_transcripts,
+    text_replaceable,
 )
 from irodori_tts.desktop.messages import BusinessError, error_message, fmt, t
 from irodori_tts.desktop.splitting import split_points
@@ -173,7 +174,7 @@ def prepare_units(
     if not candidates:
         raise BusinessError(t("materials.no_supported_recordings_in_the_selected_folder"))
     units: list[dict] = []
-    stats = {"files": len(candidates), "split_files": 0, "segments": 0, "skipped": 0}
+    stats = {"files": len(candidates), "split_files": 0, "segments": 0, "skipped": 0, "kept": 0}
     # Files with nothing left to transcribe: the project has all of them already.
     present: list[str] = []
     # A file that cannot be read is left out instead of stopping the whole import.
@@ -278,16 +279,21 @@ def prepare_units(
 def project_units(
     root: Path,
     ids: list[str],
+    agreed: dict[str, str],
     *,
     cancel: Callable[[], bool] | None = None,
     progress: Callable[[int, int], None] | None = None,
 ) -> tuple[list[dict], dict]:
     """Recordings the project already has, to transcribe again in place. Their audio, name,
-    origin and style captions stay; the transcript and the recognition record are replaced."""
+    origin and style captions stay; the transcript and the recognition record are replaced.
+    Texts a person wrote are left out unless `agreed` covers them as they are now: the task may
+    start long after it was asked for."""
     wanted = set(ids)
     items = [item for item in load_project(root)["materials"] if item["id"] in wanted]
     if not items:
         raise BusinessError(t("page_models.select_a_recording_first"))
+    found = len(items)
+    items = [item for item in items if text_replaceable(item, agreed)]
     units = []
     for position, item in enumerate(items, 1):
         check_cancel(cancel)
@@ -312,7 +318,13 @@ def project_units(
                 "existing": item["id"],
             }
         )
-    return units, {"files": len(items), "split_files": 0, "segments": 0, "skipped": 0}
+    return units, {
+        "files": found,
+        "split_files": 0,
+        "segments": 0,
+        "skipped": 0,
+        "kept": found - len(items),
+    }
 
 
 def transcribe_units(
@@ -426,6 +438,7 @@ def run_import(
     failure takes the listed recordings away again and leaves the project as it was."""
     root = Path(payload["project"])
     again = payload.get("materials")
+    agreed = payload.get("replaceable") or {}
     backends = selection(payload["main"], payload.get("check"))
     staging = within(root, f"temp/asr-{channel.task_id}")
     placed = False
@@ -446,7 +459,9 @@ def run_import(
             )
 
         if again:
-            units, stats = project_units(root, again, cancel=channel.stopped, progress=reading)
+            units, stats = project_units(
+                root, again, agreed, cancel=channel.stopped, progress=reading
+            )
         else:
             only = payload.get("only")
             units, stats = prepare_units(
@@ -518,7 +533,10 @@ def run_import(
             saving = time.perf_counter()
             entries = entries_for(units, backends, outputs)
             divide_given(units, entries)
-            items = import_transcribed(root, entries, replaced=stats.get("replaced", ()))
+            items, kept = import_transcribed(
+                root, entries, replaced=stats.get("replaced", ()), agreed=agreed
+            )
+            stats["kept"] += kept
             placed = False
             print(f"[timing] saving {time.perf_counter() - saving:.2f} s", flush=True)
         else:

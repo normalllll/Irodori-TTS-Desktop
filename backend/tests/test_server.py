@@ -24,6 +24,7 @@ from fastapi.testclient import TestClient
 
 from irodori_tts.desktop import asr, messages, model_files
 from irodori_tts.desktop.base_models import base_record
+from irodori_tts.desktop.materials import text_replaceable
 from irodori_tts.desktop.storage import (
     AppStore,
     create_project,
@@ -841,6 +842,25 @@ class TranscriptionModelTests(ServerCase):
         self.assertEqual(refused.json()["error"]["key"], "asr.only_edited_recordings")
         answer = self.post(url, {"materials": ids, "replace_edited": True})
         self.assertEqual(self.payload(answer.json()["task_id"])["materials"], ids)
+
+    def test_a_transcription_carries_the_texts_it_was_allowed_to_replace(self):
+        self.ready = {"whisper-large-v3"}
+        self.post(f"/v1/projects/{self.pid}/materials/import", {"folder": str(FIXTURES)})
+        root = Path(self.get(f"/v1/projects/{self.pid}").json()["root"])
+        first = load_project(root)["materials"][0]
+        url = f"/v1/projects/{self.pid}"
+        edit = f"{url}/materials/{first['id']}"
+        self.client.patch(edit, json={"text": "書いた"}, headers=AUTH)
+        body = {"materials": [first["id"]], "replace_edited": True}
+        task = self.post(f"{url}/transcribe", body).json()["task_id"]
+        self.finish_current(TaskState.FAILED)
+        asked = self.payload(task)["replaceable"]
+        self.client.patch(edit, json={"text": "あとで直した"}, headers=AUTH)
+        again = self.post(f"/v1/tasks/{task}/retry").json()["task_id"]
+        payload = self.payload(again)
+        self.assertEqual(payload["replaceable"], asked)
+        item = load_project(root)["materials"][0]
+        self.assertFalse(text_replaceable(item, payload["replaceable"]))
 
 
 def picture(path: Path, size=(40, 20), mode="RGB") -> Path:

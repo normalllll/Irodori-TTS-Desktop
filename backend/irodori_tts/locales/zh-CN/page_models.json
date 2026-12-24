@@ -321,6 +321,7 @@
   "result_imported_other": "已导入 {count} 条录音。",
   "result_again_other": "已重新转写 {count} 条录音。",
   "result_review_other": "{count} 条待校对。",
+  "result_kept_other": "{count} 条在提交任务后经过人工编辑，已跳过并保持不变。",
   "result_no_review": "没有待校对的录音。",
   "result_not_checked": "未使用交叉校验。",
   "result_skipped_other": "已跳过 {count} 个文件",

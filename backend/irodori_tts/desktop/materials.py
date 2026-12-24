@@ -239,6 +239,20 @@ def text_protected(item: dict) -> bool:
     return bool(clean_field(item.get("text"))) and text_edited(item) is not False
 
 
+def transcript_state(item: dict) -> str:
+    """Identity of a transcript and of who wrote it, which a task compares with what the user
+    was asked about."""
+    state = json.dumps([clean_field(item.get("text")), text_edited(item)], ensure_ascii=False)
+    return hashlib.sha256(state.encode("utf-8")).hexdigest()[:16]
+
+
+def text_replaceable(item: dict, agreed: dict[str, str]) -> bool:
+    """Whether speech recognition may write over (or remove) this transcript now: it is not a
+    person's, or it still is the one the user agreed to give up. `agreed` holds the
+    `transcript_state` by recording id."""
+    return not text_protected(item) or agreed.get(item["id"]) == transcript_state(item)
+
+
 def not_japanese(item: dict) -> bool:
     """The transcription heard a language other than Japanese, and nobody has looked yet."""
     language = (item.get("asr") or {}).get("language")
@@ -500,7 +514,12 @@ def record_transcripts(root: Path, task_id: str, texts: dict[str, str]) -> None:
         changed = False
         for item in project["materials"]:
             mark = item.get("transcribing") or {}
-            if mark.get("task") == task_id and mark.get("new") and item["id"] in texts:
+            if (
+                mark.get("task") == task_id
+                and mark.get("new")
+                and item["id"] in texts
+                and not text_edited(item)
+            ):
                 item["text"] = clean_field(texts[item["id"]])
                 changed = True
         if changed:
@@ -546,16 +565,30 @@ def settle_transcribing(root: Path, project: dict) -> bool:
     return marked
 
 
-def import_transcribed(root: Path, entries: list[dict], replaced=()) -> list[dict]:
+def import_transcribed(
+    root: Path, entries: list[dict], replaced=(), agreed: dict[str, str] | None = None
+) -> tuple[list[dict], int]:
     """Add recordings whose transcripts came from speech recognition. Each entry names the
     audio to place (`audio`, moved when `move` else copied), its `source` file and optional
     `segment` (time range in that file), the text and the `asr` record. A recording the project
     already has (`existing`) is updated in place; one `place_transcribing` listed (`placed`)
     is completed as a new recording. Recordings without text are excluded. The recordings named
-    by `replaced` (earlier cuts of the same files) are removed."""
+    by `replaced` (earlier cuts of the same files) are removed.
+
+    A transcript a person wrote or changed since is neither written over nor removed, unless
+    `agreed` covers it as it is now (`text_replaceable`). Returns the recordings imported, and
+    how many texts were kept this way."""
+    agreed = agreed or {}
+    kept = 0
     with waiting_project_lock(root):
         project = load_project(root)
-        dropped = [item for item in project["materials"] if item["id"] in set(replaced)]
+        dropped = []
+        for item in project["materials"]:
+            if item["id"] in set(replaced):
+                if text_replaceable(item, agreed):
+                    dropped.append(item)
+                else:
+                    kept += 1
         project["materials"] = [item for item in project["materials"] if item not in dropped]
         taken = {item["file_name"] for item in project["materials"]}
         imported = []
@@ -569,6 +602,19 @@ def import_transcribed(root: Path, entries: list[dict], replaced=()) -> list[dic
                 (item for item in project["materials"] if item["id"] == entry.get("placed")),
                 None,
             )
+            if existing and not text_replaceable(existing, agreed):
+                existing.pop("transcribing", None)
+                kept += 1
+                continue
+            if placed and text_edited(placed):
+                # Typed into the new recording while it was transcribed.
+                entry = {
+                    **entry,
+                    "text": placed["text"],
+                    "style_captions": placed["style_captions"],
+                    "edited": True,
+                }
+                kept += 1
             audio = Path(entry["audio"])
             if existing or placed:
                 item_id, file_name = (existing or placed)["id"], (existing or placed)["file_name"]
@@ -621,11 +667,12 @@ def import_transcribed(root: Path, entries: list[dict], replaced=()) -> list[dic
             imported.append(item)
         if imported or dropped:
             project["revision"] += 1
+        if imported or dropped or kept:
             save_project(root, project)
     for item in dropped:
         within(root, item["path"]).unlink(missing_ok=True)
     remember_peaks(root, project, drawn)
-    return imported
+    return imported, kept
 
 
 def remove_materials(root: Path, item_ids) -> int:

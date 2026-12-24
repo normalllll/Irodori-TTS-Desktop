@@ -75,6 +75,8 @@ export interface TranscriptionResult {
   again: boolean
   count: number
   review: number
+  /** Texts left alone because a person edited them after the task was asked for. */
+  kept: number
   /** Whether a second model compared the texts. */
   checked: boolean
   /** Files that could not be read. */
@@ -95,6 +97,7 @@ export function transcriptionResult(event: TaskEvent): TranscriptionResult | nul
     again: result.again === true,
     count: Number(result.imported) || 0,
     review: Number(result.needs_review) || 0,
+    kept: Number(result.kept) || 0,
     checked: typeof result.check === 'string',
     unreadable: names(result.unreadable),
     present: names(result.present),
@@ -102,14 +105,17 @@ export function transcriptionResult(event: TaskEvent): TranscriptionResult | nul
 }
 
 export function transcriptionSummary(t: TFunction, result: TranscriptionResult): string {
-  const { count, review, checked, again } = result
-  const done = t(again ? 'page_models.result_again' : 'page_models.result_imported', { count })
-  if (count === 0) return done
-  const rest =
-    review > 0
-      ? t('page_models.result_review', { count: review })
-      : t(checked ? 'page_models.result_no_review' : 'page_models.result_not_checked')
-  return `${done} ${rest}`
+  const { count, review, kept, checked, again } = result
+  const parts = [t(again ? 'page_models.result_again' : 'page_models.result_imported', { count })]
+  if (count > 0) {
+    parts.push(
+      review > 0
+        ? t('page_models.result_review', { count: review })
+        : t(checked ? 'page_models.result_no_review' : 'page_models.result_not_checked'),
+    )
+  }
+  if (kept > 0) parts.push(t('page_models.result_kept', { count: kept }))
+  return parts.join(' ')
 }
 
 /** `Skipped 3 files`, or null when every file was used. */

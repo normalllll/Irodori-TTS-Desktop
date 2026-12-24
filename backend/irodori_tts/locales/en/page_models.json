@@ -340,6 +340,8 @@
   "result_again_other": "Transcribed {count} recordings again.",
   "result_review_one": "{count} needs review.",
   "result_review_other": "{count} need review.",
+  "result_kept_one": "{count} was edited by hand after this task was submitted, so it was skipped and stays as it is.",
+  "result_kept_other": "{count} were edited by hand after this task was submitted, so they were skipped and stay as they are.",
   "result_no_review": "None needs review.",
   "result_not_checked": "No cross-check was used.",
   "result_skipped_one": "Skipped {count} file",

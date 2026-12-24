@@ -40,6 +40,7 @@ from irodori_tts.desktop.materials import (
     record_transcripts,
     text_edited,
     text_protected,
+    transcript_state,
     waveform_peaks,
 )
 from irodori_tts.desktop.messages import BusinessError
@@ -1788,9 +1789,15 @@ class AutomaticTranscriptionTests(unittest.TestCase):
                 "style_captions": ["落ち着いて"],
             }
         }
+        # The whole recording's text moves on to its clips.
+        replaceable = {
+            item["id"]: transcript_state(item) for item in load_project(self.root)["materials"]
+        }
         heard = [["ひとつめです", "二つ目です", "三つめです"]]
         with patch.object(importing, "transcribe_units", return_value=heard):
-            result, _channel = self.run_import(check=None, only=[source], given=given)
+            result, _channel = self.run_import(
+                check=None, only=[source], given=given, replaceable=replaceable
+            )
         self.assertEqual((result["imported"], result["needs_review"]), (3, 0))
         items = load_project(self.root)["materials"]
         clips = sorted((i for i in items if i.get("segment")), key=lambda i: i["segment"]["start"])
@@ -1825,6 +1832,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
                 "split_files": 1,
                 "segments": 3,
                 "skipped": 0,
+                "kept": 0,
                 "unreadable": ["broken.wav"],
                 "present": [],
                 "replaced": [],
@@ -2132,7 +2140,11 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         )
         before = {i["id"]: i for i in load_project(self.root)["materials"]}
         with patched:
-            result, _ = self.run_import(check="anime-whisper", materials=[first["id"]])
+            result, _ = self.run_import(
+                check="anime-whisper",
+                materials=[first["id"]],
+                replaceable={first["id"]: transcript_state(before[first["id"]])},
+            )
         self.assertTrue(result["again"])
         self.assertEqual((result["imported"], result["needs_review"]), (1, 1))
         after = {i["id"]: i for i in load_project(self.root)["materials"]}
@@ -2145,6 +2157,91 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         for key in ("file_name", "style_captions", "path", "sha256", "source", "segment"):
             self.assertEqual(redone.get(key), before[first["id"]].get(key), key)
         self.assertEqual(after[second["id"]], before[second["id"]])
+
+    def test_a_text_edited_after_a_retranscription_was_asked_for_is_kept(self):
+        calls, patched = self.fake_backends()
+        with patched:
+            self.run_import()
+        first, second, third = load_project(self.root)["materials"][:3]
+
+        def write(item, text):
+            edit_material(self.root, item["id"], text=text, style_captions=[], included=True)
+
+        write(second, "依頼の前に直した")
+        items = load_project(self.root)["materials"][:3]
+        asked = {
+            "materials": [item["id"] for item in items],
+            "replaceable": {item["id"]: transcript_state(item) for item in items},
+        }
+        # Edited while the task waited, or before it was started again.
+        write(first, "依頼の後に直した")
+        with patched:
+            result, _ = self.run_import(**asked)
+        texts = {i["id"]: i["text"] for i in load_project(self.root)["materials"]}
+        self.assertEqual(texts[first["id"]], "依頼の後に直した")
+        # The one the user agreed to replace is replaced.
+        self.assertNotEqual(texts[second["id"]], "依頼の前に直した")
+        self.assertEqual((result["imported"], result["kept"]), (2, 1))
+
+        # Agreeing to replace edited texts does not cover a later edit, and a task with nothing
+        # left to transcribe runs no model.
+        write(second, "もう一度直した")
+        write(third, "これも直した")
+        calls.clear()
+        with patched:
+            result, _ = self.run_import(**asked)
+        self.assertEqual((result["imported"], result["kept"], calls), (0, 3, []))
+        # A request that does not say which texts it saw replaces nothing a person may have written.
+        with patched:
+            result, _ = self.run_import(materials=asked["materials"])
+        self.assertEqual((result["imported"], result["kept"]), (0, 3))
+        texts = {i["id"]: i["text"] for i in load_project(self.root)["materials"]}
+        self.assertEqual(
+            [texts[i["id"]] for i in (first, second, third)],
+            ["依頼の後に直した", "もう一度直した", "これも直した"],
+        )
+
+    def test_a_text_edited_while_it_is_transcribed_is_kept(self):
+        _calls, patched = self.fake_backends()
+        with patched:
+            self.run_import()
+        first, second = load_project(self.root)["materials"][:2]
+
+        def edited_meanwhile(units, *_args, **_options):
+            edit_material(
+                self.root, first["id"], text="途中で直した", style_captions=["説明"], included=True
+            )
+            return [["新しい"] * len(units)]
+
+        with patch.object(importing, "transcribe_units", side_effect=edited_meanwhile):
+            result, _ = self.run_import(check=None, materials=[first["id"], second["id"]])
+        items = {i["id"]: i for i in load_project(self.root)["materials"]}
+        self.assertEqual(items[first["id"]]["text"], "途中で直した")
+        self.assertEqual(items[first["id"]]["style_captions"], ["説明"])
+        self.assertEqual(items[second["id"]]["text"], "新しい")
+        self.assertFalse(any(i.get("transcribing") for i in items.values()))
+        self.assertEqual((result["imported"], result["kept"]), (1, 1))
+
+    def test_a_text_typed_into_a_new_recording_while_it_is_transcribed_is_kept(self):
+        typed = []
+
+        def typed_meanwhile(units, *_args, first=None, **_options):
+            unit = units[0]
+            edit_material(
+                self.root, unit["placed"], text="自分で書いた", style_captions=[], included=False
+            )
+            typed.append(unit["placed"])
+            first(list(range(len(units))), ["聞こえた"] * len(units))
+            return [["聞こえた"] * len(units)]
+
+        with patch.object(importing, "transcribe_units", side_effect=typed_meanwhile):
+            result, _ = self.run_import(check=None)
+        items = {i["id"]: i for i in load_project(self.root)["materials"]}
+        self.assertEqual(items[typed[0]]["text"], "自分で書いた")
+        self.assertTrue(text_protected(items[typed[0]]))
+        self.assertTrue(items[typed[0]]["included"])
+        self.assertEqual(result["kept"], 1)
+        self.assertEqual({i["text"] for i in items.values() if i["id"] != typed[0]}, {"聞こえた"})
 
     def test_a_transcript_counts_as_a_persons_once_edited_or_checked(self):
         _calls, patched = self.fake_backends()
@@ -2170,7 +2267,8 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         self.assertEqual([text_protected(item) for item in recordings()], [True] * 3 + [False] * 2)
         # What speech recognition writes over it is its own again.
         with patched:
-            self.run_import(materials=[first["id"]])
+            agreed = {first["id"]: transcript_state(recordings()[0])}
+            self.run_import(materials=[first["id"]], replaceable=agreed)
         self.assertFalse(text_protected(recordings()[0]))
         # A recording from before this was recorded may have been edited; one without text
         # has nothing to lose.
