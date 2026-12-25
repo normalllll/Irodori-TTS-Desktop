@@ -423,7 +423,7 @@ function resources(): ResourcesResponse {
 function environment(): EnvironmentResponse {
   const root = scenario === 'long' ? LONG_FOLDER : 'D:\\Irodori TTS'
   return {
-    version: '0.3.0',
+    version: '0.4.0',
     device: {
       gpu: { name: 'NVIDIA GeForce RTX 4070', driver: '581.29', total_mib: 12282, used_mib: 1204 },
       torch: '2.11.0+cu128',
