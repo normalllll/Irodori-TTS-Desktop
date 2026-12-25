@@ -2713,6 +2713,9 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         flags = [(e["asr"].get("language"), e["asr"]["needs_review"]) for e in entries]
         self.assertEqual(flags, [("zh", True), ("ja", False), (None, False)])
         self.assertEqual([not_japanese(e) for e in entries], [True, False, False])
+        # A main model that does not report the language leaves it to the check.
+        entries = importing.entries_for(units, backends, [["今は夜です"] * 3, main])
+        self.assertEqual([not_japanese(e) for e in entries], [True, False, False])
         # Once someone has looked at it, it is no longer pointed out.
         reviewed = {**entries[0], "asr": {**entries[0]["asr"], "needs_review": False}}
         self.assertFalse(not_japanese(reviewed))

@@ -451,7 +451,9 @@ def entries_for(units: list[dict], backends: list[Backend], outputs: list[list[s
     for index, unit in enumerate(units):
         text = clean_field(outputs[0][index])
         asr = {"backend": main.key, "check_backend": check.key if check else None}
-        language = getattr(outputs[0][index], "language", None)
+        # Not every model reports the language it heard; the check's counts when main's does not.
+        heard = (getattr(texts[index], "language", None) for texts in outputs)
+        language = next(filter(None, heard), None)
         if language:
             asr["language"] = language
         # A recording in another language gets a Japanese transcript all the same (whisper

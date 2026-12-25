@@ -72,7 +72,7 @@ class Material(Record):
     needs_review: bool = False
     # What the second recognizer heard, when it differs from the text.
     check_text: str | None = None
-    # Whisper heard another language; the speech model only speaks Japanese.
+    # Speech recognition heard another language; the speech model only speaks Japanese.
     not_japanese: bool = False
     # The audio's content hash; its waveform outline is drawn from it.
     sha256: str | None = None
