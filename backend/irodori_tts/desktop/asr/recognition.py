@@ -385,6 +385,7 @@ def run_backend(
                 peak = max(peak, torch.cuda.max_memory_allocated())
                 torch.cuda.reset_peak_memory_stats()
                 held = torch.cuda.memory_reserved()
+                free_before, _ = torch.cuda.mem_get_info()
             batch_clips = clips.get(chosen)
             try:
                 outputs = recognizer.transcribe(batch_clips)
@@ -410,7 +411,12 @@ def run_backend(
             if progress:
                 progress(len(chosen))
             if adaptive and start < len(order):
-                per_clip = (torch.cuda.max_memory_reserved() - held) // len(chosen)
+                # Large batches can also take memory the allocator does not count. It is still
+                # held here, as what the card lost beyond the allocator's own growth.
+                free_after, _ = torch.cuda.mem_get_info()
+                grown = torch.cuda.memory_reserved() - held
+                uncounted = max(0, free_before - free_after - grown)
+                per_clip = (torch.cuda.max_memory_reserved() - held + uncounted) // len(chosen)
                 torch.cuda.empty_cache()
                 free, _ = torch.cuda.mem_get_info()
                 usable = free - SYSTEM_RESERVE_GB * 1024**3

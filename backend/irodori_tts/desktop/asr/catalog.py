@@ -92,7 +92,9 @@ BACKENDS = (
         ),
         None,
         5.5,
-        32,
+        # Every clip is padded to 30 s and costs about 0.25 GB; 32 at a time are only about
+        # 4 % faster than 16.
+        16,
         t("asr.hint_whisper_large_v3"),
         recommended_as="check",
     ),

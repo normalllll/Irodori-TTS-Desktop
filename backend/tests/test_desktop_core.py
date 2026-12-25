@@ -2217,6 +2217,50 @@ class AutomaticTranscriptionTests(unittest.TestCase):
         # hold three; three cost 3.5 GB, so two at a time from then on.
         self.assertEqual(sizes, [1, 3, 2, 1])
 
+    def test_memory_the_allocator_does_not_count_makes_the_next_batch_smaller(self):
+        gb = 1024**3
+
+        class Card:
+            """10 GB free besides the weights. A clip costs 1 GB, and a batch of more than four
+            takes another 4 GB that only the card's free memory shows."""
+
+            reserved = uncounted = 0
+
+            def max_memory_allocated(self):
+                return self.reserved
+
+            max_memory_reserved = memory_reserved = max_memory_allocated
+
+            def reset_peak_memory_stats(self):
+                pass
+
+            def empty_cache(self):
+                self.reserved = self.uncounted = 0
+
+            def mem_get_info(self):
+                return 10 * gb - self.reserved - self.uncounted, 16 * gb
+
+        card = Card()
+        sizes = []
+
+        def load(paths, batch):
+            def transcribe(clips):
+                sizes.append(len(clips))
+                card.reserved = len(clips) * gb
+                card.uncounted = 4 * gb if len(clips) > 4 else 0
+                return [str(len(clip)) for clip in clips]
+
+            return recognition.Recognizer(transcribe, lambda: None)
+
+        clips = [np.zeros(n, dtype=np.float32) for n in range(1, 15)]
+        with (
+            patch.object(recognition, "_cuda", return_value=SimpleNamespace(cuda=card)),
+            patch.dict(recognition.LOADERS, {"whisper-large-v3": load}),
+        ):
+            recognition.run_backend(asr.backend_for("whisper-large-v3"), {}, clips)
+        # Eight seem to fit beside the system's 2 GB but cost 12 GB, 1.5 GB each: five next.
+        self.assertEqual(sizes, [1, 8, 5])
+
     def test_a_batch_out_of_memory_runs_again_in_halves_and_never_that_large_again(self):
         class Card:
             """Plenty of memory by its own account, but a batch of more than two clips fails."""
