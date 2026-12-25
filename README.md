@@ -123,7 +123,8 @@ step), `inference_settings.json` (its saved parameters, without reference audio)
 Run from source, your projects, generations and LoRA models are in `backend/data`, and the
 downloaded models and PyTorch runtime in `backend/.cache`. In an installer you built and
 installed, they are the `data` and `resources` folders of the installation folder, kept across
-uninstalls and updates. To back up or move everything, copy both folders whole. **Settings**
+uninstalls and updates. Stop training before you update; the installer checks and asks you to if
+it is still running. To back up or move everything, copy both folders whole. **Settings**
 shows how much space each takes, and can export a diagnostics package (environment, task records
 and error logs; no recordings, texts or models) when something goes wrong.
 

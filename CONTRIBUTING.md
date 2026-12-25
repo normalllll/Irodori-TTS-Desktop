@@ -241,6 +241,16 @@ size and SHA-256 of every staged file.
 `python -m scripts.verify_desktop --package "<installed folder>"` checks an installed copy
 against the manifest, without starting the app.
 
+The installer's texts and checks are in `app/src-tauri/installer`:
+
+- Stop training before updating. Training goes on after the app is closed and runs from the
+  installed `python/python.exe`; the installer and the uninstaller check for it before changing
+  any file (`hooks.nsh`). The wizard asks to stop it and retry; a silent run (`/S`) exits
+  with code 1. The app itself is closed, after a confirmation in the wizard.
+- The wizard is in English or Simplified Chinese, after the Windows display language, and in
+  English for any other language. `English.nsh` and `SimpChinese.nsh` replace Tauri's own texts
+  as a whole: when a Tauri update adds a string, add it to both.
+
 ### PyTorch on first run
 
 PyTorch is 4 GB of the environment and rarely changes, so it is not in the installer. The Start
