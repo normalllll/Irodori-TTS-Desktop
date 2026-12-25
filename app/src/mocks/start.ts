@@ -49,6 +49,8 @@ const base = (key: string, params: Record<string, unknown>) => ({ key, params })
 
 const COMPUTE = 'pytorch'
 
+const FUN_ASR = 'fun-asr-nano'
+
 const CATALOGUE: Entry[] = [
   {
     key: COMPUTE,
@@ -81,82 +83,83 @@ const CATALOGUE: Entry[] = [
     size: 1_428_181_094,
   },
   {
-    key: 'whisper-large-v3',
-    title: 'Whisper large-v3',
+    key: 'qwen3-asr',
+    title: 'Qwen3-ASR-1.7B',
     tier: 'recommended',
-    reason: { key: 'models.main_reason' },
+    reason: { key: 'asr.hint_qwen3_asr' },
+    backend: 'qwen3-asr',
+    base: null,
+    variant: null,
+    size: 4_700_000_000,
+  },
+  {
+    key: 'whisper-large-v3',
+    title: 'whisper-large-v3',
+    tier: 'recommended',
+    reason: { key: 'asr.hint_whisper_large_v3' },
     backend: 'whisper-large-v3',
     base: null,
     variant: null,
     size: 3_090_000_000,
   },
   {
-    key: 'qwen3-asr',
-    title: 'Qwen3-ASR 1.7B',
-    tier: 'recommended',
-    reason: { key: 'models.check_reason' },
-    backend: 'qwen3-asr',
-    base: null,
-    variant: null,
-    size: 4_540_000_000,
-  },
-  {
     key: 'anime-whisper',
-    title: 'Anime Whisper',
+    title: 'anime-whisper',
     tier: 'optional',
     reason: { key: 'asr.hint_anime_whisper' },
     backend: 'anime-whisper',
     base: null,
     variant: null,
-    size: 3_090_000_000,
+    size: 3_030_000_000,
+  },
+  {
+    key: FUN_ASR,
+    title: 'Fun-ASR-Nano',
+    tier: 'optional',
+    reason: { key: 'asr.hint_fun_asr_nano' },
+    backend: FUN_ASR,
+    base: null,
+    variant: null,
+    size: 1_989_673_380,
   },
 ]
 
-/** Listed only in the `addon` scenario, where its files are there and its add-on is not. */
-const FUN_ASR = 'fun-asr-nano'
-const FUN_ASR_ENTRY: Entry = {
-  key: FUN_ASR,
-  title: 'Fun-ASR-Nano',
-  tier: 'optional',
-  reason: { key: 'asr.hint_fun_asr_nano' },
-  backend: FUN_ASR,
-  base: null,
-  variant: null,
-  size: 1_989_673_380,
-}
+/** What the `addon` scenario lacks of a model whose files are there. */
 const FUN_ASR_ADDON = {
   key: 'funasr',
-  title: base('asr.addon_title', { name: FUN_ASR_ENTRY.title }),
+  title: base('asr.addon_title', { name: 'Fun-ASR-Nano' }),
   size: 57_671_680,
 }
 
 const ASR: Pick<AsrResponse, 'addons' | 'backends'> = {
   addons: [],
   backends: [
-    ['whisper-large-v3', 'Whisper large-v3', 5.0, true],
-    ['qwen3-asr', 'Qwen3-ASR 1.7B', 5.5, true],
-    ['anime-whisper', 'Anime Whisper', 4.5, false],
-    [FUN_ASR, 'Fun-ASR-Nano', 3.5, false],
-  ].map(([key, title, vram, recommended]) => ({
-    key: key as string,
-    title: title as string,
+    { key: 'qwen3-asr', title: 'Qwen3-ASR-1.7B', vram: 4.5, recommended_as: 'main' as const },
+    {
+      key: 'whisper-large-v3',
+      title: 'whisper-large-v3',
+      vram: 5.5,
+      recommended_as: 'check' as const,
+    },
+    { key: 'anime-whisper', title: 'anime-whisper', vram: 2.4, recommended_as: null },
+    { key: FUN_ASR, title: 'Fun-ASR-Nano', vram: 4.0, recommended_as: null },
+  ].map((backend) => ({
+    ...backend,
     addon: null,
-    vram: vram as number,
     size: 3_000_000_000,
     models_ready: false,
     ready: false,
     missing: [],
     frees: 0,
-    removes_addon: key === 'qwen3-asr',
-    recommended: recommended as boolean,
+    removes_addon: backend.key === 'qwen3-asr',
+    recommended: backend.recommended_as !== null,
     hint: '',
   })),
 }
 
 /** The transcription models with the saved choice as far as it is installed. */
 function asrResponse(): AsrResponse {
-  const listed = ASR.backends.filter((backend) => catalogue().some((e) => e.key === backend.key))
-  const backends = listed.map((backend) => {
+  const backends = ASR.backends.map((backend) => {
     const { key, title } = backend
     const { size } = entry(key)
     const models = installed.has(key) || lacksAddon(key)
@@ -172,7 +175,7 @@ function asrResponse(): AsrResponse {
   })
   const { check } = mockAsrChoice
   const main =
-    lacksAddon(FUN_ASR) && mockAsrChoice.main === 'whisper-large-v3' ? FUN_ASR : mockAsrChoice.main
+    lacksAddon(FUN_ASR) && mockAsrChoice.main === 'qwen3-asr' ? FUN_ASR : mockAsrChoice.main
   const ready = (key: string) => installed.has(key)
   const first = backends.find((backend) => backend.ready)?.key ?? null
   const useMain = ready(main) ? main : ready(check) ? check : first
@@ -181,7 +184,7 @@ function asrResponse(): AsrResponse {
 }
 
 /** The saved choice, which the settings mock changes. */
-export const mockAsrChoice = { main: 'whisper-large-v3', check: 'qwen3-asr' }
+export const mockAsrChoice = { main: 'qwen3-asr', check: 'whisper-large-v3' }
 
 /** What a transcription would use, and what it would have to download. */
 export function mockTranscription() {
@@ -218,10 +221,9 @@ let sequence = 0
 let timer: ReturnType<typeof setInterval> | undefined
 let announced = false
 
-const catalogue = () => (scenario === 'addon' ? [...CATALOGUE, FUN_ASR_ENTRY] : CATALOGUE)
 const lacksAddon = (key: string) =>
   scenario === 'addon' && key === FUN_ASR && !installed.has(FUN_ASR)
-const entry = (key: string) => catalogue().find((item) => item.key === key)!
+const entry = (key: string) => CATALOGUE.find((item) => item.key === key)!
 /** The bytes still to download. */
 const remaining = (key: string) =>
   installed.has(key) ? 0 : lacksAddon(key) ? FUN_ASR_ADDON.size : entry(key).size
@@ -238,13 +240,13 @@ export function resetStartMock(next: Scenario = 'training'): void {
   announced = false
   installed = new Set(
     next === 'ready'
-      ? [COMPUTE, 'speech', 'variant:v5-small:low_vram', 'whisper-large-v3', 'qwen3-asr']
+      ? [COMPUTE, 'speech', 'variant:v5-small:low_vram', 'qwen3-asr', 'whisper-large-v3']
       : next === 'failed' || next === 'addon'
         ? [COMPUTE, 'speech']
         : next === 'missing'
           ? []
           : next === 'training'
-            ? [COMPUTE, 'whisper-large-v3', 'qwen3-asr']
+            ? [COMPUTE, 'qwen3-asr', 'whisper-large-v3']
             : [COMPUTE],
   )
   if (next === 'failed') failed = { id: 'mock-download-failed', item: 'qwen3-asr' }
@@ -252,7 +254,7 @@ export function resetStartMock(next: Scenario = 'training'): void {
     download = {
       id: 'mock-download-0',
       kind: 'models',
-      keys: ['speech', 'whisper-large-v3', 'qwen3-asr'],
+      keys: ['speech', 'qwen3-asr', 'whisper-large-v3'],
       index: 0,
       step: 1240,
       status: 'running',
@@ -376,7 +378,7 @@ function records(): TaskView[] {
 
 function resources(): ResourcesResponse {
   const long = scenario === 'long'
-  const downloads = catalogue().map((item) => ({
+  const downloads = CATALOGUE.map((item) => ({
     ...item,
     title:
       long && item.backend

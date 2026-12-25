@@ -89,16 +89,18 @@ finds which part of the transcript each piece holds, the text stays as written, 
 does not match is marked for review.
 
 Choose the model that transcribes and, if you like, a second one that cross-checks it, in
-**Settings** or where you import. Any one of them is enough; without the cross-check, possible
+**Settings** or where you import. Qwen3-ASR-1.7B is recommended for transcribing and
+whisper-large-v3 for the cross-check, and they are the defaults. The other two only have lower
+VRAM use in their favor, at the cost of accuracy. Any one model is enough; without the cross-check, possible
 recognition errors are not marked. Nothing is downloaded before you agree to it, and texts you
 corrected are only replaced when you say so.
 
-| Model | Download / VRAM | Best for |
+| Model | Download / VRAM | Notes |
 |---|---|---|
-| whisper-large-v3 (default) | 3.1 GB / about 8 GB | The most accurate readings; real voices and everyday speech |
-| Qwen3-ASR-1.7B (default cross-check) | 4.7 GB / about 5 GB | Standard kanji and kana; a second opinion |
-| anime-whisper | 3.0 GB / about 4 GB | Game and anime voices; writes many words in kana |
-| Fun-ASR-Nano | 2.0 GB / about 4 GB | The smallest; more mistakes on game voices |
+| Qwen3-ASR-1.7B (recommended, default) | 4.7 GB / about 4.5 GB | Standard kanji and kana; real voices and everyday speech |
+| whisper-large-v3 (recommended for the cross-check, default) | 3.1 GB / about 5.5 GB | Transcribes a second time and marks what differs |
+| anime-whisper (not recommended) | 3.0 GB / about 2.4 GB | Less accurate; writes many words in kana |
+| Fun-ASR-Nano (not recommended) | 2.0 GB / about 4 GB | Less accurate; more mistakes on game voices |
 
 ## VRAM and disk space
 

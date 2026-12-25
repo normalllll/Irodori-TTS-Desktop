@@ -64,7 +64,7 @@ export function addonNeeded(
 }
 
 /** Transcription models to suggest to someone who has none: the recommended and configured ones
- * that fit the card, at least two of them when others can stand in. One that is installed, or
+ * that fit the card, or another that does when none of them fits. One that is installed, or
  * lacks only its add-on, is enough to work with, so nothing more is asked for then. */
 function recommendedKeys(
   downloads: DownloadView[],
@@ -78,12 +78,9 @@ function recommendedKeys(
   const wanted = backends.filter(
     (item) => item.tier === 'recommended' || item.key === asr?.main || item.key === asr?.check,
   )
-  const chosen = new Set(wanted.filter((item) => fits(item, asr, memoryGb)).map((item) => item.key))
-  for (const item of backends) {
-    if (chosen.size >= 2) break
-    if (fits(item, asr, memoryGb)) chosen.add(item.key)
-  }
-  return chosen
+  const fitting = (items: DownloadView[]) => items.filter((item) => fits(item, asr, memoryGb))
+  const chosen = fitting(wanted)
+  return new Set((chosen.length > 0 ? chosen : fitting(backends).slice(0, 1)).map((d) => d.key))
 }
 
 /** The default base model, or its low video memory variant when only that one fits. */

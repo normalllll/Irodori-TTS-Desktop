@@ -45,8 +45,10 @@ export function TranscriptionModelFields() {
   if (!asr) return null
   const main = asr.use_main ?? asr.main
   const title = (key: string) => asr.backends.find((item) => item.key === key)?.title ?? key
-  const detail = (item: Backend) =>
+  const detail = (item: Backend, part: 'main' | 'check') =>
     [
+      ...(item.recommended_as === part ? [t('page_models.model_recommended')] : []),
+      ...(item.recommended ? [] : [t('page_models.model_not_recommended')]),
       formatSize(item.size),
       t('page_models.model_vram', { size: item.vram }),
       t(
@@ -57,11 +59,12 @@ export function TranscriptionModelFields() {
             : 'page_models.model_missing',
       ),
     ].join(' · ')
-  const options = asr.backends.map((item) => ({
-    value: item.key,
-    label: item.title,
-    detail: detail(item),
-  }))
+  const options = (part: 'main' | 'check') =>
+    asr.backends.map((item) => ({
+      value: item.key,
+      label: item.title,
+      detail: detail(item, part),
+    }))
   // Nothing is installed, but only the add-on of this model is missing.
   const addon = asr.use_main === null && addonNeeded(asr)
   const waiting = asr.use_main !== null && asr.main !== asr.use_main
@@ -70,7 +73,7 @@ export function TranscriptionModelFields() {
       <Select
         label={t('page_models.main_model')}
         value={main}
-        options={options}
+        options={options('main')}
         onValueChange={(key) => void choose(key, asr.check, key)}
       />
       <Select
@@ -78,7 +81,7 @@ export function TranscriptionModelFields() {
         value={asr.use_check}
         options={[
           { value: NO_CHECK, label: t('page_models.check_off') },
-          ...options.filter((option) => option.value !== main),
+          ...options('check').filter((option) => option.value !== main),
         ]}
         onValueChange={(key) => void choose(main, key, key)}
       />

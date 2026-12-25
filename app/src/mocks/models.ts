@@ -1216,7 +1216,7 @@ export const modelsHandlers: HttpHandler[] = [
               project: project.root,
               imported: body.materials?.length ?? added.length,
               needs_review: check ? (body.materials?.length ?? added.length) : 0,
-              check: check ? 'qwen3-asr' : null,
+              check: check ? 'whisper-large-v3' : null,
               again: !!body.materials,
               unreadable: body.folder ? ['broken/take_07.wav'] : [],
               present: body.folder ? ['take_01.wav', 'take_02.wav'] : [],

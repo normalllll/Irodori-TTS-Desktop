@@ -1870,6 +1870,8 @@ export interface components {
       removes_addon: boolean
       /** Recommended */
       recommended: boolean
+      /** Recommended As */
+      recommended_as: ('main' | 'check') | null
       /** Hint */
       hint:
         | string

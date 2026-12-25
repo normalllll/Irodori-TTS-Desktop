@@ -321,6 +321,8 @@
   "check_off": "No cross-check",
   "check_off_hint": "Without a cross-check, possible recognition errors are not marked \"Needs review\".",
   "check_hint": "Recordings the two models transcribe differently are marked \"Needs review\".",
+  "model_not_recommended": "Not recommended",
+  "model_recommended": "Recommended",
   "model_vram": "about {size} GB VRAM",
   "model_installed": "downloaded",
   "model_missing": "not downloaded",

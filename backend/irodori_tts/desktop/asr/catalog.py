@@ -30,7 +30,8 @@ class Backend:
     vram: float
     batch: int
     hint: Message
-    recommended: bool = False
+    # The part it is recommended for: "main", "check", or None for a model that is only offered.
+    recommended_as: str | None = None
 
     @property
     def size(self) -> int:
@@ -50,23 +51,6 @@ WHISPER_FILES = (
 )
 
 BACKENDS = (
-    Backend(
-        "whisper-large-v3",
-        "whisper-large-v3",
-        (
-            ModelSpec(
-                "openai/whisper-large-v3",
-                "06f233fe06e710322aca913c1bc4249a0d71fce1",
-                (*WHISPER_FILES, "tokenizer.json", "tokenizer_config.json"),
-                3091519764,
-            ),
-        ),
-        None,
-        5.5,
-        32,
-        t("asr.hint_whisper_large_v3"),
-        recommended=True,
-    ),
     Backend(
         "qwen3-asr",
         "Qwen3-ASR-1.7B",
@@ -93,6 +77,24 @@ BACKENDS = (
         4.5,
         32,
         t("asr.hint_qwen3_asr"),
+        recommended_as="main",
+    ),
+    Backend(
+        "whisper-large-v3",
+        "whisper-large-v3",
+        (
+            ModelSpec(
+                "openai/whisper-large-v3",
+                "06f233fe06e710322aca913c1bc4249a0d71fce1",
+                (*WHISPER_FILES, "tokenizer.json", "tokenizer_config.json"),
+                3091519764,
+            ),
+        ),
+        None,
+        5.5,
+        32,
+        t("asr.hint_whisper_large_v3"),
+        recommended_as="check",
     ),
     Backend(
         "anime-whisper",
@@ -150,6 +152,8 @@ BACKEND_BY_KEY = {backend.key: backend for backend in BACKENDS}
 DEFAULT_MAIN = ASR_DEFAULT_MAIN
 DEFAULT_CHECK = ASR_DEFAULT_CHECK
 NO_CHECK = "none"
+# The defaults of earlier versions, which wrote them to every settings file.
+EARLIER_DEFAULTS = ("whisper-large-v3", "qwen3-asr")
 
 
 def backend_for(key: str) -> Backend:
@@ -170,11 +174,13 @@ def choice(settings: Mapping | None) -> tuple[str, str]:
     main = main if main in BACKEND_BY_KEY else DEFAULT_MAIN
     check = check if check in BACKEND_BY_KEY or check == NO_CHECK else DEFAULT_CHECK
     # The defaults are written to every settings file, so they alone are no choice.
-    chosen = saved.get("chosen") or (main, check) != (DEFAULT_MAIN, DEFAULT_CHECK)
-    if not chosen and not installed(BACKEND_BY_KEY[main]):
-        present = [backend for backend in BACKENDS if not missing_models([backend])]
-        usable = [backend for backend in present if installed(backend)]
-        main = next((backend.key for backend in usable or present), main)
+    defaults = (DEFAULT_MAIN, DEFAULT_CHECK)
+    if not saved.get("chosen") and (main, check) in (defaults, EARLIER_DEFAULTS):
+        main, check = defaults
+        if not installed(BACKEND_BY_KEY[main]):
+            present = [backend for backend in BACKENDS if not missing_models([backend])]
+            usable = [backend for backend in present if installed(backend)]
+            main = next((backend.key for backend in usable or present), main)
     return main, NO_CHECK if check == main else check
 
 

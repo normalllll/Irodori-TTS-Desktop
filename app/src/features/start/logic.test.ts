@@ -88,6 +88,29 @@ describe('what the main button downloads', () => {
     })
   })
 
+  it('takes another transcription model only when no recommended one fits', () => {
+    const check = item('check', { tier: 'recommended', backend: 'check', base: null })
+    const small = item('small', { tier: 'optional', backend: 'small', base: null })
+    const other = item('other', { tier: 'optional', backend: 'other', base: null })
+    const models = {
+      ...asr,
+      backends: [
+        { key: 'whisper', vram: 4.5 },
+        { key: 'check', vram: 5.5 },
+        { key: 'small', vram: 2.4 },
+        { key: 'other', vram: 2 },
+      ],
+    } as unknown as AsrResponse
+    const suggested = (card: number) =>
+      chosenDownloads(resources([speech(true), whisper(), check, small, other]), models, card).map(
+        (d) => d.key,
+      )
+    expect(suggested(8)).toEqual(['whisper', 'check'])
+    expect(suggested(6)).toEqual(['whisper'])
+    expect(suggested(4)).toEqual(['small'])
+    expect(suggested(3)).toEqual([])
+  })
+
   it('suggests only the model whose add-on is all that is missing', () => {
     const fun = item('fun', { tier: 'optional', backend: 'fun', base: null, missing_size: 58 })
     const lacking = {

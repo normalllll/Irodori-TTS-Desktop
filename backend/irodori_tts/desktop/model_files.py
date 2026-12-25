@@ -30,7 +30,7 @@ from pathlib import Path
 from irodori_tts.desktop.messages import BusinessError, Message, fmt, t
 from irodori_tts.task_control import check_cancel
 
-from . import ASR_DEFAULT_CHECK, ASR_DEFAULT_MAIN, asr, base_models
+from . import asr, base_models
 from .resources import (
     RESOURCE_SPEC,
     ModelSpec,
@@ -192,14 +192,9 @@ def downloads(root: Path | None = None) -> list[Download]:
     """Every download, with root the resource folder whose base registry is consulted."""
     items = _base_downloads(root)
     for backend in asr.BACKENDS:
-        if backend.key == ASR_DEFAULT_MAIN:
-            tier, reason = "recommended", t("models.main_reason")
-        elif backend.key == ASR_DEFAULT_CHECK:
-            tier, reason = "recommended", t("models.check_reason")
-        else:
-            tier, reason = "optional", backend.hint
+        tier = "recommended" if backend.recommended_as else "optional"
         items.append(
-            Download(backend.key, backend.title, tier, reason, backend.models, backend.key)
+            Download(backend.key, backend.title, tier, backend.hint, backend.models, backend.key)
         )
     return items
 

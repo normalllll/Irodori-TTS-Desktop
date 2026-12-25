@@ -947,7 +947,7 @@ class TranscriptionModelTests(ServerCase):
         self.assertEqual(refused.json()["error"]["key"], "asr.needs_download")
         self.assertEqual(
             [(item["key"], item["size"] > 0) for item in refused.json()["needs_download"]],
-            [("whisper-large-v3", True)],
+            [("qwen3-asr", True)],
         )
         self.assertIsNone(self.state.tasks.current)
         self.ready = {"whisper-large-v3"}
@@ -957,9 +957,9 @@ class TranscriptionModelTests(ServerCase):
         self.ready = {"anime-whisper"}
         self.assertEqual(self.used(), ("anime-whisper", None))
         self.ready = {"whisper-large-v3", "qwen3-asr"}
-        self.assertEqual(self.used(), ("whisper-large-v3", "qwen3-asr"))
-        self.assertEqual(self.used(check="none"), ("whisper-large-v3", None))
-        self.assertEqual(self.used(main="qwen3-asr"), ("qwen3-asr", None))
+        self.assertEqual(self.used(), ("qwen3-asr", "whisper-large-v3"))
+        self.assertEqual(self.used(check="none"), ("qwen3-asr", None))
+        self.assertEqual(self.used(main="whisper-large-v3"), ("whisper-large-v3", None))
 
     def test_a_model_that_only_lacks_its_add_on_asks_for_the_add_on_alone(self):
         def lacking(backends):
@@ -984,11 +984,11 @@ class TranscriptionModelTests(ServerCase):
             self.assertEqual(payload["then"]["kind"], "transcribe")
             self.assertEqual(payload["then"]["main"], "fun-asr-nano")
             # Choosing the defaults by hand keeps them.
-            chosen = {"asr": {"main": "whisper-large-v3", "check": "qwen3-asr"}}
+            chosen = {"asr": {"main": "qwen3-asr", "check": "whisper-large-v3"}}
             self.client.patch("/v1/settings", json=chosen, headers=AUTH)
-            self.assertEqual(self.get("/v1/asr").json()["main"], "whisper-large-v3")
+            self.assertEqual(self.get("/v1/asr").json()["main"], "qwen3-asr")
             needs = self.transcribe().json()["needs_download"]
-            self.assertEqual([item["key"] for item in needs], ["whisper-large-v3"])
+            self.assertEqual([item["key"] for item in needs], ["qwen3-asr"])
 
     def test_the_saved_choice_is_the_one_used_and_reported(self):
         self.ready = {"whisper-large-v3", "anime-whisper"}
@@ -1002,6 +1002,16 @@ class TranscriptionModelTests(ServerCase):
         self.assertEqual(
             {item["key"] for item in view["backends"] if item["ready"]}, set(self.ready)
         )
+        # What is recommended does not follow the choice.
+        self.assertEqual(
+            [(b["key"], b["recommended"], b["recommended_as"]) for b in view["backends"]],
+            [
+                ("qwen3-asr", True, "main"),
+                ("whisper-large-v3", True, "check"),
+                ("anime-whisper", False, None),
+                ("fun-asr-nano", False, None),
+            ],
+        )
         wrong = {"asr": {"main": "nothing", "check": "none"}}
         self.assertEqual(
             self.client.patch("/v1/settings", json=wrong, headers=AUTH).status_code, 422
@@ -1009,8 +1019,8 @@ class TranscriptionModelTests(ServerCase):
 
     def test_a_download_the_user_agreed_to_runs_before_the_transcription(self):
         payload = self.payload(self.transcribe(download=True).json()["task_id"])
-        self.assertEqual((payload["kind"], payload["backends"]), ("models", ["whisper-large-v3"]))
-        self.assertEqual(payload["then"]["main"], "whisper-large-v3")
+        self.assertEqual((payload["kind"], payload["backends"]), ("models", ["qwen3-asr"]))
+        self.assertEqual(payload["then"]["main"], "qwen3-asr")
 
     def test_recordings_a_person_edited_are_transcribed_again_only_when_asked(self):
         self.ready = {"whisper-large-v3"}

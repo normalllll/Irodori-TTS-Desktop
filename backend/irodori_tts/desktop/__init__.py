@@ -8,5 +8,5 @@ FRAMES_PER_SECOND = 25
 MAX_CLIP_SECONDS = 60
 MAX_CLIP_FRAMES = MAX_CLIP_SECONDS * FRAMES_PER_SECOND
 # Automatic transcription: the backend that writes the transcript and the one that checks it.
-ASR_DEFAULT_MAIN = "whisper-large-v3"
-ASR_DEFAULT_CHECK = "qwen3-asr"
+ASR_DEFAULT_MAIN = "qwen3-asr"
+ASR_DEFAULT_CHECK = "whisper-large-v3"

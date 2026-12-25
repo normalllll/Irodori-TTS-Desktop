@@ -1934,13 +1934,24 @@ class AutomaticTranscriptionTests(unittest.TestCase):
     # ----- registry and isolation -----
 
     def test_backend_order_defaults_and_pinned_revisions(self):
+        from irodori_tts.desktop import model_files
+
         self.assertEqual(
-            asr.BACKEND_KEYS, ("whisper-large-v3", "qwen3-asr", "anime-whisper", "fun-asr-nano")
+            asr.BACKEND_KEYS, ("qwen3-asr", "whisper-large-v3", "anime-whisper", "fun-asr-nano")
         )
-        self.assertEqual([b.recommended for b in asr.BACKENDS], [True, False, False, False])
-        self.assertEqual((asr.DEFAULT_MAIN, asr.DEFAULT_CHECK), ("whisper-large-v3", "qwen3-asr"))
+        self.assertEqual([b.recommended_as for b in asr.BACKENDS], ["main", "check", None, None])
+        self.assertEqual((asr.DEFAULT_MAIN, asr.DEFAULT_CHECK), ("qwen3-asr", "whisper-large-v3"))
         self.assertEqual(
-            default_settings()["asr"], {"main": "whisper-large-v3", "check": "qwen3-asr"}
+            default_settings()["asr"], {"main": "qwen3-asr", "check": "whisper-large-v3"}
+        )
+        self.assertEqual(
+            [(d.key, d.tier) for d in model_files.downloads() if d.backend],
+            [
+                ("qwen3-asr", "recommended"),
+                ("whisper-large-v3", "recommended"),
+                ("anime-whisper", "optional"),
+                ("fun-asr-nano", "optional"),
+            ],
         )
         for backend in asr.BACKENDS:
             self.assertGreater(backend.size, 10**9)
@@ -1980,7 +1991,7 @@ class AutomaticTranscriptionTests(unittest.TestCase):
 
     @patch.object(asr.catalog, "missing_models", side_effect=list)
     def test_saved_choices_fall_back_and_the_check_differs_from_the_main(self, _missing):
-        self.assertEqual(asr.choice({}), ("whisper-large-v3", "qwen3-asr"))
+        self.assertEqual(asr.choice({}), ("qwen3-asr", "whisper-large-v3"))
         self.assertEqual(asr.choice({"asr": {"main": "nope", "check": 3}}), asr.choice({}))
         self.assertEqual(
             asr.choice({"asr": {"main": "whisper-large-v3", "check": "whisper-large-v3"}}),
@@ -2006,18 +2017,52 @@ class AutomaticTranscriptionTests(unittest.TestCase):
             patch.object(asr.catalog, "missing_models", side_effect=models),
             patch.object(asr.catalog, "missing_addons", side_effect=missing),
         ):
-            self.assertEqual(asr.choice(defaults), ("whisper-large-v3", "qwen3-asr"))
+            self.assertEqual(asr.choice(defaults), ("qwen3-asr", "whisper-large-v3"))
             # Only the add-on is missing.
             files.add("fun-asr-nano")
-            self.assertEqual(asr.choice(defaults), ("fun-asr-nano", "qwen3-asr"))
+            self.assertEqual(asr.choice(defaults), ("fun-asr-nano", "whisper-large-v3"))
             self.assertEqual(asr.usable_choice(defaults), (None, "none"))
-            self.assertEqual(asr.choice(chosen), ("whisper-large-v3", "qwen3-asr"))
+            self.assertEqual(asr.choice(chosen), ("qwen3-asr", "whisper-large-v3"))
             self.assertEqual(asr.choice(other), ("anime-whisper", "none"))
-            # One that is ready goes before it, and the default before both.
+            # One that is ready goes before it, in the order they are listed.
             files.add("anime-whisper")
-            self.assertEqual(asr.choice(defaults)[0], "anime-whisper")
+            self.assertEqual(asr.choice(defaults), ("anime-whisper", "whisper-large-v3"))
             files.add("whisper-large-v3")
-            self.assertEqual(asr.choice(defaults)[0], "whisper-large-v3")
+            self.assertEqual(asr.choice(defaults), ("whisper-large-v3", "none"))
+            # The default itself needs its add-on as well as its files.
+            files.add("qwen3-asr")
+            self.assertEqual(asr.choice(defaults), ("whisper-large-v3", "none"))
+            addons.add("qwen3-asr")
+            self.assertEqual(asr.choice(defaults), ("qwen3-asr", "whisper-large-v3"))
+
+    def test_the_defaults_of_earlier_versions_are_no_choice(self):
+        ready = set()
+
+        def missing(backends):
+            return [backend.key for backend in backends if backend.key not in ready]
+
+        pair = {"main": "whisper-large-v3", "check": "qwen3-asr"}
+        earlier, chosen = {"asr": pair}, {"asr": {**pair, "chosen": True}}
+        alone = {"asr": {"main": "whisper-large-v3", "check": "none"}}
+        new, old = ("qwen3-asr", "whisper-large-v3"), ("whisper-large-v3", "qwen3-asr")
+        with (
+            patch.object(asr.catalog, "missing_models", side_effect=missing),
+            patch.object(asr.catalog, "missing_addons", return_value=[]),
+        ):
+            for installed, main_and_check, used in (
+                (set(), new, (None, "none")),
+                ({"whisper-large-v3"}, ("whisper-large-v3", "none"), ("whisper-large-v3", "none")),
+                ({"qwen3-asr"}, new, ("qwen3-asr", "none")),
+                ({"qwen3-asr", "whisper-large-v3"}, new, new),
+            ):
+                with self.subTest(installed=installed):
+                    ready.clear()
+                    ready.update(installed)
+                    self.assertEqual(asr.choice(earlier), main_and_check)
+                    self.assertEqual(asr.usable_choice(earlier), used)
+                    self.assertEqual(asr.choice(chosen), old)
+                    self.assertEqual(asr.choice(alone), ("whisper-large-v3", "none"))
+            self.assertEqual(asr.usable_choice(chosen), old)
 
     def test_addon_environment_layers_over_the_application_and_wins(self):
         addons = self.base / "addons"

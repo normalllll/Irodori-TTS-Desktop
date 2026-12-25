@@ -4,6 +4,7 @@ recognition add-ons and models, and model packs for machines without a connectio
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter
 from fastapi.concurrency import run_in_threadpool
@@ -274,6 +275,8 @@ class AsrBackendView(BaseModel):
     # Whether that add-on, a whole folder, goes with it.
     removes_addon: bool
     recommended: bool
+    # The part it is recommended for; null for a model that is not recommended.
+    recommended_as: Literal["main", "check"] | None
     hint: str | dict
 
 
@@ -319,7 +322,8 @@ def speech_recognition(state: State):
                 "missing": json_value(asr.missing_downloads([backend])),
                 "frees": asr.removal_size(backend),
                 "removes_addon": asr.spare_addon(backend) is not None,
-                "recommended": backend.recommended,
+                "recommended": backend.recommended_as is not None,
+                "recommended_as": backend.recommended_as,
                 "hint": json_value(backend.hint),
             }
             for backend in asr.BACKENDS

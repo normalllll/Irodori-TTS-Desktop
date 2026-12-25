@@ -186,6 +186,13 @@ checkpoint's `config_json` metadata, and LoRA models are matched to bases by it.
 `tokenizer/` folder beside every base checkpoint: without it the runtime fetches the tokenizer
 from the text encoder's repository.
 
+The speech recognition models are listed everywhere in the order of `BACKENDS` in
+`backend/irodori_tts/desktop/asr/catalog.py`; an unchosen default that is not installed gives way
+in that order too. Only Qwen3-ASR-1.7B (main) and whisper-large-v3 (cross-check) are recommended:
+`recommended_as` marks them, whatever the user chose. The other two use less VRAM but are less
+accurate. The defaults are written to `settings.json`, so when they change, `EARLIER_DEFAULTS`
+keeps the old ones from counting as the user's choice.
+
 Qwen3-ASR and Fun-ASR need packages that conflict with the app's own. They are installed as
 add-ons under `<cache>/addons` and put in front of `PYTHONPATH` only in the worker that uses
 them; the app environment is never changed.

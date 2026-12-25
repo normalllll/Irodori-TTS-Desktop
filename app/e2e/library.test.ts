@@ -244,12 +244,12 @@ describe('the loaded model', () => {
 describe('model files', () => {
   it('deletes a transcription model after saying what that frees', async () => {
     const { page, errors, sent } = await open('/settings')
-    await page.getByRole('button', { name: 'Delete Whisper large-v3' }).click()
+    await page.getByRole('button', { name: 'Delete whisper-large-v3' }).click()
     await page.getByRole('alertdialog').getByText('This frees 3.1 GB', { exact: false }).waitFor()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete files' }).click()
-    await page.getByText('Deleted Whisper large-v3, 3.1 GB freed').waitFor()
+    await page.getByText('Deleted whisper-large-v3, 3.1 GB freed').waitFor()
     await page
-      .getByRole('button', { name: 'Delete Whisper large-v3' })
+      .getByRole('button', { name: 'Delete whisper-large-v3' })
       .waitFor({ state: 'detached' })
     expect(sent('/v1/asr/models/whisper-large-v3')[0]!.method).toBe('DELETE')
 

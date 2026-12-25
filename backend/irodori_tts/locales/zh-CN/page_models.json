@@ -305,6 +305,8 @@
   "check_off": "不使用交叉校验",
   "check_off_hint": "不使用交叉校验时，不会把可能识别错误的录音标为“待校对”。",
   "check_hint": "两个模型转写不一致的录音会标为“待校对”。",
+  "model_not_recommended": "不推荐",
+  "model_recommended": "推荐",
   "model_vram": "显存约 {size} GB",
   "model_installed": "已下载",
   "model_missing": "未下载",
