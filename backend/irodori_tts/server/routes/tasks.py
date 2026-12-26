@@ -31,6 +31,8 @@ class TaskView(Record):
     eta_seconds: float | None = None
     rate: float | None = None
     preview_phase: str | None = None
+    # Completed, with the training that follows it about to start.
+    continuing: bool = False
 
 
 class TaskList(BaseModel):

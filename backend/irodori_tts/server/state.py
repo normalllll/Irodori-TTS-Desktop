@@ -260,7 +260,11 @@ class ServerState:
         if task.get("project"):
             recover_records(
                 self.store,
-                busy_projects=self.busy_projects(),
+                busy_projects={
+                    other["project"]
+                    for _lane, other in self.running()
+                    if other is not task and other.get("project")
+                },
                 only=Path(task["project"]).resolve(),
             )
         if task["kind"] == "generate" and task["status"] == TaskState.COMPLETED:
@@ -281,8 +285,9 @@ class ServerState:
                 )
 
     def continue_training(self, task: dict) -> None:
-        """Preprocessing that was started by "start training" has finished: start the run.
-        When it cannot start, the preprocessing task gets an `error` event that says why."""
+        """Preprocessing that was started by "start training" has finished: start the run in the
+        lane it kept. When it cannot start, the preprocessing task gets an `error` event that
+        says why."""
         request = read_json(self.tasks.task_dir(task) / "request.json", {}) or {}
         then = request.get("train")
         if not then or task["status"] != TaskState.COMPLETED:
@@ -290,17 +295,20 @@ class ServerState:
         root = Path(task["project"])
         run = None
         try:
-            self.require_idle()
+            self.check_conflicts({"kind": "train"})
             base = self.training_base(then.get("base"))
             run = self._create_run_when_unlocked(root, then, base)
-            # Another task may have started while the run was being created.
-            self.tasks.start_idle({"kind": "train", "project": str(root), "run": str(run)})
+            payload = {"kind": "train", "project": str(root), "run": str(run)}
+            if self.tasks.start_next(task, payload) is None:
+                self._discard_untrained_run(root, run)
         except (ApiError, BusinessError, TasksHeld, OSError, ValueError) as exc:
             if run is not None:
                 self._discard_untrained_run(root, run)
             reason = getattr(exc, "message", None) or str(exc)
             if isinstance(exc, TasksHeld):
                 reason = t("api.busy")
+            # Whoever hears of the failure finds the lane free.
+            self.tasks.continuing = None
             self.tasks.announce(
                 task,
                 "error",

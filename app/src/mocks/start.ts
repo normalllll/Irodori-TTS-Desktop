@@ -327,6 +327,7 @@ function taskView(task: Partial<TaskView> & Pick<TaskView, 'id' | 'kind' | 'stat
     created: '2026-12-10T21:14:05',
     step: 0,
     total: 0,
+    continuing: false,
     progress: 0,
     message: '',
     ...task,

@@ -104,6 +104,7 @@ def task_view(manager: TaskManager, task: dict, *, render=json_value) -> dict:
         "phase": task.get("phase"),
         "item": render(task.get("item")),
         "items": render(task.get("items")),
+        "continuing": manager.continuing is task,
         "preview_pause": bool(task.get("preview_pause")),
         "preview_error": render(task.get("preview_error")),
         "result": render(task.get("result")),

@@ -1617,38 +1617,60 @@ class FollowUpTests(ServerCase):
             if (task_id, event) == (task["id"], "error")
         ]
 
-    def test_training_that_another_task_overtook_says_so_and_leaves_no_run(self):
+    def create_empty_run(self, meanwhile):
         run = self.project / "runs/run"
-        started = []
 
         def create(*_args):
             run.mkdir(parents=True)
             write_json(run / "run.json", {"checkpoint": None})
-            # Another request starts a task while the run is being created.
-            started.append(self.state.tasks.start({"kind": "generate"}))
+            meanwhile()
             return run
 
-        task = self.finish_preprocessing()
-        with patch("irodori_tts.server.state.create_run", side_effect=create):
-            self.state.tasks._deliver_finished()
-        self.assertEqual(len(started), 1)
-        self.assertIs(self.state.tasks.current, started[0])
-        self.assertFalse(run.exists())
-        errors = self.training_errors(task)
-        self.assertEqual(len(errors), 1)
-        self.assertEqual(errors[0].key, "tasks.training_did_not_start")
-        self.assertEqual(errors[0].params["reason"].key, "api.busy")
+        return run, patch("irodori_tts.server.state.create_run", side_effect=create)
 
-    def test_training_after_preprocessing_says_why_when_a_task_already_runs(self):
+    def test_no_task_overtakes_the_training_that_follows_preprocessing(self):
+        answers = []
+
+        def recommend():
+            answers.append(self.post(f"/v1/projects/{self.pid}/recommend", {"settings": {}}))
+
+        project = json.loads((self.project / "project.json").read_text("utf-8"))
+        project["materials"] = [{"included": True}]
         task = self.finish_preprocessing()
-        other = self.state.tasks.start({"kind": "generate"})
-        with patch("irodori_tts.server.state.create_run") as create:
+        run, creating = self.create_empty_run(recommend)
+        with (
+            creating,
+            patch("irodori_tts.server.routes.training.load_project", return_value=project),
+        ):
+            # Once as the preprocessing ends, once while the run is being created.
+            recommend()
+            listed = self.get("/v1/tasks").json()["tasks"][0]
             self.state.tasks._deliver_finished()
-        create.assert_not_called()
-        self.assertIs(self.state.tasks.current, other)
-        errors = self.training_errors(task)
-        self.assertEqual(len(errors), 1)
-        self.assertEqual(errors[0].params["reason"].key, "api.busy")
+        self.assertEqual([answer.status_code for answer in answers], [409, 409])
+        self.assertEqual((listed["status"], listed["continuing"]), ("completed", True))
+        self.assertEqual(self.state.tasks.current["kind"], "train")
+        self.assertEqual(self.payload()["run"], str(run))
+        self.assertEqual(self.training_errors(task), [])
+        self.finish_current()
+        self.assertFalse(self.state.tasks.busy)
+
+    def test_a_stop_before_the_training_starts_leaves_no_run(self):
+        task = self.finish_preprocessing()
+        run, creating = self.create_empty_run(self.state.tasks.stop)
+        with creating:
+            self.state.tasks._deliver_finished()
+        self.assertFalse(run.exists())
+        self.assertFalse(self.state.tasks.busy)
+        self.assertEqual(task["status"], TaskState.COMPLETED)
+        self.assertEqual(self.training_errors(task), [])
+        self.assertIn((task["id"], "cancelled"), [event[:2] for event in self.events])
+
+    def test_a_training_that_cannot_start_frees_the_lane(self):
+        task = self.finish_preprocessing()
+        with patch("irodori_tts.server.state.create_run", side_effect=OSError("disk full")):
+            self.state.tasks._deliver_finished()
+        self.assertEqual(len(self.training_errors(task)), 1)
+        self.assertFalse(self.state.tasks.busy)
 
 
 class TaskRouteTests(ServerCase):

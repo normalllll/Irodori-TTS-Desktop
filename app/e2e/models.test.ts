@@ -227,6 +227,36 @@ describe('flows', () => {
     await page.close()
   }, 60_000)
 
+  it('goes from the form over preprocessing to the training', async () => {
+    const { page, errors } = await open('?model=project:p-aoi&step=preprocess')
+    const issues = page.getByRole('region', { name: '有问题的录音' })
+    await issues.getByRole('button', { name: '全部排除' }).click()
+    await issues.getByText('aoi_0004.wav').waitFor({ state: 'detached' })
+    await issues.getByRole('button', { name: '编辑' }).click()
+    const caption = page.getByRole('textbox', { name: '声音描述' })
+    await caption.fill('明るい少年の声')
+    await caption.press('Enter')
+    await stopSeededTraining(page)
+    await page.waitForTimeout(1500)
+    await page.getByLabel('流程步骤').getByRole('button', { name: '训练' }).click()
+    const form = page.getByRole('region', { name: '新建训练' })
+    await form.getByText('训练步数和批大小根据').waitFor({ timeout: 10_000 })
+    const asked: string[] = []
+    page.on('request', (request) => {
+      if (request.url().endsWith('/recommend')) asked.push(request.url())
+    })
+    await form.getByRole('button', { name: '预处理并开始训练' }).click()
+    await page.getByText('正在预处理，完成后自动开始训练').waitFor()
+    // The form does not come back in between, where it would ask the busy backend again.
+    await page
+      .getByRole('region', { name: '训练进度' })
+      .getByText('训练中')
+      .waitFor({ timeout: 10_000 })
+    expect(asked).toEqual([])
+    expect(errors).toEqual([])
+    await page.close()
+  }, 60_000)
+
   it('starts a new run from the form', async () => {
     const { page, errors } = await open('?model=project:p-yui&step=training')
     const form = page.getByRole('region', { name: '新建训练' })

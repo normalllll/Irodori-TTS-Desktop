@@ -58,7 +58,11 @@ export function useModelsRefresh(): void {
       }
       if (!PAGE_KINDS.has(event.kind) || !CHANGES.has(event.event)) return
       void client.invalidateQueries({ queryKey: taskKeys.list })
-      if (event.event === 'queued') return
+      // A training that starts by itself after preprocessing brings its run along.
+      if (event.event === 'queued') {
+        if (event.kind === 'train') void client.invalidateQueries({ queryKey: ['runs'] })
+        return
+      }
       void client.invalidateQueries({ queryKey: projectKeys.all })
       void client.invalidateQueries({ queryKey: ['runs'] })
       void client.invalidateQueries({ queryKey: loraModelKeys.all })

@@ -160,7 +160,12 @@ export function TrainingStep({
   const { t } = useTranslation()
   const run = selectedRun(runs, selection)
 
-  if (task?.kind === 'initialize') {
+  // The run list follows the task list: the form does not come back in between.
+  const awaitingRun =
+    task?.kind === 'train' &&
+    !runs.some((item) => item.run_root.toLowerCase() === task.run?.toLowerCase())
+
+  if (task?.kind === 'initialize' || awaitingRun) {
     return (
       <section className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
         <p className="m-0 text-base font-extrabold">{t('page_models.preprocessing_then_train')}</p>

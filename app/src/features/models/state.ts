@@ -66,8 +66,9 @@ export function trainedModels(
 
 const ACTIVE = new Set(['queued', 'preparing', 'running', 'saving', 'stop_requested'])
 
-export function isActiveTask(task: Pick<TaskView, 'status'>): boolean {
-  return ACTIVE.has(task.status)
+/** A completed task counts too while the training that follows it is about to start. */
+export function isActiveTask(task: Pick<TaskView, 'status' | 'continuing'>): boolean {
+  return ACTIVE.has(task.status) || !!task.continuing
 }
 
 /** The task of a project that is under way, if any. */

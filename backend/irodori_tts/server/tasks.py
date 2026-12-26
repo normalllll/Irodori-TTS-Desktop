@@ -221,6 +221,9 @@ class TaskManager:
         self.current: dict | None = None
         self.resident = False
         self.pending: tuple[dict, dict] | None = None
+        # A completed preprocessing whose training is about to start (see start_next). The lane
+        # stays busy meanwhile, so that no other task takes the training's place.
+        self.continuing: dict | None = None
         # An interlude belongs to this backend session. After a crash, the normal task
         # recovery keeps the saved training resumable without starting work on its own.
         self.training_preview: TrainingPreview | None = None
@@ -341,8 +344,10 @@ class TaskManager:
 
     @property
     def busy(self) -> bool:
-        return self.training_preview is not None or (
-            self.current is not None and self.current["status"] in ACTIVE
+        return (
+            self.training_preview is not None
+            or self.continuing is not None
+            or (self.current is not None and self.current["status"] in ACTIVE)
         )
 
     # Training samples
@@ -418,14 +423,21 @@ class TaskManager:
                 return self.current
             return self._start(payload)
 
-    def start_idle(self, payload: dict) -> dict:
-        """Start a task; refused with TasksHeld while another runs."""
+    def start_next(self, task: dict, payload: dict) -> dict | None:
+        """Start what a completed task kept the lane for; None when it was stopped meanwhile."""
         require_ready(payload["kind"])
         with self.lock:
             self._check_open()
-            if self.busy:
-                raise TasksHeld(self.current)
+            if self.continuing is not task:
+                return None
+            self.continuing = None
             return self._start(payload)
+
+    def _drop_next(self) -> None:
+        """Stop between two tasks: what the completed one kept the lane for does not start."""
+        task, self.continuing = self.continuing, None
+        self._event(task, "cancelled", message=t("tasks.stopped"), status=task["status"])
+        self._changed(task)
 
     def _check_open(self) -> None:
         if self.held or self.closing:
@@ -778,6 +790,10 @@ class TaskManager:
         if not self._write(task, {**task, **changes}):
             return False
         task.update(changes)
+        if status == TaskState.COMPLETED and task["kind"] == "initialize":
+            request = read_json(self.task_dir(task) / "request.json", {}) or {}
+            if request.get("train"):
+                self.continuing = task
         self.idle_since = time.monotonic()
         if announce:
             if status == TaskState.STOPPED:
@@ -828,8 +844,13 @@ class TaskManager:
         for worker in exited:
             worker.finish()
         for task in tasks:
-            for listener in list(self.finish_listeners):
-                listener(task)
+            try:
+                for listener in list(self.finish_listeners):
+                    listener(task)
+            finally:
+                with self.lock:
+                    if self.continuing is task:
+                        self.continuing = None
             with self.lock:
                 self._continue_chain(task)
 
@@ -997,6 +1018,9 @@ class TaskManager:
             self.current["preview_pause"] = True
             self._finish(TaskState.STOPPED, t("tasks.stopped"))
             return
+        if self.continuing:
+            self._drop_next()
+            return
         if self.busy:
             (self.task_dir() / "stop").touch()
             self.current.update(
@@ -1016,6 +1040,8 @@ class TaskManager:
         """End the compute process now; unsaved work is lost."""
         with self.lock:
             self._cancel_interlude()
+            if self.continuing:
+                self._drop_next()
             if self.pending:
                 self.pending = None
                 self.handoff = None

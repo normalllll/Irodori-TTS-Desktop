@@ -3349,6 +3349,11 @@ export interface components {
       rate?: number | null
       /** Preview Phase */
       preview_phase?: string | null
+      /**
+       * Continuing
+       * @default false
+       */
+      continuing: boolean
     } & {
       [key: string]: unknown
     }

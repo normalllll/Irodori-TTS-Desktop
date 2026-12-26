@@ -414,6 +414,7 @@ function newTask(kind: string, project: MockProject | undefined, extra: Partial<
     message: '',
     project: project?.root ?? null,
     run: null,
+    continuing: false,
     log: [],
     ...extra,
   }
@@ -621,11 +622,18 @@ function preprocess(project: MockProject, after?: { name: string; values: TrainV
       }
       project.initialized = true
       project.last_attempt = null
+      task.continuing = !!after
       finish(
         task,
         { task_id: id, kind: 'initialize', event: 'result', result: { status: 'completed' } },
         'completed',
       )
+      return !after
+    },
+    // Creating the run takes a moment, in which the backend starts nothing else.
+    () => {},
+    () => {
+      task.continuing = false
       if (after) startRun(project, after.name, after.values)
       return true
     },
@@ -1263,6 +1271,7 @@ export const modelsHandlers: HttpHandler[] = [
       if (!project) return error(404, 'api.unknown_project')
       const included = project.materials.filter((item) => item.included).length
       if (!included) return error(400, 'page_models.nothing_included')
+      if ([...tasks.values()].some((task) => task.continuing)) return error(409, 'api.busy')
       const { settings } = (await request.json()) as { settings: TrainValues }
       const task = newTask('recommend', undefined)
       schedule(
