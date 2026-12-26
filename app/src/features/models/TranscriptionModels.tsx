@@ -7,7 +7,7 @@ import { Popover } from '@/components/ui/popover'
 import { Select } from '@/components/ui/select'
 import { useSaveSettings } from '@/features/settings/useSaveSettings'
 import { formatSize } from '@/features/start/format'
-import { addonNeeded } from '@/features/start/logic'
+import { addonNeeded, cardFor } from '@/features/start/logic'
 import { useDownloads } from '@/features/start/useDownloads'
 import { confirmDownload, NO_CHECK, type NeededDownload } from './transcription'
 
@@ -50,7 +50,7 @@ export function TranscriptionModelFields() {
       ...(item.recommended_as === part ? [t('page_models.model_recommended')] : []),
       ...(item.recommended ? [] : [t('page_models.model_not_recommended')]),
       formatSize(item.size),
-      t('page_models.model_vram', { size: item.vram }),
+      t('page_models.model_vram', { size: cardFor(item.vram) }),
       t(
         item.ready
           ? 'page_models.model_installed'

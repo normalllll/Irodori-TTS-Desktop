@@ -28,11 +28,14 @@ const SPEECH_KEY = 'speech'
 export const runningDownload = (tasks: Record<string, RunningTask>): RunningTask | undefined =>
   Object.values(tasks).find((task) => DOWNLOAD_KINDS.has(task.kind))
 
+/** The card, in whole GB, that a model with this peak fits next to the system. */
+export const cardFor = (peak: number): number => Math.ceil(peak + FIT_RESERVE_GB)
+
 /** Whole GB of card memory a model needs, or null when there is no figure. */
 export function cardNeed(item: DownloadView, asr: AsrResponse | undefined): number | null {
   if (item.backend) {
     const vram = asr?.backends.find((backend) => backend.key === item.backend)?.vram
-    return vram === undefined ? null : Math.ceil(vram + FIT_RESERVE_GB)
+    return vram === undefined ? null : cardFor(vram)
   }
   // Base models carry their need in the reason the backend words for them.
   const reason: unknown = item.reason

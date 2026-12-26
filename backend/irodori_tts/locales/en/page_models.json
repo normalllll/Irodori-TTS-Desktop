@@ -323,7 +323,7 @@
   "check_hint": "Recordings the two models transcribe differently are marked \"Needs review\".",
   "model_not_recommended": "Not recommended",
   "model_recommended": "Recommended",
-  "model_vram": "about {size} GB VRAM",
+  "model_vram": "needs about {size} GB VRAM",
   "model_installed": "downloaded",
   "model_missing": "not downloaded",
   "model_waiting": "{wanted} is not available yet; {used} is used instead.",

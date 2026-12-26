@@ -140,7 +140,7 @@ def variant_key(base_id: str, variant: str) -> str:
 
 
 def _need(peak: float) -> int:
-    """Whole GB of card memory for a generation peak (see card_need)."""
+    """Whole GB of card memory for a peak of generation or training (see card_need)."""
     return math.ceil(peak + asr.FIT_RESERVE_GB)
 
 
@@ -150,7 +150,8 @@ def _base_downloads(root: Path | None) -> list[Download]:
     items = []
     for entry in base_models.CATALOG:
         need = _need(entry.generation_memory)
-        reason = t("models.speech_reason", need=need)
+        # Training at its smallest: one recording at a time, with gradient checkpointing.
+        reason = t("models.speech_reason", need=need, training=_need(sum(entry.training_memory)))
         items.append(
             Download(
                 base_key(entry.id),

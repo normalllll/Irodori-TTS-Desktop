@@ -17,7 +17,7 @@
   "nothing_to_export": "暂无已下载的模型。",
   "sample_waits_for_the_current_task": "当前有任务正在运行，请在任务结束后重新生成试听。",
   "speech_needed": "请先在“开始使用”中下载基础模型。",
-  "speech_reason": "用于生成和训练；生成约需 {need} GB 显存。",
+  "speech_reason": "用于生成和训练。生成约需 {need} GB 显存，训练约需 {training} GB。",
   "split_first_volume_missing": "{name} 是分卷包的一部分，旁边没有第一卷 {first}。请把所有分卷放在同一个文件夹里。",
   "variant_fast": "MeanFlow（4 步采样）",
   "variant_low_vram": "INT8 量化",

@@ -307,7 +307,7 @@
   "check_hint": "两个模型转写不一致的录音会标为“待校对”。",
   "model_not_recommended": "不推荐",
   "model_recommended": "推荐",
-  "model_vram": "显存约 {size} GB",
+  "model_vram": "约需 {size} GB 显存",
   "model_installed": "已下载",
   "model_missing": "未下载",
   "model_waiting": "{wanted} 尚不可用，当前使用 {used}。",

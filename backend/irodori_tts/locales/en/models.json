@@ -17,7 +17,7 @@
   "nothing_to_export": "No model is downloaded yet.",
   "sample_waits_for_the_current_task": "A task is running. Generate the sample again when it finishes.",
   "speech_needed": "Download a base model on the Start page first.",
-  "speech_reason": "For generation and training; generation needs about {need} GB VRAM.",
+  "speech_reason": "For generation and training; generation needs about {need} GB VRAM, training about {training} GB.",
   "split_first_volume_missing": "{name} is one part of a split package; its first part {first} is not beside it. Put all parts in one folder.",
   "variant_fast": "MeanFlow (4 steps)",
   "variant_low_vram": "INT8 quantized",

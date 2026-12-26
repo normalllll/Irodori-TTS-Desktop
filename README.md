@@ -28,8 +28,9 @@ to set up yourself.
 ## What you need
 
 - Windows 10 or 11, 64-bit
-- An NVIDIA graphics card with a current driver: about 3–6 GB of VRAM to generate,
-  about 6 GB to train
+- An NVIDIA graphics card with a current driver. Generating and training both need about
+  8 GB of VRAM; with the INT8 quantized model, generating needs about 5 GB. VRAM figures here
+  and in the app are for the whole card and leave room for the system
 - Disk space: about 2.6 GB for the PyTorch runtime, 4.7 GB for the base model, 2–5 GB per
   ASR model, and room for training results
 - Japanese text to speak; the interface itself is English or Chinese
@@ -76,7 +77,7 @@ Use only recordings you have the right to use. The bundled example audio is synt
 
 - **Irodori-TTS v5 Small** (about 4.7 GB): for generating and training.
 - **INT8 quantized** (about 1.4 GB): the same model with INT8 weights, which needs less VRAM.
-  Generates on cards with 3–4 GB; cannot train.
+  Generates on cards with 6 GB; cannot train.
 
 A LoRA model works with any installed base model of the same architecture, so it keeps working
 after a base model update. When its base model is missing, the app says which one to download.
@@ -97,10 +98,10 @@ corrected are only replaced when you say so.
 
 | Model | Download / VRAM | Notes |
 |---|---|---|
-| Qwen3-ASR-1.7B (recommended, default) | 4.7 GB / about 4.5 GB | Standard kanji and kana; real voices and everyday speech |
-| whisper-large-v3 (recommended for the cross-check, default) | 3.1 GB / about 5.5 GB | Transcribes a second time and marks what differs |
-| anime-whisper (not recommended) | 3.0 GB / about 2.4 GB | Less accurate; writes many words in kana |
-| Fun-ASR-Nano (not recommended) | 2.0 GB / about 4 GB | Less accurate; more mistakes on game voices |
+| Qwen3-ASR-1.7B (recommended, default) | 4.7 GB / about 6 GB | Standard kanji and kana; real voices and everyday speech |
+| whisper-large-v3 (recommended for the cross-check, default) | 3.1 GB / about 7 GB | Transcribes a second time and marks what differs |
+| anime-whisper (not recommended) | 3.0 GB / about 4 GB | Less accurate; writes many words in kana |
+| Fun-ASR-Nano (not recommended) | 2.0 GB / about 6 GB | Less accurate; more mistakes on game voices |
 
 ## VRAM and disk space
 
